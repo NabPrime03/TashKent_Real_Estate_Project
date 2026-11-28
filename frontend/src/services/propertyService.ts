@@ -1,4 +1,4 @@
-import { EnrichedPlot, Layout, Plot, Project } from '@/types';
+import { EnrichedLayout, EnrichedPlot, Layout, Plot, Project } from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
 
 export const propertyService = {
@@ -56,6 +56,43 @@ export const propertyService = {
       : undefined;
 
     return { ...plot, layout_obj, project_obj };
+  },
+
+  async getEnrichedLayouts(): Promise<EnrichedLayout[]> {
+    const [layouts, projects, plots] = await Promise.all([
+      propertyService.getLayouts(),
+      propertyService.getProjects(),
+      propertyService.getEnrichedPlots(),
+    ]);
+
+    const projectMap = new Map(projects.map((p) => [p.id, p]));
+
+    return layouts.map((layout) => {
+      const project_obj = projectMap.get(layout.project);
+      const layoutPlots = plots.filter((pl) => pl.layout === layout.id);
+      const available_plots_count = layoutPlots.filter(
+        (pl) =>
+          (pl.status === 'available' || pl.status === 'reserved') &&
+          pl.available_fraction_units > 0
+      ).length;
+      const cover_image =
+        layoutPlots.find((pl) => Boolean(pl.image))?.image ?? null;
+
+      return {
+        ...layout,
+        project_obj,
+        plots: layoutPlots,
+        available_plots_count,
+        cover_image,
+      };
+    });
+  },
+
+  async getEnrichedLayoutById(
+    id: string | number
+  ): Promise<EnrichedLayout | null> {
+    const all = await propertyService.getEnrichedLayouts();
+    return all.find((l) => String(l.id) === String(id)) ?? null;
   },
 };
 

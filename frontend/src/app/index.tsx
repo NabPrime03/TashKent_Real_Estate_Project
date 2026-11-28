@@ -26,7 +26,7 @@ export default function LandingPage() {
 
   if (loading || user) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#F8F8F5]">
+      <View className="flex-1 items-center justify-center bg-[#FCFBF7]">
         <ActivityIndicator size="large" color="#1B4332" />
         <Text className="mt-3 text-xs font-medium text-[#4A5D52]">
           Loading TashKent Registry...
@@ -37,15 +37,15 @@ export default function LandingPage() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F8F8F5]"
+      className="flex-1 bg-[#FCFBF7]"
       contentContainerStyle={{ paddingBottom: 64 }}
     >
       {/* Top Editorial Header */}
-      <View className="border-b border-[#E6E0D4] bg-[#F8F8F5]">
+      <View className="border-b border-[#E6E0D4] bg-[#FCFBF7]">
         <View className="mx-auto w-full max-w-6xl flex-row flex-wrap items-center justify-between gap-3 px-5 py-4">
           <View className="flex-row items-center gap-3">
             <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#1B4332]">
-              <Text className="text-sm font-extrabold tracking-wider text-[#F8F8F5]">
+              <Text className="text-sm font-extrabold tracking-wider text-[#FCFBF7]">
                 TK
               </Text>
             </View>
@@ -64,7 +64,7 @@ export default function LandingPage() {
               onPress={() => router.push('/auth/login?portal=user')}
               className="rounded-full bg-[#1B4332] px-4 py-2"
             >
-              <Text className="text-xs font-bold text-[#F8F8F5]">
+              <Text className="text-xs font-bold text-[#FCFBF7]">
                 User Sign In
               </Text>
             </Pressable>
@@ -110,7 +110,7 @@ export default function LandingPage() {
                 onPress={() => router.push('/auth/login?portal=user')}
                 className="rounded-full bg-[#1B4332] px-6 py-3"
               >
-                <Text className="text-xs font-bold text-[#F8F8F5]">
+                <Text className="text-xs font-bold text-[#FCFBF7]">
                   User Sign In
                 </Text>
               </Pressable>
@@ -160,7 +160,7 @@ export default function LandingPage() {
                 ].map((item) => (
                   <View
                     key={item.stat}
-                    className="flex-row items-center justify-between rounded-2xl border border-[#EDE7DA] bg-[#F8F8F5] px-4 py-3"
+                    className="flex-row items-center justify-between rounded-2xl border border-[#EDE7DA] bg-[#FCFBF7] px-4 py-3"
                   >
                     <Text className="text-xs font-extrabold text-[#1B4332]">
                       {item.stat}
@@ -177,7 +177,7 @@ export default function LandingPage() {
       </View>
 
       {/* Section 02: Legal Transparency */}
-      <View className="border-t border-[#E6E0D4] bg-[#F2F2ED] py-12">
+      <View className="border-t border-[#E6E0D4] bg-[#F5F4EE] py-12">
         <View className="mx-auto w-full max-w-6xl px-5">
           <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#8C6D46]">
             02 • LEGAL TRANSPARENCY
@@ -206,7 +206,7 @@ export default function LandingPage() {
             ].map((item) => (
               <View
                 key={item.title}
-                className="flex-1 rounded-2xl border border-[#DFD8C8] bg-[#F8F8F5] p-5"
+                className="flex-1 rounded-2xl border border-[#DFD8C8] bg-[#FCFBF7] p-5"
               >
                 <Text className="text-sm font-bold text-[#1B4332]">
                   {item.title}
@@ -228,7 +228,7 @@ export default function LandingPage() {
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="mt-2 text-2xl font-bold text-[#F8F8F5] md:text-3xl"
+            className="mt-2 text-2xl font-bold text-[#FCFBF7] md:text-3xl"
           >
             Built for long-term neighbourhood value.
           </Text>
@@ -241,7 +241,7 @@ export default function LandingPage() {
           <View className="mt-6 flex-row flex-wrap gap-3">
             <Pressable
               onPress={() => router.push('/auth/register')}
-              className="rounded-full bg-[#F8F8F5] px-5 py-2.5"
+              className="rounded-full bg-[#FCFBF7] px-5 py-2.5"
             >
               <Text className="text-xs font-bold text-[#1B4332]">
                 Register as Buyer
@@ -251,7 +251,7 @@ export default function LandingPage() {
               onPress={() => router.push('/terms')}
               className="rounded-full border border-[#6A8E7A] px-5 py-2.5"
             >
-              <Text className="text-xs font-bold text-[#F8F8F5]">
+              <Text className="text-xs font-bold text-[#FCFBF7]">
                 Read 3-Year Terms
               </Text>
             </Pressable>

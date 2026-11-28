@@ -153,7 +153,7 @@ export default function AdminManageScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F8F8F5]"
+      className="flex-1 bg-[#FCFBF7]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
       refreshControl={
         <RefreshControl

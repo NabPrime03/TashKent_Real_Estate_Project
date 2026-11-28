@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
 import { router, useLocalSearchParams } from 'expo-router';
 import { EnrichedPlot, PaymentMode } from '@/types';
 import { propertyService } from '@/services/propertyService';
@@ -106,7 +112,7 @@ export default function PlotCheckoutScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F8F8F5]">
+    <View className="flex-1 bg-[#FCFBF7]">
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View className="mx-auto w-full max-w-3xl">
           <Pressable
@@ -115,10 +121,16 @@ export default function PlotCheckoutScreen() {
           >
             <Text className="text-xs font-bold text-[#1B4332]">← Back to Plot</Text>
           </Pressable>
-          <Text className="mb-1 text-2xl font-extrabold text-[#1B4332]">
+          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+            SETTLEMENT & COVENANT
+          </Text>
+          <Text
+            style={SERIF_STYLE}
+            className="mt-1 mb-1 text-3xl font-semibold text-[#154F47]"
+          >
             Agreement & Checkout
           </Text>
-          <Text className="mb-5 text-xs text-[#6B7B70]">
+          <Text className="mb-5 text-xs text-[#5C6B62]">
             Plot #{plot.plot_number} • {sharePct.toFixed(0)}% Ownership Share
           </Text>
         {/* Order Summary */}

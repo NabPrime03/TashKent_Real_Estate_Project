@@ -49,6 +49,13 @@ export interface EnrichedPlot extends Plot {
   project_obj?: Project;
 }
 
+export interface EnrichedLayout extends Layout {
+  project_obj?: Project;
+  plots: EnrichedPlot[];
+  available_plots_count: number;
+  cover_image?: string | null;
+}
+
 export interface Booking {
   id: number;
   user: number;

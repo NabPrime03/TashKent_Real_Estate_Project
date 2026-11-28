@@ -9,32 +9,31 @@ import {
   TextInput,
   View,
 } from 'react-native';
-
 import { router } from 'expo-router';
-import { EnrichedPlot } from '@/types';
+import { EnrichedLayout } from '@/types';
 import { propertyService } from '@/services/propertyService';
-import { PlotCard } from '@/components/plot/PlotCard';
+import { LayoutCard } from '@/components/plot/LayoutCard';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
     ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
     : undefined;
 
-export default function UserPlotsScreen() {
-  const [plots, setPlots] = useState<EnrichedPlot[]>([]);
+export default function UserLayoutsScreen() {
+  const [layouts, setLayouts] = useState<EnrichedLayout[]>([]);
   const [search, setSearch] = useState('');
-  const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const [onlyWithAvailable, setOnlyWithAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPlots = useCallback(async (query?: string) => {
+  const loadLayouts = useCallback(async () => {
     try {
-      const data = await propertyService.getEnrichedPlots(query);
+      const data = await propertyService.getEnrichedLayouts();
       setError(null);
-      setPlots(data);
+      setLayouts(data);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load listed plots.');
+      setError(err?.message || 'Failed to load land layouts.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -44,16 +43,16 @@ export default function UserPlotsScreen() {
   useEffect(() => {
     let active = true;
     propertyService
-      .getEnrichedPlots()
+      .getEnrichedLayouts()
       .then((data) => {
         if (active) {
           setError(null);
-          setPlots(data);
+          setLayouts(data);
         }
       })
       .catch((err: any) => {
         if (active) {
-          setError(err?.message || 'Failed to load listed plots.');
+          setError(err?.message || 'Failed to load land layouts.');
         }
       })
       .finally(() => {
@@ -64,19 +63,18 @@ export default function UserPlotsScreen() {
     };
   }, []);
 
-  const filteredPlots = useMemo(() => {
+  const filteredLayouts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return plots.filter((p) => {
-      if (onlyAvailable && p.available_fraction_units <= 0) return false;
+    return layouts.filter((l) => {
+      if (onlyWithAvailable && l.available_plots_count <= 0) return false;
       if (!q) return true;
       return (
-        p.plot_number.toLowerCase().includes(q) ||
-        (p.layout_obj?.name || '').toLowerCase().includes(q) ||
-        (p.project_obj?.name || '').toLowerCase().includes(q) ||
-        (p.project_obj?.location || '').toLowerCase().includes(q)
+        l.name.toLowerCase().includes(q) ||
+        (l.project_obj?.name || '').toLowerCase().includes(q) ||
+        (l.project_obj?.location || '').toLowerCase().includes(q)
       );
     });
-  }, [plots, search, onlyAvailable]);
+  }, [layouts, search, onlyWithAvailable]);
 
   return (
     <ScrollView
@@ -87,7 +85,7 @@ export default function UserPlotsScreen() {
           refreshing={refreshing}
           onRefresh={() => {
             setRefreshing(true);
-            loadPlots();
+            loadLayouts();
           }}
         />
       }
@@ -141,26 +139,26 @@ export default function UserPlotsScreen() {
         {/* Search & Filter Bar */}
         <View className="mb-6 flex-col gap-3 sm:flex-row sm:items-center">
           <TextInput
-            placeholder="Search by land name, address, layout, or plot number..."
+            placeholder="Search by layout name, land project, or address..."
             placeholderTextColor="#8B968E"
             value={search}
             onChangeText={setSearch}
             className="flex-1 rounded-lg border border-[#DED8CA] bg-white px-4 py-2.5 text-sm text-[#154F47]"
           />
           <Pressable
-            onPress={() => setOnlyAvailable((v) => !v)}
+            onPress={() => setOnlyWithAvailable((v) => !v)}
             className={`flex-row items-center justify-center rounded-lg border px-4 py-2.5 ${
-              onlyAvailable
+              onlyWithAvailable
                 ? 'border-[#154F47] bg-[#154F47]'
                 : 'border-[#DED8CA] bg-white'
             }`}
           >
             <Text
               className={`text-[11px] font-bold uppercase tracking-wider ${
-                onlyAvailable ? 'text-[#FCFBF7]' : 'text-[#154F47]'
+                onlyWithAvailable ? 'text-[#FCFBF7]' : 'text-[#154F47]'
               }`}
             >
-              {onlyAvailable ? '✓ Available Only' : 'Show All Plots'}
+              {onlyWithAvailable ? '✓ Available Only' : 'Show All Layouts'}
             </Text>
           </Pressable>
         </View>
@@ -176,10 +174,10 @@ export default function UserPlotsScreen() {
               {error}
             </Text>
           </View>
-        ) : filteredPlots.length === 0 ? (
-          <View className="rounded-2xl border border-slate-200 bg-white p-12 items-center">
+        ) : filteredLayouts.length === 0 ? (
+          <View className="items-center rounded-2xl border border-slate-200 bg-white p-12">
             <Text className="text-base font-bold text-slate-700">
-              No matching plots found
+              No matching layouts found
             </Text>
             <Text className="mt-1 text-center text-xs text-slate-500">
               Try clearing your search or toggling &ldquo;Available Only&rdquo;.
@@ -187,11 +185,16 @@ export default function UserPlotsScreen() {
           </View>
         ) : (
           <View className="-mx-2 flex-row flex-wrap">
-            {filteredPlots.map((item) => (
+            {filteredLayouts.map((item) => (
               <View key={item.id} className="w-full px-2 md:w-1/2 lg:w-1/3">
-                <PlotCard
-                  plot={item}
-                  onPress={() => router.push(`/user/plot/${item.id}`)}
+                <LayoutCard
+                  layout={item}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/user/layout/[id]',
+                      params: { id: String(item.id) },
+                    })
+                  }
                 />
               </View>
             ))}

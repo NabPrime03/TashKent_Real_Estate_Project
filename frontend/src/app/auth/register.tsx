@@ -60,17 +60,17 @@ export default function RegisterScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F8F8F5]"
+      className="flex-1 bg-[#FCFBF7]"
     >
       {/* Top Editorial Bar */}
-      <View className="border-b border-[#E6E0D4] bg-[#F8F8F5]">
+      <View className="border-b border-[#E6E0D4] bg-[#FCFBF7]">
         <View className="mx-auto w-full max-w-5xl flex-row items-center justify-between px-5 py-4">
           <Pressable
             onPress={() => router.push('/')}
             className="flex-row items-center gap-2.5"
           >
             <View className="h-9 w-9 items-center justify-center rounded-xl bg-[#1B4332]">
-              <Text className="text-xs font-extrabold tracking-wider text-[#F8F8F5]">
+              <Text className="text-xs font-extrabold tracking-wider text-[#FCFBF7]">
                 TK
               </Text>
             </View>
@@ -111,7 +111,7 @@ export default function RegisterScreen() {
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-3 text-3xl font-bold leading-tight text-[#F8F8F5]"
+                className="mt-3 text-3xl font-bold leading-tight text-[#FCFBF7]"
               >
                 Begin your verified land ownership journey.
               </Text>

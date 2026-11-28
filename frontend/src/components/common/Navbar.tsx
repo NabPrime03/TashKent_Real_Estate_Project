@@ -43,12 +43,9 @@ export function Navbar() {
         {
           label: 'Lands & Plots',
           href: '/admin/lands',
-          match: (p) => p.startsWith('/admin/lands'),
-        },
-        {
-          label: 'Create Land & Plots',
-          href: '/admin/create-land',
-          match: (p) => p.startsWith('/admin/create-land'),
+          match: (p) =>
+            p.startsWith('/admin/lands') ||
+            p.startsWith('/admin/create-land'),
         },
         {
           label: 'Bookings',
@@ -56,23 +53,22 @@ export function Navbar() {
           match: (p) => p.startsWith('/admin/bookings'),
         },
         {
-          label: 'Manage',
-          href: '/admin/manage',
-          match: (p) => p.startsWith('/admin/manage'),
-        },
-        {
-          label: 'Terms (3-Yr Lock-In)',
-          href: '/terms',
-          match: (p) => p.startsWith('/terms'),
+          label: 'Account',
+          href: '/admin/account',
+          match: (p) =>
+            p.startsWith('/admin/account') ||
+            p.startsWith('/admin/manage') ||
+            p.startsWith('/terms'),
         },
       ]
     : [
         {
-          label: 'Listed Plots',
+          label: 'Listed Layouts',
           href: '/user',
           match: (p) =>
             p === '/user' ||
             p === '/user/' ||
+            p.startsWith('/user/layout') ||
             p.startsWith('/user/plot'),
         },
         {
@@ -81,19 +77,9 @@ export function Navbar() {
           match: (p) => p.startsWith('/user/bookings'),
         },
         {
-          label: 'Notifications',
-          href: '/user/notifications',
-          match: (p) => p.startsWith('/user/notifications'),
-        },
-        {
-          label: 'My Account',
+          label: 'Account',
           href: '/user/account',
           match: (p) => p.startsWith('/user/account'),
-        },
-        {
-          label: 'Terms & Conditions',
-          href: '/terms',
-          match: (p) => p.startsWith('/terms'),
         },
       ];
 
@@ -199,7 +185,7 @@ export function Navbar() {
           /* Mobile / Tablet Hamburger Trigger */
           <View className="flex-row items-center gap-2">
             <View className="rounded-full bg-[#1B4332] px-2.5 py-1">
-              <Text className="text-[10px] font-extrabold uppercase text-[#F8F8F5]">
+              <Text className="text-[10px] font-extrabold uppercase text-[#FCFBF7]">
                 {isAdmin ? 'ADMIN' : 'BUYER'}
               </Text>
             </View>
@@ -218,7 +204,7 @@ export function Navbar() {
 
       {/* Mobile / Tablet Dropdown Menu */}
       {isCompact && menuOpen && (
-        <View className="border-t border-[#E6E0D4] bg-[#F2F2ED] px-4 py-3">
+        <View className="border-t border-[#E6E0D4] bg-[#F5F4EE] px-4 py-3">
           <View className="mb-2.5 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-white px-3 py-2">
             <Text className="text-xs font-semibold text-[#1B4332]">
               {displayName}
@@ -239,7 +225,7 @@ export function Navbar() {
                 >
                   <Text
                     className={`text-xs font-bold ${
-                      active ? 'text-[#F8F8F5]' : 'text-[#1B4332]'
+                      active ? 'text-[#FCFBF7]' : 'text-[#1B4332]'
                     }`}
                   >
                     {item.label}

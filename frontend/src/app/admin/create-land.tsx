@@ -16,6 +16,11 @@ import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { DocumentChecklist } from '@/components/admin/DocumentChecklist';
 
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
+
 interface DraftPlot {
   localId: string;
   plotNumber: string;
@@ -170,7 +175,7 @@ export default function CreateLandScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F8F8F5]"
+      className="flex-1 bg-[#FCFBF7]"
     >
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
@@ -179,14 +184,20 @@ export default function CreateLandScreen() {
         <View className="mx-auto w-full max-w-4xl">
           <Pressable
             onPress={() => router.back()}
-            className="mb-4 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2"
+            className="mb-4 self-start rounded-full border border-[#E2DCD0] bg-white px-4 py-2"
           >
-            <Text className="text-xs font-bold text-slate-700">← Back</Text>
+            <Text className="text-xs font-bold text-[#154F47]">← Back</Text>
           </Pressable>
-          <Text className="mb-1 text-2xl font-extrabold text-slate-900">
+          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+            NEW PARCEL & PLOTS
+          </Text>
+          <Text
+            style={SERIF_STYLE}
+            className="mt-1 mb-1 text-3xl font-semibold text-[#154F47]"
+          >
             Create Land & Plots
           </Text>
-          <Text className="mb-5 text-xs text-slate-500">
+          <Text className="mb-5 text-xs text-[#5C6B62]">
             Verify documents & add any number of plots
           </Text>
         {/* 1. Land Details */}

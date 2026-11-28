@@ -43,7 +43,7 @@ export default function UserNotificationsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F8F8F5]">
+    <View className="flex-1 bg-[#FCFBF7]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#047857" />

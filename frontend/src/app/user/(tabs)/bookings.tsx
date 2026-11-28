@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   RefreshControl,
   Text,
   View,
@@ -13,6 +14,11 @@ import { formatCurrency, formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
 
 export default function UserBookingsScreen() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -45,7 +51,7 @@ export default function UserBookingsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F8F8F5]">
+    <View className="flex-1 bg-[#FCFBF7]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#047857" />
@@ -63,10 +69,16 @@ export default function UserBookingsScreen() {
           }}
           ListHeaderComponent={
             <View className="mb-5">
-              <Text className="text-2xl font-extrabold text-slate-900">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+                BUYER RESERVATIONS
+              </Text>
+              <Text
+                style={SERIF_STYLE}
+                className="mt-1 text-3xl font-semibold text-[#154F47]"
+              >
                 My Bookings
               </Text>
-              <Text className="mt-0.5 text-xs text-slate-500">
+              <Text className="mt-0.5 text-xs text-[#5C6B62]">
                 Track reservations and payments
               </Text>
             </View>

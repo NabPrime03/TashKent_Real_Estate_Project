@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
 import { router, useLocalSearchParams } from 'expo-router';
 import { EnrichedPlot, LandVerificationDoc } from '@/types';
 import { propertyService } from '@/services/propertyService';
@@ -84,7 +90,7 @@ export default function PlotDetailScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#F8F8F5]"
+      className="flex-1 bg-[#FCFBF7]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
       <View className="mx-auto w-full max-w-6xl">
@@ -101,10 +107,13 @@ export default function PlotDetailScreen() {
         <Card className="mb-5 p-5">
           <View className="flex-row flex-wrap items-start justify-between gap-3">
             <View className="flex-1">
-              <Text className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#C9825B]">
                 {plot.project_obj?.name || 'Land Project'}
               </Text>
-              <Text className="mt-0.5 text-2xl font-extrabold text-slate-900">
+              <Text
+                style={SERIF_STYLE}
+                className="mt-1 text-3xl font-bold text-[#154F47]"
+              >
                 Plot #{plot.plot_number}
               </Text>
               <Text className="mt-1 text-xs text-slate-500">

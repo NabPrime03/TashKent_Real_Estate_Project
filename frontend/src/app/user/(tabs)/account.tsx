@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
 import { useAuth } from '@/context/AuthContext';
 import { bookingService, LocalAgreementRecord } from '@/services/bookingService';
 import { propertyService } from '@/services/propertyService';
@@ -67,7 +73,7 @@ export default function UserAccountScreen() {
   }, [loadAccount]);
 
   return (
-    <View className="flex-1 bg-[#F8F8F5]">
+    <View className="flex-1 bg-[#FCFBF7]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#047857" />
@@ -86,47 +92,122 @@ export default function UserAccountScreen() {
           }
         >
           <View className="mx-auto w-full max-w-5xl">
-            <Text className="mb-1 text-2xl font-extrabold text-slate-900">
-              My Account & History
-            </Text>
-            <Text className="mb-5 text-xs text-slate-500">
-              {user?.email || 'Buyer Profile'}
-            </Text>
-          {/* Profile Card */}
-          <Card className="mb-4">
-            <View className="flex-row items-start justify-between">
-              <View className="flex-1 pr-2">
-                <Text className="text-base font-bold text-slate-900">
-                  {[user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
-                    user?.username}
-                </Text>
-                <Text className="mt-0.5 text-xs text-slate-500">{user?.email}</Text>
-                {user?.phone ? (
-                  <Text className="mt-0.5 text-xs text-slate-500">{user.phone}</Text>
-                ) : null}
-                {user?.address ? (
-                  <Text className="mt-0.5 text-xs text-slate-500">{user.address}</Text>
-                ) : null}
+            {/* Editorial Profile Hero + Overlapping 4-Column Strip */}
+            <View className="mb-7">
+              <View className="rounded-xl bg-[#154F47] p-7 pb-12">
+                <View className="flex-col justify-between gap-4 md:flex-row md:items-center">
+                  <View className="flex-row items-center gap-4">
+                    <View className="h-14 w-14 items-center justify-center rounded-full border border-[#EFB38E]/50 bg-[#1B5E54]">
+                      <Text
+                        style={SERIF_STYLE}
+                        className="text-xl font-bold text-[#EFB38E]"
+                      >
+                        {(
+                          [user?.first_name, user?.last_name]
+                            .filter(Boolean)
+                            .map((s) => s?.[0]?.toUpperCase())
+                            .join('') ||
+                          user?.username?.[0]?.toUpperCase() ||
+                          'U'
+                        ).slice(0, 2)}
+                      </Text>
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#EFB38E]">
+                        BUYER PROFILE & PORTFOLIO
+                      </Text>
+                      <Text
+                        style={SERIF_STYLE}
+                        className="mt-1 text-3xl font-semibold text-[#FCFBF7]"
+                      >
+                        {[user?.first_name, user?.last_name]
+                          .filter(Boolean)
+                          .join(' ') || user?.username}
+                      </Text>
+                      <Text className="mt-1 text-xs text-[#D2E0D7]">
+                        {user?.email}
+                        {user?.phone ? ` • ${user.phone}` : ''}
+                        {user?.address ? ` • ${user.address}` : ''}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Pressable
+                    onPress={() => {
+                      setFirstName(user?.first_name || '');
+                      setLastName(user?.last_name || '');
+                      setPhone(user?.phone || '');
+                      setAddress(user?.address || '');
+                      setEditing((v) => !v);
+                    }}
+                    className="self-start rounded-lg bg-[#FCFBF7] px-4 py-2.5 md:self-auto"
+                  >
+                    <Text className="text-xs font-bold text-[#154F47]">
+                      {editing ? 'Cancel Edit' : 'Edit Profile'}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-              <Pressable
-                onPress={() => {
-                  setFirstName(user?.first_name || '');
-                  setLastName(user?.last_name || '');
-                  setPhone(user?.phone || '');
-                  setAddress(user?.address || '');
-                  setEditing((v) => !v);
-                }}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5"
-              >
-                <Text className="text-xs font-bold text-slate-700">
-                  {editing ? 'Cancel' : 'Edit Profile'}
-                </Text>
-              </Pressable>
+
+              {/* Overlapping 4-Column Summary Strip */}
+              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#E2DCD0] bg-white">
+                {[
+                  {
+                    title: 'OWNED PLOTS',
+                    sub: `${ownerships.length} Active ${
+                      ownerships.length === 1 ? 'Share' : 'Shares'
+                    }`,
+                  },
+                  {
+                    title: 'TOTAL INVESTED',
+                    sub: formatCurrency(
+                      ownerships.reduce(
+                        (sum, o) => sum + Number(o.purchase_price || 0),
+                        0
+                      )
+                    ),
+                  },
+                  {
+                    title: 'PAYMENTS',
+                    sub: `${payments.length} Recorded`,
+                  },
+                  {
+                    title: 'DOCUMENTS',
+                    sub: `${documents.length} Issued`,
+                  },
+                ].map((item, idx) => (
+                  <View
+                    key={item.title}
+                    className={`min-w-[140px] flex-1 px-4 py-3 ${
+                      idx < 3
+                        ? 'border-b border-[#EAE5DA] sm:border-b-0 sm:border-r'
+                        : ''
+                    }`}
+                  >
+                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                      {item.title}
+                    </Text>
+                    <Text className="mt-0.5 text-xs font-semibold text-[#154F47]">
+                      {item.sub}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </View>
 
+            {/* Inline Edit Profile Drawer */}
             {editing && (
-              <View className="mt-4 border-t border-slate-100 pt-4">
-                <View className="flex-row gap-3">
+              <Card accent="copper" className="mb-6 pt-6">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                  UPDATE DETAILS
+                </Text>
+                <Text
+                  style={SERIF_STYLE}
+                  className="mt-1 mb-4 text-xl font-bold text-[#154F47]"
+                >
+                  Edit Your Profile
+                </Text>
+                <View className="flex-col gap-0 sm:flex-row sm:gap-3">
                   <Input
                     label="First Name"
                     value={firstName}
@@ -164,7 +245,10 @@ export default function UserAccountScreen() {
                         address: address.trim(),
                       });
                       setEditing(false);
-                      showAlert('Profile Updated', 'Your details have been saved.');
+                      showAlert(
+                        'Profile Updated',
+                        'Your details have been saved.'
+                      );
                     } catch (err: any) {
                       showAlert(
                         'Update Failed',
@@ -175,13 +259,12 @@ export default function UserAccountScreen() {
                     }
                   }}
                 />
-              </View>
+              </Card>
             )}
-          </Card>
 
           {/* Owned Plots & 3-Year Lock-In */}
           <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            Owned Plots & 3-Year Agreements ({ownerships.length})
+            Owned Plots ({ownerships.length})
           </Text>
           {ownerships.length === 0 ? (
             <Card className="mb-4">

@@ -4,7 +4,7 @@ import { Navbar } from '@/components/common/Navbar';
 
 export default function AdminLayout() {
   return (
-    <View className="flex-1 bg-[#F8F8F5]">
+    <View className="flex-1 bg-[#FCFBF7]">
       <Navbar />
       <Slot />
     </View>

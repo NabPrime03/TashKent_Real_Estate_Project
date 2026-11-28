@@ -74,12 +74,12 @@ export function OwnershipCalculator({
               className={`flex-1 rounded-xl border py-2.5 ${
                 active
                   ? 'border-[#1B4332] bg-[#1B4332]'
-                  : 'border-[#DFD8C8] bg-[#F8F8F5]'
+                  : 'border-[#DFD8C8] bg-[#FCFBF7]'
               } ${disabled ? 'opacity-40' : ''}`}
             >
               <Text
                 className={`text-center text-xs font-bold ${
-                  active ? 'text-[#F8F8F5]' : 'text-[#1B4332]'
+                  active ? 'text-[#FCFBF7]' : 'text-[#1B4332]'
                 }`}
               >
                 {pct}%
@@ -90,7 +90,7 @@ export function OwnershipCalculator({
       </View>
 
       {/* Stepper */}
-      <View className="mt-3 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-[#F8F8F5] px-3 py-2">
+      <View className="mt-3 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-[#FCFBF7] px-3 py-2">
         <Pressable
           onPress={() => onChangeUnits(Math.max(1, clamped - 5))}
           className="rounded-lg border border-[#DFD8C8] bg-white px-3.5 py-1.5"
@@ -124,7 +124,7 @@ export function OwnershipCalculator({
       </View>
 
       {/* Computed Owned Area & Price */}
-      <View className="mt-4 flex-row justify-between rounded-2xl bg-[#F2F2ED] p-4">
+      <View className="mt-4 flex-row justify-between rounded-2xl bg-[#F5F4EE] p-4">
         <View>
           <Text className="text-[10px] font-bold uppercase tracking-wider text-[#6B7B70]">
             Your Owned Area

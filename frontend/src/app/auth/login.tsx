@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { authService } from '@/services/authService';
 import { showAlert } from '@/utils/alert';
+import { logger } from '@/utils/logger';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 
@@ -25,13 +26,21 @@ export default function LoginScreen() {
   const [portal, setPortal] = useState<'user' | 'admin'>(
     params.portal === 'admin' ? 'admin' : 'user'
   );
+
+  useEffect(() => {
+    if (params.portal === 'admin' || params.portal === 'user') {
+      setPortal(params.portal);
+    }
+  }, [params.portal]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [adminAddress, setAdminAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleLogin = async () => {
+    logger.info('SignIn:UI', `Submit clicked portal=${portal} username=${username.trim() || '(empty)'}`);
     if (!username.trim() || !password) {
+      logger.warn('SignIn:UI', 'Validation failed: missing username or password');
       showAlert('Missing Credentials', 'Please enter your username and password.');
       return;
     }
@@ -44,8 +53,10 @@ export default function LoginScreen() {
       });
 
       const isAdmin = user.role === 'admin' || user.role === 'manager';
+      logger.info('SignIn:UI', `Authenticated user id=${user.id} role=${user.role} portal=${portal}`);
 
       if (portal === 'admin' && !isAdmin) {
+        logger.warn('SignIn:UI', `Portal mismatch: user id=${user.id} has role=${user.role}, signing out`);
         await signOut();
         showAlert(
           'Admin Access Required',
@@ -58,8 +69,11 @@ export default function LoginScreen() {
         await authService.saveLocalAddress(user.id, adminAddress.trim());
       }
 
-      router.replace(isAdmin ? '/admin' : '/user');
+      const target = isAdmin ? '/admin' : '/user';
+      logger.info('SignIn:UI', `Navigating to ${target}`);
+      router.replace(target);
     } catch (err: any) {
+      logger.error('SignIn:UI', `Sign-in failed: ${err?.message || 'Unknown error'}`);
       showAlert('Login Failed', err?.message || 'Invalid username or password.');
     } finally {
       setSubmitting(false);
@@ -224,16 +238,20 @@ export default function LoginScreen() {
               className="mt-2 bg-[#1B4332]"
             />
 
-            {portal === 'user' && (
-              <View className="mt-5 flex-row justify-center border-t border-[#F0ECE1] pt-4">
-                <Text className="text-xs text-[#6B7B70]">New buyer? </Text>
-                <Pressable onPress={() => router.push('/auth/register')}>
-                  <Text className="text-xs font-bold text-[#1B4332] underline">
-                    Create an Account
-                  </Text>
-                </Pressable>
-              </View>
-            )}
+            <View className="mt-5 flex-row justify-center border-t border-[#F0ECE1] pt-4">
+              <Text className="text-xs text-[#6B7B70]">
+                {portal === 'admin' ? 'New admin? ' : 'New buyer? '}
+              </Text>
+              <Pressable
+                onPress={() => router.push(`/auth/register?portal=${portal}`)}
+              >
+                <Text className="text-xs font-bold text-[#1B4332] underline">
+                  {portal === 'admin'
+                    ? 'Register as Admin'
+                    : 'Create an Account'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </ScrollView>

@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { showAlert } from '@/utils/alert';
 import { Input } from '@/components/common/Input';
@@ -20,27 +20,30 @@ const SERIF_STYLE =
 
 export default function RegisterScreen() {
   const { register } = useAuth();
+  const params = useLocalSearchParams<{ portal?: string }>();
+  const isAdmin = params.portal === 'admin';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [adminCode, setAdminCode] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleRegister = async () => {
-    if (!username.trim() || !email.trim() || password.length < 8) {
+    if (!username.trim() || password.length < 8) {
       showAlert(
         'Invalid Details',
-        'Username, Email, and a Password (min 8 characters) are required.'
+        'Username and a Password (min 8 characters) are required.'
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      await register({
+      const created = await register({
         username: username.trim(),
         email: email.trim(),
         password,
@@ -48,8 +51,14 @@ export default function RegisterScreen() {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         address: address.trim(),
+        role: isAdmin ? 'admin' : 'customer',
+        ...(isAdmin && adminCode.trim() ? { admin_code: adminCode.trim() } : {}),
       });
-      router.replace('/user');
+      router.replace(
+        created.role === 'admin' || created.role === 'manager'
+          ? '/admin'
+          : '/user'
+      );
     } catch (err: any) {
       showAlert('Registration Failed', err?.message || 'Could not create account.');
     } finally {
@@ -107,17 +116,20 @@ export default function RegisterScreen() {
           <View className="justify-between rounded-3xl bg-[#1B4332] p-7 lg:w-[40%]">
             <View>
               <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#D8C7A3]">
-                BUYER REGISTRATION
+                {isAdmin ? 'ADMINISTRATION REGISTRATION' : 'BUYER REGISTRATION'}
               </Text>
               <Text
                 style={SERIF_STYLE}
                 className="mt-3 text-3xl font-bold leading-tight text-[#FCFBF7]"
               >
-                Begin your verified land ownership journey.
+                {isAdmin
+                  ? 'Manage verified lands & plotted layouts.'
+                  : 'Begin your verified land ownership journey.'}
               </Text>
               <Text className="mt-3 text-xs leading-5 text-[#D2E0D7]">
-                Create your buyer account to explore listed plots, inspect 3D
-                layouts, and claim full or fractional ownership.
+                {isAdmin
+                  ? 'Create an admin account to publish verified lands, configure plot layouts, and review buyer reservations.'
+                  : 'Create your buyer account to explore listed plots, inspect 3D layouts, and claim full or fractional ownership.'}
               </Text>
             </View>
 
@@ -141,7 +153,7 @@ export default function RegisterScreen() {
               style={SERIF_STYLE}
               className="text-2xl font-bold text-[#1B4332]"
             >
-              Create Buyer Account
+              {isAdmin ? 'Create Admin Account' : 'Create Buyer Account'}
             </Text>
             <Text className="mt-1 mb-5 text-xs text-[#6B7B70]">
               Fill in your details to get started
@@ -184,7 +196,7 @@ export default function RegisterScreen() {
             </View>
 
             <Input
-              label="Email"
+              label="Email (Optional)"
               placeholder="john@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -204,9 +216,17 @@ export default function RegisterScreen() {
               value={password}
               onChangeText={setPassword}
             />
+            {isAdmin && (
+              <Input
+                label="Admin Invite Code (If Required)"
+                placeholder="Optional in local dev mode"
+                value={adminCode}
+                onChangeText={setAdminCode}
+              />
+            )}
 
             <Button
-              title="Create Buyer Account"
+              title={isAdmin ? 'Create Admin Account' : 'Create Buyer Account'}
               onPress={handleRegister}
               loading={submitting}
               className="mt-2 bg-[#1B4332]"
@@ -216,7 +236,11 @@ export default function RegisterScreen() {
               <Text className="text-xs text-[#6B7B70]">
                 Already have an account?{' '}
               </Text>
-              <Pressable onPress={() => router.push('/auth/login')}>
+              <Pressable
+                onPress={() =>
+                  router.push(`/auth/login?portal=${isAdmin ? 'admin' : 'user'}`)
+                }
+              >
                 <Text className="text-xs font-bold text-[#1B4332] underline">
                   Sign In
                 </Text>

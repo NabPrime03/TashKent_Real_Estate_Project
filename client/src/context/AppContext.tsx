@@ -105,6 +105,13 @@ interface AppContextValue {
     document_type: string;
     fileName: string;
   }) => void;
+  requestVisit: (input: {
+    plotId: string;
+    preferredDate: string;
+    note: string;
+  }) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -115,13 +122,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
     let mounted = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!mounted || !raw) return;
         const parsed = JSON.parse(raw) as AppState;
         if (parsed && Array.isArray(parsed.lands) && Array.isArray(parsed.plots)) {
-          setState(parsed);
+          setState({
+            ...parsed,
+            notifications: Array.isArray(parsed.notifications)
+              ? parsed.notifications
+              : [],
+          });
         }
       })
       .catch(() => {})
@@ -261,11 +279,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           bookingId,
           userId: buyer.id,
           plotNumber: plot.number,
-          amount: input.payableAmount,
+          amount:
+            input.paymentMode === "emi" ? input.monthlyEmi : input.payableAmount,
           date: today,
           method:
             input.paymentMode === "emi"
-              ? `EMI Plan (${input.emiMonths} mo)`
+              ? `EMI Installment (1 / ${input.emiMonths} mo)`
               : "Full Payment",
           status: "paid",
           reference: `TXN-TK-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -290,6 +309,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           monthlyEmi: input.monthlyEmi,
           status: "active",
         },
+      ],
+      notifications: [
+        {
+          id: `NTF-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "payment",
+          title: `Payment Received — Plot ${plot.number}`,
+          message: `${buyer.first_name} ${buyer.last_name} paid ${
+            input.paymentMode === "emi"
+              ? `EMI installment ₹${input.monthlyEmi.toLocaleString("en-IN")}`
+              : `₹${input.payableAmount.toLocaleString("en-IN")}`
+          } for ${input.units}% of Plot ${plot.number}.`,
+          buyerName: `${buyer.first_name} ${buyer.last_name}`,
+          buyerPhone: buyer.phone,
+          plotNumber: plot.number,
+          landName: land?.name || "Land Project",
+          date: today,
+          read: false,
+        },
+        ...(prev.notifications || []),
       ],
     }));
 
@@ -326,6 +364,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 reference: `TXN-TK-${Math.floor(100000 + Math.random() * 900000)}`,
               },
             ]),
+      ],
+      notifications: [
+        {
+          id: `NTF-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "payment",
+          title: `Booking Payment Completed — Plot ${b.plotNumber}`,
+          message: `${b.userName} completed pending payment of ₹${b.quoted_amount.toLocaleString("en-IN")} (${b.id}).`,
+          buyerName: b.userName,
+          buyerPhone:
+            prev.users.find((u) => u.id === b.userId)?.phone || "",
+          plotNumber: b.plotNumber,
+          landName: b.landName,
+          date: todayISO(),
+          read: false,
+        },
+        ...(prev.notifications || []),
       ],
     }));
     setNotice(`Payment completed for booking ${bookingId}.`);
@@ -553,6 +607,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setNotice(`Issued document "${doc.name}".`);
   };
 
+  const requestVisit: AppContextValue["requestVisit"] = ({
+    plotId,
+    preferredDate,
+    note,
+  }) => {
+    const plot = state.plots.find((p) => p.id === plotId);
+    const land = state.lands.find((l) => l.id === plot?.landId);
+    if (!currentUser || !plot) return;
+
+    const buyerName = `${currentUser.first_name} ${currentUser.last_name}`;
+    setState((prev) => ({
+      ...prev,
+      notifications: [
+        {
+          id: `NTF-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "visit_request",
+          title: `Site Visit Requested — Plot ${plot.number}`,
+          message: `${buyerName} is interested in visiting Plot ${plot.number} (${
+            land?.name || "Land Project"
+          })${preferredDate ? ` on ${preferredDate}` : ""}.${
+            note.trim() ? ` Note: "${note.trim()}"` : ""
+          }`,
+          userId: currentUser.id,
+          buyerName,
+          buyerPhone: currentUser.phone,
+          plotId: plot.id,
+          plotNumber: plot.number,
+          landName: land?.name || "Land Project",
+          date: todayISO(),
+          read: false,
+        },
+        ...(prev.notifications || []),
+      ],
+    }));
+    setNotice(`Visit request for Plot ${plot.number} sent to Admin!`);
+  };
+
+  const markNotificationRead = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: (prev.notifications || []).map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    }));
+  };
+
+  const markAllNotificationsRead = () => {
+    setState((prev) => ({
+      ...prev,
+      notifications: (prev.notifications || []).map((n) => ({
+        ...n,
+        read: true,
+      })),
+    }));
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -579,6 +689,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createUser,
         toggleUserActive,
         issueDocument,
+        requestVisit,
+        markNotificationRead,
+        markAllNotificationsRead,
       }}
     >
       {children}

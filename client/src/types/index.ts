@@ -149,6 +149,23 @@ export interface TermsConfig {
   sections: TermsSection[];
 }
 
+export type NotificationType = "payment" | "visit_request";
+
+export interface AdminNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  userId?: string;
+  buyerName: string;
+  buyerPhone: string;
+  plotId?: string;
+  plotNumber?: string;
+  landName?: string;
+  date: string;
+  read: boolean;
+}
+
 export interface AppState {
   users: User[];
   lands: Land[];
@@ -158,6 +175,7 @@ export interface AppState {
   payments: Payment[];
   ownerships: Ownership[];
   documents: IssuedDocument[];
+  notifications: AdminNotification[];
   terms: TermsConfig;
   sessionUserId: string | null;
 }

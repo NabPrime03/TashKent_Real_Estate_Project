@@ -25,22 +25,26 @@ export function LayoutCard({
       onPress={onPress}
       className="overflow-hidden rounded-xl border border-cream-border bg-white active:opacity-90"
     >
-      <View className="relative h-44 bg-[#dce6d7] p-5 justify-between">
+      <View className="relative h-48 overflow-hidden bg-forest-mid">
         <Image
           source={getPlotPhoto(layout.coverPlotNumber)}
-          className="absolute inset-0 h-full w-full opacity-35"
+          style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[10px] font-bold tracking-[2px] text-[#35543e]">
-            {(land?.name || "LAND PROJECT").toUpperCase()}
-          </Text>
-          <Badge label={land?.status || "active"} />
-        </View>
-        <View className="self-start rounded bg-white px-2.5 py-1.5">
-          <Text className="text-[11px] font-bold text-[#375c48]">
-            {availableCount} available now
-          </Text>
+        <View className="absolute inset-0 bg-black/35 p-4 justify-between">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="rounded bg-black/45 px-2.5 py-1">
+              <Text className="text-[10px] font-bold tracking-[1.8px] text-gold-pale">
+                {(land?.name || "LAND PROJECT").toUpperCase()}
+              </Text>
+            </View>
+            <Badge label={land?.status || "active"} />
+          </View>
+          <View className="self-start rounded-md bg-white px-2.5 py-1.5">
+            <Text className="text-[11px] font-bold text-[#375c48]">
+              {availableCount} available now
+            </Text>
+          </View>
         </View>
       </View>
 

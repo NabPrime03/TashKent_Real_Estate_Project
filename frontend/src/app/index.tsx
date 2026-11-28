@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
 
 const SERIF_STYLE =
@@ -17,6 +18,7 @@ const SERIF_STYLE =
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (loading || !user) return;
@@ -38,10 +40,13 @@ export default function LandingPage() {
   return (
     <ScrollView
       className="flex-1 bg-[#FCFBF7]"
-      contentContainerStyle={{ paddingBottom: 64 }}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 32, 64) }}
     >
       {/* Top Editorial Header */}
-      <View className="border-b border-[#E6E0D4] bg-[#FCFBF7]">
+      <View
+        style={{ paddingTop: Math.max(insets.top, 0) }}
+        className="border-b border-[#E6E0D4] bg-[#FCFBF7]"
+      >
         <View className="mx-auto w-full max-w-6xl flex-row flex-wrap items-center justify-between gap-3 px-5 py-4">
           <View className="flex-row items-center gap-3">
             <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#1B4332]">
@@ -154,7 +159,7 @@ export default function LandingPage() {
                     label: 'Flexible fractional or full plot ownership',
                   },
                   {
-                    stat: '3-Year Lock-In',
+                    stat: 'Agreement',
                     label: 'Protected agreement between Admin & Buyer',
                   },
                 ].map((item) => (
@@ -224,7 +229,7 @@ export default function LandingPage() {
       <View className="mx-auto w-full max-w-6xl px-5 pt-12">
         <View className="rounded-3xl bg-[#1B4332] p-7 md:p-10">
           <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#D8C7A3]">
-            03 • 3-YEAR LOCK-IN COVENANT
+            03 • PROTECTED AGREEMENT
           </Text>
           <Text
             style={SERIF_STYLE}
@@ -234,7 +239,7 @@ export default function LandingPage() {
           </Text>
           <Text className="mt-3 max-w-2xl text-xs leading-5 text-[#D2E0D7]">
             Inspect plots in 3D, check exact Google Maps coordinates, and settle
-            in Full or via EMI. Every purchase includes a 3-Year Non-Sale
+            in Full or via EMI. Every purchase includes a
             Agreement between Admin and Buyer to protect community stability.
           </Text>
 
@@ -247,14 +252,7 @@ export default function LandingPage() {
                 Register as Buyer
               </Text>
             </Pressable>
-            <Pressable
-              onPress={() => router.push('/terms')}
-              className="rounded-full border border-[#6A8E7A] px-5 py-2.5"
-            >
-              <Text className="text-xs font-bold text-[#FCFBF7]">
-                Read 3-Year Terms
-              </Text>
-            </Pressable>
+            
           </View>
         </View>
       </View>

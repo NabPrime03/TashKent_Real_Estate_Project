@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
 import { showAlert } from '@/utils/alert';
 import { Input } from '@/components/common/Input';
@@ -20,6 +21,7 @@ const SERIF_STYLE =
 
 export default function RegisterScreen() {
   const { register } = useAuth();
+  const insets = useSafeAreaInsets();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
@@ -63,7 +65,10 @@ export default function RegisterScreen() {
       className="flex-1 bg-[#FCFBF7]"
     >
       {/* Top Editorial Bar */}
-      <View className="border-b border-[#E6E0D4] bg-[#FCFBF7]">
+      <View
+        style={{ paddingTop: Math.max(insets.top, 0) }}
+        className="border-b border-[#E6E0D4] bg-[#FCFBF7]"
+      >
         <View className="mx-auto w-full max-w-5xl flex-row items-center justify-between px-5 py-4">
           <Pressable
             onPress={() => router.push('/')}

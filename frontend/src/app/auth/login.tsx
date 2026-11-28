@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
 import { authService } from '@/services/authService';
 import { showAlert } from '@/utils/alert';
@@ -21,6 +22,7 @@ const SERIF_STYLE =
 
 export default function LoginScreen() {
   const { signIn, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ portal?: string }>();
   const [portal, setPortal] = useState<'user' | 'admin'>(
     params.portal === 'admin' ? 'admin' : 'user'
@@ -72,7 +74,10 @@ export default function LoginScreen() {
       className="flex-1 bg-[#FCFBF7]"
     >
       {/* Top Editorial Bar */}
-      <View className="border-b border-[#E5DFD3] bg-[#FCFBF7]">
+      <View
+        style={{ paddingTop: Math.max(insets.top, 0) }}
+        className="border-b border-[#E5DFD3] bg-[#FCFBF7]"
+      >
         <View className="mx-auto w-full max-w-5xl flex-row items-center justify-between px-5 py-4">
           <Pressable
             onPress={() => router.push('/')}
@@ -166,7 +171,9 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => setPortal('user')}
                 className={`flex-1 rounded-lg py-2.5 ${
-                  portal === 'user' ? 'bg-white shadow-sm' : ''
+                  portal === 'user'
+                    ? 'border border-[#E2DCD0] bg-white'
+                    : 'border border-transparent'
                 }`}
               >
                 <Text
@@ -180,7 +187,9 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => setPortal('admin')}
                 className={`flex-1 rounded-lg py-2.5 ${
-                  portal === 'admin' ? 'bg-white shadow-sm' : ''
+                  portal === 'admin'
+                    ? 'border border-[#E2DCD0] bg-white'
+                    : 'border border-transparent'
                 }`}
               >
                 <Text

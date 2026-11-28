@@ -27,8 +27,10 @@ export default function AdminDashboardScreen() {
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
+    setError(null);
     try {
       const [dashData, bookingsData] = await Promise.all([
         adminService.getDashboard(),
@@ -36,6 +38,8 @@ export default function AdminDashboardScreen() {
       ]);
       setStats(dashData);
       setRecentBookings(bookingsData.slice(0, 5));
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load dashboard.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -65,6 +69,21 @@ export default function AdminDashboardScreen() {
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#154F47" />
+        </View>
+      ) : error && !stats ? (
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className="text-center text-sm font-medium text-[#7A2E2E]">
+            {error}
+          </Text>
+          <Pressable
+            onPress={() => {
+              setLoading(true);
+              loadDashboard();
+            }}
+            className="mt-4 rounded-lg bg-[#154F47] px-5 py-2.5"
+          >
+            <Text className="text-xs font-bold text-[#FCFBF7]">Retry</Text>
+          </Pressable>
         </View>
       ) : (
         <ScrollView

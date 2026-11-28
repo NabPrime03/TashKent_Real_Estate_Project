@@ -44,6 +44,12 @@ export async function clearAuthTokens(): Promise<void> {
   await AsyncStorage.multiRemove([ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY]);
 }
 
+let onAuthFailureCallback: (() => void) | null = null;
+
+export function setOnAuthFailure(cb: (() => void) | null): void {
+  onAuthFailureCallback = cb;
+}
+
 function extractErrorMessage(body: unknown, status: number): string {
   if (!body || typeof body !== 'object') {
     return `Request failed (${status})`;
@@ -132,6 +138,10 @@ export async function apiRequest<T>(
         ...rest,
         headers: await makeHeaders(nextToken),
       });
+    }
+    if (res.status === 401) {
+      await clearAuthTokens();
+      onAuthFailureCallback?.();
     }
   }
 

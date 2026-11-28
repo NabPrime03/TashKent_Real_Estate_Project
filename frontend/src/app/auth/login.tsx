@@ -10,7 +10,6 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
-import { authService } from '@/services/authService';
 import { showAlert } from '@/utils/alert';
 import { logger } from '@/utils/logger';
 import { Input } from '@/components/common/Input';
@@ -36,7 +35,6 @@ export default function LoginScreen() {
   }, [params.portal]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [adminAddress, setAdminAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleLogin = async () => {
@@ -65,10 +63,6 @@ export default function LoginScreen() {
           'This account is registered as a Customer. Switch to User Login or use an Admin account.'
         );
         return;
-      }
-
-      if (isAdmin && adminAddress.trim()) {
-        await authService.saveLocalAddress(user.id, adminAddress.trim());
       }
 
       const target = isAdmin ? '/admin' : '/user';
@@ -230,15 +224,6 @@ export default function LoginScreen() {
               value={password}
               onChangeText={setPassword}
             />
-
-            {portal === 'admin' && (
-              <Input
-                label="Admin Address (Optional)"
-                placeholder="Office / Registered address"
-                value={adminAddress}
-                onChangeText={setAdminAddress}
-              />
-            )}
 
             <Button
               title={portal === 'admin' ? 'Sign In as Admin' : 'Sign In as User'}

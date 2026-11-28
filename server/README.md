@@ -7,8 +7,7 @@ Django + Django REST Framework backend for the fractional real-estate web and Re
 - Admin APIs: users, projects, layouts, plots, bookings, payments, ownership, documents, notifications, dashboard
 - Django Admin at `/admin/`
 - JWT authentication
-- SQLite by default for local development
-- PostgreSQL-ready via `DATABASE_URL`
+- Supabase PostgreSQL via `DATABASE_URL`
 - Payment provider-neutral demo flow; real gateway signature verification must be implemented after provider selection
 
 ## Quick start

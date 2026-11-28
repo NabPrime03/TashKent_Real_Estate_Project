@@ -6,7 +6,7 @@ import React, {
   useState,
 } from 'react';
 import { User } from '@/types';
-import { getAccessToken } from '@/services/api';
+import { getAccessToken, setOnAuthFailure } from '@/services/api';
 import {
   authService,
   LoginPayload,
@@ -51,6 +51,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    setOnAuthFailure(() => setUser(null));
+    return () => setOnAuthFailure(null);
   }, []);
 
   useEffect(() => {

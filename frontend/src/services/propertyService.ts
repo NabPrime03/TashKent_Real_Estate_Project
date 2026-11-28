@@ -1,0 +1,61 @@
+import { EnrichedPlot, Layout, Plot, Project } from '@/types';
+import { apiRequest, PaginatedResponse, unwrapList } from './api';
+
+export const propertyService = {
+  async getProjects(): Promise<Project[]> {
+    const res = await apiRequest<Project[] | PaginatedResponse<Project>>(
+      '/properties/projects/'
+    );
+    return unwrapList(res);
+  },
+
+  async getLayouts(): Promise<Layout[]> {
+    const res = await apiRequest<Layout[] | PaginatedResponse<Layout>>(
+      '/properties/layouts/'
+    );
+    return unwrapList(res);
+  },
+
+  async getPlots(search?: string): Promise<Plot[]> {
+    const query = search ? `?search=${encodeURIComponent(search)}` : '';
+    const res = await apiRequest<Plot[] | PaginatedResponse<Plot>>(
+      `/properties/plots/${query}`
+    );
+    return unwrapList(res);
+  },
+
+  async getEnrichedPlots(search?: string): Promise<EnrichedPlot[]> {
+    const [plots, layouts, projects] = await Promise.all([
+      propertyService.getPlots(search),
+      propertyService.getLayouts(),
+      propertyService.getProjects(),
+    ]);
+
+    const layoutMap = new Map(layouts.map((l) => [l.id, l]));
+    const projectMap = new Map(projects.map((p) => [p.id, p]));
+
+    return plots.map((plot) => {
+      const layout_obj = layoutMap.get(plot.layout);
+      const project_obj = layout_obj
+        ? projectMap.get(layout_obj.project)
+        : undefined;
+      return { ...plot, layout_obj, project_obj };
+    });
+  },
+
+  async getEnrichedPlotById(id: string | number): Promise<EnrichedPlot> {
+    const [plot, layouts, projects] = await Promise.all([
+      apiRequest<Plot>(`/properties/plots/${id}/`),
+      propertyService.getLayouts(),
+      propertyService.getProjects(),
+    ]);
+
+    const layout_obj = layouts.find((l) => l.id === plot.layout);
+    const project_obj = layout_obj
+      ? projects.find((p) => p.id === layout_obj.project)
+      : undefined;
+
+    return { ...plot, layout_obj, project_obj };
+  },
+};
+

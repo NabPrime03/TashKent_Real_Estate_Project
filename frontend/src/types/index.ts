@@ -1,0 +1,160 @@
+export type UserRole = 'customer' | 'admin' | 'manager';
+
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  phone: string;
+  first_name: string;
+  last_name: string;
+  role: UserRole;
+  address?: string;
+}
+
+export interface Project {
+  id: number;
+  name: string;
+  description: string;
+  location: string;
+  latitude: string | null;
+  longitude: string | null;
+  status: 'draft' | 'active' | 'closed';
+  created_at: string;
+}
+
+export interface Layout {
+  id: number;
+  project: number;
+  name: string;
+  description: string;
+}
+
+export interface Plot {
+  id: number;
+  layout: number;
+  plot_number: string;
+  area_sqft: string;
+  total_price: string;
+  total_fraction_units: number;
+  available_fraction_units: number;
+  status: 'available' | 'reserved' | 'sold' | 'blocked';
+  latitude: string | null;
+  longitude: string | null;
+  image: string | null;
+  unit_price: number;
+}
+
+export interface EnrichedPlot extends Plot {
+  layout_obj?: Layout;
+  project_obj?: Project;
+}
+
+export interface Booking {
+  id: number;
+  user: number;
+  plot: number;
+  fraction_units: number;
+  quoted_amount: string;
+  status: 'pending' | 'payment_pending' | 'paid' | 'confirmed' | 'cancelled';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Payment {
+  id: number;
+  booking: number;
+  user: number;
+  amount: string;
+  provider: string;
+  provider_order_id: string;
+  provider_payment_id: string;
+  status: 'created' | 'pending' | 'paid' | 'failed' | 'refunded';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Ownership {
+  id: number;
+  user: number;
+  plot: number;
+  fraction_units: number;
+  purchase_price: string;
+  status: 'active' | 'transferred' | 'cancelled';
+  purchased_at: string;
+}
+
+export interface DocumentItem {
+  id: number;
+  user: number;
+  booking: number | null;
+  name: string;
+  document_type: 'receipt' | 'ownership' | 'agreement' | 'other';
+  file: string;
+  created_at: string;
+}
+
+export interface NotificationItem {
+  id: number;
+  user: number;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface AdminUser extends User {
+  is_active: boolean;
+  date_joined: string;
+  last_login: string | null;
+}
+
+export type LandDocKey = 'ownership_record' | 'ec' | 'noc';
+
+export interface LandVerificationDoc {
+  key: LandDocKey;
+  label: string;
+  referenceNumber: string;
+  verified: boolean;
+}
+
+export type PaymentMode = 'full' | 'emi';
+
+export interface AdminDashboardStats {
+  users: {
+    total: number;
+    customers: number;
+    admins: number;
+    managers: number;
+    active: number;
+  };
+  properties: {
+    projects: number;
+    active_projects: number;
+    layouts: number;
+    plots: number;
+    available_plots: number;
+    reserved_plots: number;
+    sold_plots: number;
+  };
+  bookings: {
+    total: number;
+    pending: number;
+    payment_pending: number;
+    paid: number;
+    confirmed: number;
+    cancelled: number;
+  };
+  payments: {
+    total: number;
+    paid_count: number;
+    pending_count: number;
+    failed_count: number;
+    paid_amount: number | string;
+  };
+  ownership: {
+    active: number;
+    transferred: number;
+    cancelled: number;
+  };
+}
+

@@ -32,7 +32,7 @@ interface DraftPlot {
 
 const createEmptyPlot = (index: number): DraftPlot => ({
   localId: `${Date.now()}-${index}`,
-  plotNumber: `P-${index + 1}`,
+  plotNumber: `Plot ${index + 1}`,
   lengthFt: '',
   widthFt: '',
   areaSqft: '',
@@ -67,11 +67,23 @@ export default function CreateLandScreen() {
     },
   ]);
 
+  const [plotCount, setPlotCount] = useState('1');
   const [plots, setPlots] = useState<DraftPlot[]>([createEmptyPlot(0)]);
   const [submitting, setSubmitting] = useState(false);
 
   const handleUpdateDoc = (key: LandDocKey, patch: Partial<LandVerificationDoc>) => {
     setDocs((prev) => prev.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+  };
+
+  const handleGeneratePlots = () => {
+    const count = parseInt(plotCount, 10) || 0;
+    if (count < 1 || count > 500) {
+      showAlert('Invalid Plot Count', 'Please enter a number of plots between 1 and 500.');
+      return;
+    }
+    setPlots((prev) =>
+      Array.from({ length: count }, (_, i) => prev[i] ?? createEmptyPlot(i))
+    );
   };
 
   const handleUpdatePlot = (localId: string, patch: Partial<DraftPlot>) => {
@@ -89,10 +101,6 @@ export default function CreateLandScreen() {
         return next;
       })
     );
-  };
-
-  const handleAddPlot = () => {
-    setPlots((prev) => [...prev, createEmptyPlot(prev.length)]);
   };
 
   const handleRemovePlot = (localId: string) => {
@@ -116,14 +124,14 @@ export default function CreateLandScreen() {
       return;
     }
 
+    if (plots.length < 1) {
+      showAlert('No Plots', 'Please enter the number of plots and click OK.');
+      return;
+    }
+
     for (const p of plots) {
-      if (!p.plotNumber.trim() || !Number(p.areaSqft) || !Number(p.price)) {
-        showAlert(
-          'Invalid Plot Details',
-          `Please enter Plot Number, Area (sq.ft), and Price for ${
-            p.plotNumber || 'every plot'
-          }.`
-        );
+      if (!p.plotNumber.trim()) {
+        showAlert('Invalid Plot Details', 'Every plot must have a Plot Number.');
         return;
       }
     }
@@ -151,8 +159,8 @@ export default function CreateLandScreen() {
         await adminService.createPlot({
           layout: layout.id,
           plot_number: p.plotNumber.trim(),
-          area_sqft: String(Number(p.areaSqft)),
-          total_price: String(Number(p.price)),
+          area_sqft: String(Number(p.areaSqft) || 0),
+          total_price: String(Number(p.price) || 0),
           total_fraction_units: 100,
           status: 'available',
           latitude: latitude.trim() || null,
@@ -162,7 +170,7 @@ export default function CreateLandScreen() {
 
       showAlert(
         'Land Published!',
-        `Created "${project.name}" with ${plots.length} verified plot(s).`
+        `Created "${project.name}" with ${plots.length} plot(s).`
       );
       router.replace('/admin/lands');
     } catch (err: any) {
@@ -252,18 +260,32 @@ export default function CreateLandScreen() {
           <DocumentChecklist docs={docs} onUpdateDoc={handleUpdateDoc} />
         </View>
 
-        {/* 3. Flexible Plot Builder */}
-        <View className="mb-2 flex-row items-center justify-between">
-          <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            3. Plots ({plots.length})
+        {/* 3. Plot Count + Editable Plot List */}
+        <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          3. Plots ({plots.length})
+        </Text>
+        <Card className="mb-4">
+          <View className="flex-row items-end gap-3">
+            <Input
+              label="Number of Plots"
+              placeholder="e.g. 20"
+              keyboardType="numeric"
+              value={plotCount}
+              onChangeText={(v) => setPlotCount(v.replace(/[^0-9]/g, ''))}
+              containerClassName="flex-1 mb-0"
+            />
+            <Pressable
+              onPress={handleGeneratePlots}
+              className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#154F47] px-5"
+            >
+              <Text className="text-xs font-bold text-white">OK</Text>
+            </Pressable>
+          </View>
+          <Text className="mt-2 text-xs text-[#5C6B62]">
+            Enter how many plots and tap OK to generate Plot 1 to Plot N. Area and
+            price can be filled now or left blank to update later.
           </Text>
-          <Pressable
-            onPress={handleAddPlot}
-            className="rounded-lg bg-emerald-100 px-3 py-1"
-          >
-            <Text className="text-xs font-bold text-emerald-800">+ Add Another Plot</Text>
-          </Pressable>
-        </View>
+        </Card>
 
         {plots.map((p, idx) => (
           <Card key={p.localId} className="mb-3">
@@ -278,7 +300,7 @@ export default function CreateLandScreen() {
 
             <Input
               label="Plot Number"
-              placeholder="e.g. A-101"
+              placeholder="e.g. Plot 1"
               value={p.plotNumber}
               onChangeText={(v) => handleUpdatePlot(p.localId, { plotNumber: v })}
             />
@@ -304,7 +326,7 @@ export default function CreateLandScreen() {
 
             <View className="flex-row gap-3">
               <Input
-                label="Total Area (sq.ft)"
+                label="Total Area (sq.ft, optional)"
                 placeholder="1200"
                 keyboardType="numeric"
                 value={p.areaSqft}
@@ -312,7 +334,7 @@ export default function CreateLandScreen() {
                 containerClassName="flex-1"
               />
               <Input
-                label="Plot Price (₹)"
+                label="Plot Price (₹, optional)"
                 placeholder="2500000"
                 keyboardType="numeric"
                 value={p.price}

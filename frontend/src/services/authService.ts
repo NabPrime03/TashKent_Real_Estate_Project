@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '@/types';
 import { apiRequest, clearAuthTokens, setAuthTokens } from './api';
+import { logger } from '@/utils/logger';
 
 const USER_ADDRESS_PREFIX = 'tashkent_user_address_';
 
@@ -11,12 +12,14 @@ export interface LoginPayload {
 
 export interface RegisterPayload {
   username: string;
-  email: string;
+  email?: string;
   password: string;
   phone?: string;
   first_name?: string;
   last_name?: string;
   address?: string;
+  role?: 'customer' | 'admin';
+  admin_code?: string;
 }
 
 interface TokenResponse {
@@ -26,22 +29,27 @@ interface TokenResponse {
 
 export const authService = {
   async login(payload: LoginPayload): Promise<User> {
+    logger.info('SignIn:Service', `Step 1/3: Requesting JWT token for username=${payload.username}`);
     const tokens = await apiRequest<TokenResponse>('/auth/token/', {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify(payload),
     });
+    logger.info('SignIn:Service', 'Step 2/3: Saving auth tokens locally');
     await setAuthTokens(tokens.access, tokens.refresh);
+    logger.info('SignIn:Service', 'Step 3/3: Fetching user profile (/users/me/)');
     return authService.getMe();
   },
 
   async register(payload: RegisterPayload): Promise<User> {
+    logger.info('Register:Service', `Step 1/2: Creating account username=${payload.username} role=${payload.role ?? 'customer'}`);
     const { address, ...apiPayload } = payload;
     await apiRequest('/users/register/', {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify(apiPayload),
     });
+    logger.info('Register:Service', `Step 2/2: Auto-signing in username=${payload.username}`);
     const user = await authService.login({
       username: payload.username,
       password: payload.password,

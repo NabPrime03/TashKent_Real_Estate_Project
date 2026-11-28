@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { logger } from '@/utils/logger';
 
 const ACCESS_TOKEN_KEY = 'tashkent_access_token';
 const REFRESH_TOKEN_KEY = 'tashkent_refresh_token';
@@ -7,7 +8,7 @@ const REFRESH_TOKEN_KEY = 'tashkent_refresh_token';
 const DEFAULT_BASE_URL =
   Platform.OS === 'android'
     ? 'http://10.0.2.2:8000/api'
-    : 'http://127.0.0.1:8000/api';
+    : 'http://localhost:8000/api';
 
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || DEFAULT_BASE_URL;
@@ -68,12 +69,14 @@ async function refreshAccessToken(): Promise<string | null> {
   });
 
   if (!res.ok) {
+    logger.warn('Auth', `Token refresh failed (${res.status}), clearing tokens`);
     await clearAuthTokens();
     return null;
   }
 
   const data = (await res.json()) as { access?: string };
   if (data.access) {
+    logger.info('Auth', 'Access token refreshed');
     await AsyncStorage.setItem(ACCESS_TOKEN_KEY, data.access);
     return data.access;
   }
@@ -104,12 +107,25 @@ export async function apiRequest<T>(
     };
   };
 
-  let res = await fetch(url, {
-    ...rest,
-    headers: await makeHeaders(),
-  });
+  const method = (rest.method || 'GET').toUpperCase();
+  const startedAt = Date.now();
+  logger.info('API', `-> ${method} ${url} (auth=${skipAuth ? 'skip' : 'bearer'})`);
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...rest,
+      headers: await makeHeaders(),
+    });
+  } catch (networkErr: any) {
+    const elapsedMs = Date.now() - startedAt;
+    const msg = networkErr?.message || 'Network/CORS request failed';
+    logger.error('API', `Network/CORS failure on ${method} ${url} (${elapsedMs}ms): ${msg}`);
+    throw new Error(msg);
+  }
 
   if (res.status === 401 && !skipAuth) {
+    logger.info('API', `401 on ${method} ${normalizedPath}, attempting token refresh`);
     const nextToken = await refreshAccessToken();
     if (nextToken) {
       res = await fetch(url, {
@@ -129,10 +145,14 @@ export async function apiRequest<T>(
     }
   }
 
+  const elapsedMs = Date.now() - startedAt;
   if (!res.ok) {
-    throw new Error(extractErrorMessage(parsed, res.status));
+    const errMsg = extractErrorMessage(parsed, res.status);
+    logger.error('API', `${method} ${normalizedPath} -> ${res.status} (${elapsedMs}ms): ${errMsg}`);
+    throw new Error(errMsg);
   }
 
+  logger.info('API', `${method} ${normalizedPath} -> ${res.status} (${elapsedMs}ms)`);
   return parsed as T;
 }
 

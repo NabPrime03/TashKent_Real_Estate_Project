@@ -12,6 +12,7 @@ import {
   LoginPayload,
   RegisterPayload,
 } from '@/services/authService';
+import { logger } from '@/utils/logger';
 
 interface AuthContextValue {
   user: User | null;
@@ -76,13 +77,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = async (payload: LoginPayload): Promise<User> => {
+    logger.info('SignIn:Context', `Starting signIn for username=${payload.username}`);
     const me = await authService.login(payload);
+    logger.info('SignIn:Context', `User state updated id=${me.id} role=${me.role}`);
     setUser(me);
     return me;
   };
 
   const register = async (payload: RegisterPayload): Promise<User> => {
+    logger.info('Register:Context', `Starting register for username=${payload.username}`);
     const me = await authService.register(payload);
+    logger.info('Register:Context', `User state updated id=${me.id} role=${me.role}`);
     setUser(me);
     return me;
   };

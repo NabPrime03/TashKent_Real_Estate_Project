@@ -112,21 +112,21 @@ export default function PlotCheckoutScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View className="mx-auto w-full max-w-3xl">
           <Pressable
             onPress={() => router.back()}
             className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
           >
-            <Text className="text-xs font-bold text-[#1B4332]">← Back to Plot</Text>
+            <Text className="text-xs font-bold text-[#15382f]">← Back to Plot</Text>
           </Pressable>
-          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
             SETTLEMENT & COVENANT
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="mt-1 mb-1 text-3xl font-semibold text-[#154F47]"
+            className="mt-1 mb-1 text-3xl font-semibold text-[#15382f]"
           >
             Agreement & Checkout
           </Text>

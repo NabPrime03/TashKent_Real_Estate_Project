@@ -52,7 +52,7 @@ export function OwnershipCalculator({
       </Text>
       <Text
         style={SERIF_STYLE}
-        className="mt-1 text-lg font-bold text-[#1B4332]"
+        className="mt-1 text-lg font-bold text-[#15382f]"
       >
         Claim Full or Fractional Ownership
       </Text>
@@ -73,13 +73,13 @@ export function OwnershipCalculator({
               onPress={() => setByPercent(pct)}
               className={`flex-1 rounded-xl border py-2.5 ${
                 active
-                  ? 'border-[#1B4332] bg-[#1B4332]'
-                  : 'border-[#DFD8C8] bg-[#FCFBF7]'
+                  ? 'border-[#15382f] bg-[#15382f]'
+                  : 'border-[#DFD8C8] bg-[#f7f8f4]'
               } ${disabled ? 'opacity-40' : ''}`}
             >
               <Text
                 className={`text-center text-xs font-bold ${
-                  active ? 'text-[#FCFBF7]' : 'text-[#1B4332]'
+                  active ? 'text-[#f7f8f4]' : 'text-[#15382f]'
                 }`}
               >
                 {pct}%
@@ -90,12 +90,12 @@ export function OwnershipCalculator({
       </View>
 
       {/* Stepper */}
-      <View className="mt-3 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-[#FCFBF7] px-3 py-2">
+      <View className="mt-3 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-[#f7f8f4] px-3 py-2">
         <Pressable
           onPress={() => onChangeUnits(Math.max(1, clamped - 5))}
           className="rounded-lg border border-[#DFD8C8] bg-white px-3.5 py-1.5"
         >
-          <Text className="text-xs font-bold text-[#1B4332]">-5%</Text>
+          <Text className="text-xs font-bold text-[#15382f]">-5%</Text>
         </Pressable>
 
         <View className="flex-row items-center">
@@ -108,7 +108,7 @@ export function OwnershipCalculator({
                 onChangeUnits(Math.max(1, Math.min(safeAvail, n)));
               }
             }}
-            className="w-14 text-center text-base font-extrabold text-[#1B4332]"
+            className="w-14 text-center text-base font-extrabold text-[#15382f]"
           />
           <Text className="text-xs font-semibold text-[#6B7B70]">
             / {safeTotal} units ({sharePct.toFixed(0)}%)
@@ -119,7 +119,7 @@ export function OwnershipCalculator({
           onPress={() => onChangeUnits(Math.min(safeAvail, clamped + 5))}
           className="rounded-lg border border-[#DFD8C8] bg-white px-3.5 py-1.5"
         >
-          <Text className="text-xs font-bold text-[#1B4332]">+5%</Text>
+          <Text className="text-xs font-bold text-[#15382f]">+5%</Text>
         </Pressable>
       </View>
 
@@ -129,7 +129,7 @@ export function OwnershipCalculator({
           <Text className="text-[10px] font-bold uppercase tracking-wider text-[#6B7B70]">
             Your Owned Area
           </Text>
-          <Text className="mt-0.5 text-lg font-extrabold text-[#1B4332]">
+          <Text className="mt-0.5 text-lg font-extrabold text-[#15382f]">
             {formatArea(ownedArea)}
           </Text>
         </View>
@@ -137,7 +137,7 @@ export function OwnershipCalculator({
           <Text className="text-[10px] font-bold uppercase tracking-wider text-[#6B7B70]">
             Payable Amount
           </Text>
-          <Text className="mt-0.5 text-lg font-extrabold text-[#1B4332]">
+          <Text className="mt-0.5 text-lg font-extrabold text-[#15382f]">
             {formatCurrency(sharePrice)}
           </Text>
         </View>

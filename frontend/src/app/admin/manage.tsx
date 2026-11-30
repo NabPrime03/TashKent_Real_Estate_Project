@@ -153,7 +153,7 @@ export default function AdminManageScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#FCFBF7]"
+      className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
       refreshControl={
         <RefreshControl
@@ -181,7 +181,7 @@ export default function AdminManageScreen() {
               onPress={() => setTab(t.key)}
               className={`rounded-xl border px-4 py-2 ${
                 tab === t.key
-                  ? 'border-[#1B4332] bg-[#1B4332]'
+                  ? 'border-[#15382f] bg-[#15382f]'
                   : 'border-[#DFD8C8] bg-white'
               }`}
             >
@@ -230,27 +230,12 @@ export default function AdminManageScreen() {
                       containerClassName="flex-1"
                     />
                   </View>
-                  <View className="mb-3 flex-row gap-2">
-                    {(['customer', 'admin', 'manager'] as UserRole[]).map((r) => (
-                      <Pressable
-                        key={r}
-                        onPress={() => setNewRole(r)}
-                        className={`rounded-lg border px-3 py-1.5 ${
-                          newRole === r
-                            ? 'border-emerald-700 bg-emerald-50'
-                            : 'border-slate-200 bg-slate-50'
-                        }`}
-                      >
-                        <Text className="text-xs font-bold uppercase text-slate-700">
-                          {r}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <Button title="Create User" onPress={handleCreateUser} />
+                  <Button title="Create Customer" onPress={handleCreateUser} />
                 </Card>
 
-                {users.map((u) => (
+                {users
+                  .filter((u) => u.role === 'customer')
+                  .map((u) => (
                   <Card key={u.id}>
                     <View className="flex-row flex-wrap items-center justify-between gap-2">
                       <View>

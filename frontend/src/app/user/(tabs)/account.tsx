@@ -73,7 +73,7 @@ export default function UserAccountScreen() {
   }, [loadAccount]);
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#047857" />
@@ -94,13 +94,13 @@ export default function UserAccountScreen() {
           <View className="mx-auto w-full max-w-5xl">
             {/* Editorial Profile Hero + Overlapping 4-Column Strip */}
             <View className="mb-7">
-              <View className="rounded-xl bg-[#154F47] p-7 pb-12">
+              <View className="rounded-xl bg-[#15382f] p-7 pb-12">
                 <View className="flex-col justify-between gap-4 md:flex-row md:items-center">
                   <View className="flex-row items-center gap-4">
-                    <View className="h-14 w-14 items-center justify-center rounded-full border border-[#EFB38E]/50 bg-[#1B5E54]">
+                    <View className="h-14 w-14 items-center justify-center rounded-full border border-[#c6ad78]/50 bg-[#1B5E54]">
                       <Text
                         style={SERIF_STYLE}
-                        className="text-xl font-bold text-[#EFB38E]"
+                        className="text-xl font-bold text-[#c6ad78]"
                       >
                         {(
                           [user?.first_name, user?.last_name]
@@ -113,12 +113,12 @@ export default function UserAccountScreen() {
                       </Text>
                     </View>
                     <View className="flex-1">
-                      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#EFB38E]">
+                      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
                         BUYER PROFILE & PORTFOLIO
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1 text-3xl font-semibold text-[#FCFBF7]"
+                        className="mt-1 text-3xl font-semibold text-[#f7f8f4]"
                       >
                         {[user?.first_name, user?.last_name]
                           .filter(Boolean)
@@ -140,9 +140,9 @@ export default function UserAccountScreen() {
                       setAddress(user?.address || '');
                       setEditing((v) => !v);
                     }}
-                    className="self-start rounded-lg bg-[#FCFBF7] px-4 py-2.5 md:self-auto"
+                    className="self-start rounded-lg bg-[#f7f8f4] px-4 py-2.5 md:self-auto"
                   >
-                    <Text className="text-xs font-bold text-[#154F47]">
+                    <Text className="text-xs font-bold text-[#15382f]">
                       {editing ? 'Cancel Edit' : 'Edit Profile'}
                     </Text>
                   </Pressable>
@@ -150,7 +150,7 @@ export default function UserAccountScreen() {
               </View>
 
               {/* Overlapping 4-Column Summary Strip */}
-              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#E2DCD0] bg-white">
+              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#e7ebe4] bg-white">
                 {[
                   {
                     title: 'OWNED PLOTS',
@@ -184,10 +184,10 @@ export default function UserAccountScreen() {
                         : ''
                     }`}
                   >
-                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {item.title}
                     </Text>
-                    <Text className="mt-0.5 text-xs font-semibold text-[#154F47]">
+                    <Text className="mt-0.5 text-xs font-semibold text-[#15382f]">
                       {item.sub}
                     </Text>
                   </View>
@@ -198,12 +198,12 @@ export default function UserAccountScreen() {
             {/* Inline Edit Profile Drawer */}
             {editing && (
               <Card accent="copper" className="mb-6 pt-6">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                   UPDATE DETAILS
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 mb-4 text-xl font-bold text-[#154F47]"
+                  className="mt-1 mb-4 text-xl font-bold text-[#15382f]"
                 >
                   Edit Your Profile
                 </Text>

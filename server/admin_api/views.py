@@ -19,7 +19,7 @@ from .serializers import (
 )
 
 class AdminUserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.filter(is_superuser=False).order_by('-date_joined')
+    queryset = User.objects.filter(role='customer', is_superuser=False).order_by('-date_joined')
     serializer_class = AdminUserSerializer
     permission_classes = [IsAdminOrManager]
     search_fields = ['username','email','phone','first_name','last_name']

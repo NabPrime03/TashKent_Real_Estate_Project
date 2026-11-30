@@ -41,12 +41,12 @@ export function PlotMapViewer({
       {/* Matching Header Bar */}
       <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[#EAE5DA] bg-white px-4 py-3">
         <View>
-          <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+          <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
             SITE LOCATION
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="text-lg font-semibold text-[#154F47]"
+            className="text-lg font-semibold text-[#15382f]"
           >
             Google Maps Location
           </Text>
@@ -60,9 +60,9 @@ export function PlotMapViewer({
               Linking.openURL(externalUrl);
             }
           }}
-          className="rounded border border-[#DED8CA] bg-[#FCFBF7] px-3 py-1"
+          className="rounded border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
         >
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#154F47]">
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#15382f]">
             Open Maps ↗
           </Text>
         </Pressable>
@@ -91,7 +91,7 @@ export function PlotMapViewer({
           {addressLabel || 'Plot Location'}
         </Text>
         {hasCoords ? (
-          <Text className="text-xs font-bold text-[#154F47]">
+          <Text className="text-xs font-bold text-[#15382f]">
             {latitude}, {longitude}
           </Text>
         ) : null}

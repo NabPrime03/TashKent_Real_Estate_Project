@@ -183,7 +183,7 @@ export default function CreateLandScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#FCFBF7]"
+      className="flex-1 bg-[#f7f8f4]"
     >
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
@@ -192,16 +192,16 @@ export default function CreateLandScreen() {
         <View className="mx-auto w-full max-w-4xl">
           <Pressable
             onPress={() => router.back()}
-            className="mb-4 self-start rounded-full border border-[#E2DCD0] bg-white px-4 py-2"
+            className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
           >
-            <Text className="text-xs font-bold text-[#154F47]">← Back</Text>
+            <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
           </Pressable>
-          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+          <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
             NEW PARCEL & PLOTS
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="mt-1 mb-1 text-3xl font-semibold text-[#154F47]"
+            className="mt-1 mb-1 text-3xl font-semibold text-[#15382f]"
           >
             Create Land & Plots
           </Text>
@@ -276,7 +276,7 @@ export default function CreateLandScreen() {
             />
             <Pressable
               onPress={handleGeneratePlots}
-              className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#154F47] px-5"
+              className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#15382f] px-5"
             >
               <Text className="text-xs font-bold text-white">OK</Text>
             </Pressable>

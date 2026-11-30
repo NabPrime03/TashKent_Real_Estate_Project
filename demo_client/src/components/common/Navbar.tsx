@@ -1,38 +1,24 @@
-import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import React, { useEffect } from "react";
+import { Pressable, Text, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
-import {
-  Bell,
-  Building2,
-  Calendar,
-  CheckCircle2,
-  LogOut,
-  Wallet,
-  X,
-} from "lucide-react-native";
+import { Building2, CheckCircle2, LogOut, X } from "lucide-react-native";
 import { useApp } from "@/context/AppContext";
 
 export function Navbar() {
-  const {
-    state,
-    currentUser,
-    logout,
-    notice,
-    setNotice,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useApp();
+  const { currentUser, logout, notice, setNotice } = useApp();
   const router = useRouter();
   const pathname = usePathname();
-  const [notifOpen, setNotifOpen] = useState(false);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, setNotice]);
 
   const isAdmin =
     currentUser &&
     (currentUser.role === "admin" || currentUser.role === "manager");
   const isCustomer = currentUser && currentUser.role === "customer";
-
-  const notifications = state.notifications || [];
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const goHome = () => {
     if (isAdmin) router.push("/admin");
@@ -41,7 +27,7 @@ export function Navbar() {
   };
 
   return (
-    <View>
+    <View className="relative z-50">
       <View className="border-b border-[#e8ece7] bg-white px-4 py-3.5">
         <View className="mx-auto w-full max-w-[1180px] flex-row flex-wrap items-center justify-between gap-3">
           <Pressable
@@ -112,7 +98,23 @@ export function Navbar() {
                         : "text-[#52645c]"
                     }`}
                   >
-                    Explore Layouts
+                    Explore
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push("/user/layouts")}
+                  className="px-2.5 py-1.5"
+                >
+                  <Text
+                    className={`text-xs ${
+                      pathname === "/user/layouts" ||
+                      pathname.startsWith("/user/layout/") ||
+                      pathname.startsWith("/user/plot/")
+                        ? "font-bold text-forest"
+                        : "text-[#52645c]"
+                    }`}
+                  >
+                    Layouts
                   </Text>
                 </Pressable>
                 <Pressable
@@ -221,23 +223,6 @@ export function Navbar() {
                     Account
                   </Text>
                 </Pressable>
-
-                {/* Admin Notifications Bell */}
-                <Pressable
-                  onPress={() => setNotifOpen(true)}
-                  className="relative rounded-lg border border-[#dce5dc] bg-[#f7f8f5] p-2"
-                  accessibilityLabel="Notifications"
-                >
-                  <Bell size={16} color="#173b31" />
-                  {unreadCount > 0 && (
-                    <View className="absolute -right-1.5 -top-1.5 min-w-[18px] items-center justify-center rounded-full bg-[#b42318] px-1 py-0.5">
-                      <Text className="text-[9px] font-bold text-white">
-                        {unreadCount}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
-
                 <View className="rounded-full bg-[#edf3ea] px-2.5 py-1">
                   <Text className="text-[11px] font-semibold text-forest-mid">
                     {currentUser.first_name} ({currentUser.role})
@@ -262,105 +247,23 @@ export function Navbar() {
       </View>
 
       {!!notice && (
-        <View className="mx-auto mt-3 w-[92%] max-w-[700px] flex-row items-center justify-between rounded-lg bg-[#e7f2e5] px-4 py-2.5">
-          <View className="flex-1 flex-row items-center gap-2">
-            <CheckCircle2 size={16} color="#355f3d" />
-            <Text className="flex-1 text-xs font-medium text-[#355f3d]">
-              {notice}
-            </Text>
+        <View
+          pointerEvents="box-none"
+          className="absolute left-0 right-0 top-full z-50 mt-2 items-center px-4"
+        >
+          <View className="w-full max-w-[520px] flex-row items-center justify-between rounded-xl border border-[#c6dec1] bg-[#e7f2e5] px-4 py-2.5 shadow-lg">
+            <View className="flex-1 flex-row items-center gap-2">
+              <CheckCircle2 size={16} color="#355f3d" />
+              <Text className="flex-1 text-xs font-medium text-[#355f3d]">
+                {notice}
+              </Text>
+            </View>
+            <Pressable onPress={() => setNotice("")} className="p-1">
+              <X size={15} color="#355f3d" />
+            </Pressable>
           </View>
-          <Pressable onPress={() => setNotice("")} className="p-1">
-            <X size={15} color="#355f3d" />
-          </Pressable>
         </View>
       )}
-
-      {/* Admin Notifications Modal */}
-      <Modal
-        visible={notifOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNotifOpen(false)}
-      >
-        <View className="flex-1 items-center justify-center bg-black/60 p-4">
-          <View className="max-h-[82vh] w-full max-w-[540px] rounded-2xl bg-white p-6">
-            <View className="mb-4 flex-row items-center justify-between">
-              <View>
-                <Text className="font-serif text-2xl text-forest-ink">
-                  Notifications
-                </Text>
-                <Text className="text-xs text-[#849188]">
-                  Payments &amp; buyer site visit requests
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-2">
-                {unreadCount > 0 && (
-                  <Pressable
-                    onPress={markAllNotificationsRead}
-                    className="rounded-lg border border-[#dce3da] px-2.5 py-1.5"
-                  >
-                    <Text className="text-[11px] font-semibold text-forest-ink">
-                      Mark all read
-                    </Text>
-                  </Pressable>
-                )}
-                <Pressable
-                  onPress={() => setNotifOpen(false)}
-                  className="h-8 w-8 items-center justify-center rounded-full bg-[#f1f4ef]"
-                >
-                  <X size={17} color="#18342e" />
-                </Pressable>
-              </View>
-            </View>
-
-            <ScrollView className="max-h-[60vh]">
-              {notifications.length === 0 ? (
-                <Text className="py-6 text-center text-xs text-[#849188]">
-                  No notifications yet.
-                </Text>
-              ) : (
-                <View className="gap-2.5">
-                  {notifications.map((n) => (
-                    <Pressable
-                      key={n.id}
-                      onPress={() => markNotificationRead(n.id)}
-                      className={`rounded-xl border p-3.5 ${
-                        n.read
-                          ? "border-[#edf0eb] bg-white"
-                          : "border-[#c6ad78] bg-[#f8f5ec]"
-                      }`}
-                    >
-                      <View className="flex-row items-center justify-between gap-2">
-                        <View className="flex-row items-center gap-2">
-                          {n.type === "payment" ? (
-                            <Wallet size={15} color="#356947" />
-                          ) : (
-                            <Calendar size={15} color="#a47732" />
-                          )}
-                          <Text className="text-xs font-bold text-forest-ink">
-                            {n.title}
-                          </Text>
-                        </View>
-                        <Text className="text-[10px] text-[#849188]">
-                          {n.date}
-                        </Text>
-                      </View>
-                      <Text className="mt-1.5 text-xs leading-5 text-[#52645c]">
-                        {n.message}
-                      </Text>
-                      {!!n.buyerPhone && (
-                        <Text className="mt-1 text-[11px] font-semibold text-forest-soft">
-                          Buyer Contact: {n.buyerName} · {n.buyerPhone}
-                        </Text>
-                      )}
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }

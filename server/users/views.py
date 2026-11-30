@@ -8,6 +8,8 @@ logger = logging.getLogger(__name__)
 
 
 class LoggingTokenObtainPairView(TokenObtainPairView):
+    throttle_scope = 'login'
+
     def post(self, request, *args, **kwargs):
         username = request.data.get('username', '') if hasattr(request, 'data') else ''
         logger.info('[SignIn:TokenView] Authenticating username=%s', username)
@@ -30,6 +32,7 @@ class RegisterView(generics.CreateAPIView):
     queryset=User.objects.all()
     serializer_class=RegisterSerializer
     permission_classes=[permissions.AllowAny]
+    throttle_scope = 'register'
 
     def create(self, request, *args, **kwargs):
         username = request.data.get('username', '') if hasattr(request, 'data') else ''

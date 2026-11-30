@@ -8,7 +8,7 @@ FRONTEND_PORT := 8081
 
 .PHONY: help install install-server install-frontend migrate superuser \
 	server frontend frontend-web frontend-tunnel dev dev-web \
-	kill-ports kill-server kill-frontend ports db-check check
+	kill-ports kill-server kill-frontend ports db-check check test test-unit
 
 .DEFAULT_GOAL := help
 
@@ -31,6 +31,8 @@ help:
 	@echo "  make ports            Show port & service summary table"
 	@echo "  make db-check         Verify Supabase/PostgreSQL connection from server/.env"
 	@echo "  make check            Run DB check, Django check, and frontend TypeScript check"
+	@echo "  make test             Interactive WhatsApp OTP send & verify test (server/test.py)"
+	@echo "  make test-unit        Run automated Django verification unit tests"
 
 install: install-server install-frontend
 
@@ -46,14 +48,14 @@ install-server:
 install-frontend:
 	cd "$(FRONTEND_DIR)" && npm install
 
-APPS := users properties ownership bookings payments documents notifications
+APPS := users properties ownership bookings payments documents notifications verification
 
 migrate:
 	cd "$(SERVER_DIR)" && . ./venv/bin/activate && python manage.py makemigrations $(APPS) && python manage.py migrate
 
 superuser:
 	cd "$(SERVER_DIR)" && . ./venv/bin/activate && set -a && [ -f .env ] && . ./.env; set +a; \
-	python manage.py shell -c "import os; from users.models import User; u=os.getenv('DJANGO_SUPERUSER_USERNAME'); p=os.getenv('DJANGO_SUPERUSER_PASSWORD'); assert u and p, 'Set DJANGO_SUPERUSER_USERNAME and DJANGO_SUPERUSER_PASSWORD in server/.env'; obj,created=User.objects.get_or_create(username=u, defaults={'is_staff':True,'is_superuser':True}); obj.is_staff=True; obj.is_superuser=True; obj.set_password(p); obj.save(); print(('Created' if created else 'Updated') + f' superuser: {u}')"
+	python manage.py shell -c "import os; from users.models import User; u=os.getenv('DJANGO_SUPERUSER_USERNAME'); p=os.getenv('DJANGO_SUPERUSER_PASSWORD'); assert u and p, 'Set DJANGO_SUPERUSER_USERNAME and DJANGO_SUPERUSER_PASSWORD in server/.env'; obj,created=User.objects.get_or_create(username=u, defaults={'is_staff':True,'is_superuser':True,'role':'admin'}); obj.is_staff=True; obj.is_superuser=True; obj.role='admin'; obj.set_password(p); obj.save(); print(('Created' if created else 'Updated') + f' superuser: {u}')"
 
 server:
 	cd "$(SERVER_DIR)" && . ./venv/bin/activate && PYTHONUNBUFFERED=1 python -u manage.py runserver 0.0.0.0:$(SERVER_PORT)
@@ -143,3 +145,9 @@ db-check:
 check: db-check
 	cd "$(SERVER_DIR)" && . ./venv/bin/activate && python manage.py check
 	cd "$(FRONTEND_DIR)" && npx tsc --noEmit
+
+test:
+	cd "$(SERVER_DIR)" && . ./venv/bin/activate && python test.py
+
+test-unit:
+	cd "$(SERVER_DIR)" && . ./venv/bin/activate && python test.py --unit

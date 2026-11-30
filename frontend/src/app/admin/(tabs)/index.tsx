@@ -65,10 +65,10 @@ export default function AdminDashboardScreen() {
   const soldPct = Math.max(0, 100 - availPct - reservedPct);
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#154F47" />
+          <ActivityIndicator size="large" color="#15382f" />
         </View>
       ) : error && !stats ? (
         <View className="flex-1 items-center justify-center px-6">
@@ -80,9 +80,9 @@ export default function AdminDashboardScreen() {
               setLoading(true);
               loadDashboard();
             }}
-            className="mt-4 rounded-lg bg-[#154F47] px-5 py-2.5"
+            className="mt-4 rounded-lg bg-[#15382f] px-5 py-2.5"
           >
-            <Text className="text-xs font-bold text-[#FCFBF7]">Retry</Text>
+            <Text className="text-xs font-bold text-[#f7f8f4]">Retry</Text>
           </Pressable>
         </View>
       ) : (
@@ -101,18 +101,18 @@ export default function AdminDashboardScreen() {
           <View className="mx-auto w-full max-w-6xl">
             {/* Editorial Hero Banner + Overlapping 4-Column Strip */}
             <View className="mb-7">
-              <View className="rounded-xl bg-[#154F47] p-7 pb-12">
+              <View className="rounded-xl bg-[#15382f] p-7 pb-12">
                 <View className="flex-col justify-between gap-5 md:flex-row md:items-center">
                   <View className="flex-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#EFB38E]">
+                    <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
                       01 · ADMINISTRATION CONTROL
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-2 text-3xl font-semibold text-[#FCFBF7] md:text-4xl"
+                      className="mt-2 text-3xl font-semibold text-[#f7f8f4] md:text-4xl"
                     >
                       Welcome back,{' '}
-                      <Text className="italic text-[#EFB38E]">{adminName}</Text>
+                      <Text className="italic text-[#c6ad78]">{adminName}</Text>
                     </Text>
                     <Text className="mt-2 text-xs text-[#D2E0D7]">
                       {user?.email}
@@ -124,9 +124,9 @@ export default function AdminDashboardScreen() {
                   <View className="flex-row flex-wrap gap-2.5">
                     <Pressable
                       onPress={() => router.push('/admin/create-land')}
-                      className="rounded-lg bg-[#FCFBF7] px-4 py-2.5"
+                      className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
                     >
-                      <Text className="text-xs font-bold text-[#154F47]">
+                      <Text className="text-xs font-bold text-[#15382f]">
                         + Create Land & Plots
                       </Text>
                     </Pressable>
@@ -135,7 +135,7 @@ export default function AdminDashboardScreen() {
               </View>
 
               {/* Overlapping 4-Column Quick Strip */}
-              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#E2DCD0] bg-white">
+              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#e7ebe4] bg-white">
                 {[
                   {
                     title: 'ACTIVE LANDS',
@@ -168,10 +168,10 @@ export default function AdminDashboardScreen() {
                         : ''
                     }`}
                   >
-                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {item.title}
                     </Text>
-                    <Text className="mt-0.5 text-xs font-semibold text-[#154F47]">
+                    <Text className="mt-0.5 text-xs font-semibold text-[#15382f]">
                       {item.sub}
                     </Text>
                   </View>
@@ -190,11 +190,11 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#154F47]"
+                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
                       >
                         {stats.properties.projects}
                       </Text>
-                      <Text className="mt-1 text-[11px] font-semibold text-[#C9825B]">
+                      <Text className="mt-1 text-[11px] font-semibold text-[#b69d68]">
                         {stats.properties.layouts} layouts •{' '}
                         {stats.properties.active_projects} active
                       </Text>
@@ -208,11 +208,11 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#154F47]"
+                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
                       >
                         {stats.properties.plots}
                       </Text>
-                      <Text className="mt-1 text-[11px] font-semibold text-[#154F47]">
+                      <Text className="mt-1 text-[11px] font-semibold text-[#15382f]">
                         {stats.properties.available_plots} available
                       </Text>
                     </Card>
@@ -225,11 +225,11 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#154F47]"
+                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
                       >
                         {stats.bookings.total}
                       </Text>
-                      <Text className="mt-1 text-[11px] font-semibold text-[#C9825B]">
+                      <Text className="mt-1 text-[11px] font-semibold text-[#b69d68]">
                         {stats.bookings.payment_pending} pending payment
                       </Text>
                     </Card>
@@ -242,7 +242,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#154F47]"
+                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
                       >
                         {formatCurrency(stats.payments.paid_amount)}
                       </Text>
@@ -256,12 +256,12 @@ export default function AdminDashboardScreen() {
                 {/* Two-Column Breakdown: Plot Inventory & Bookings/Payments */}
                 <View className="mb-6 flex-col gap-4 md:flex-row">
                   <Card className="flex-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       INVENTORY & OWNERSHIP
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#154F47]"
+                      className="mt-1 text-xl font-bold text-[#15382f]"
                     >
                       Plot Distribution
                     </Text>
@@ -271,13 +271,13 @@ export default function AdminDashboardScreen() {
                       {availPct > 0 && (
                         <View
                           style={{ width: `${availPct}%` }}
-                          className="h-full bg-[#154F47]"
+                          className="h-full bg-[#15382f]"
                         />
                       )}
                       {reservedPct > 0 && (
                         <View
                           style={{ width: `${reservedPct}%` }}
-                          className="h-full bg-[#C9825B]"
+                          className="h-full bg-[#b69d68]"
                         />
                       )}
                       {soldPct > 0 && totalPlots > 0 && (
@@ -293,7 +293,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Available
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#154F47]">
+                        <Text className="text-sm font-extrabold text-[#15382f]">
                           {stats.properties.available_plots}
                         </Text>
                       </View>
@@ -301,7 +301,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Reserved
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#C9825B]">
+                        <Text className="text-sm font-extrabold text-[#b69d68]">
                           {stats.properties.reserved_plots}
                         </Text>
                       </View>
@@ -325,12 +325,12 @@ export default function AdminDashboardScreen() {
                   </Card>
 
                   <Card className="flex-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       SETTLEMENT PIPELINE
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#154F47]"
+                      className="mt-1 text-xl font-bold text-[#15382f]"
                     >
                       Bookings & Payments
                     </Text>
@@ -340,7 +340,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Confirmed
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#154F47]">
+                        <Text className="text-sm font-extrabold text-[#15382f]">
                           {stats.bookings.confirmed}
                         </Text>
                       </View>
@@ -356,7 +356,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Pending Pay
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#C9825B]">
+                        <Text className="text-sm font-extrabold text-[#b69d68]">
                           {stats.bookings.payment_pending}
                         </Text>
                       </View>
@@ -386,21 +386,21 @@ export default function AdminDashboardScreen() {
             <Card>
               <View className="mb-3 flex-row items-center justify-between">
                 <View>
-                  <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                  <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                     ACTIVITY
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="text-xl font-bold text-[#154F47]"
+                    className="text-xl font-bold text-[#15382f]"
                   >
                     Recent Bookings
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => router.push('/admin/bookings')}
-                  className="rounded-lg border border-[#E2DCD0] bg-[#FCFBF7] px-3 py-1.5"
+                  className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-3 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#154F47]">
+                  <Text className="text-xs font-bold text-[#15382f]">
                     View All →
                   </Text>
                 </Pressable>
@@ -419,7 +419,7 @@ export default function AdminDashboardScreen() {
                     }`}
                   >
                     <View>
-                      <Text className="text-xs font-bold text-[#154F47]">
+                      <Text className="text-xs font-bold text-[#15382f]">
                         Booking #{b.id} • Plot #{b.plot} ({b.fraction_units} units)
                       </Text>
                       <Text className="text-[11px] text-[#5C6B62]">
@@ -427,7 +427,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                     </View>
                     <View className="flex-row items-center gap-2.5">
-                      <Text className="text-xs font-extrabold text-[#154F47]">
+                      <Text className="text-xs font-extrabold text-[#15382f]">
                         {formatCurrency(b.quoted_amount)}
                       </Text>
                       <Badge

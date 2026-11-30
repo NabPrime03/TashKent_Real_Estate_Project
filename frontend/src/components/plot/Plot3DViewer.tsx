@@ -125,7 +125,7 @@ export function Plot3DViewer({
 
       const selGeo = new THREE.BoxGeometry(selW, 0.52, l - 0.08);
       const selMat = new THREE.MeshStandardMaterial({
-        color: '#154F47',
+        color: '#15382f',
         transparent: true,
         opacity: 0.85,
         roughness: 0.35,
@@ -138,7 +138,7 @@ export function Plot3DViewer({
       const edges = new THREE.EdgesGeometry(selGeo);
       const line = new THREE.LineSegments(
         edges,
-        new THREE.LineBasicMaterial({ color: '#C9825B' })
+        new THREE.LineBasicMaterial({ color: '#b69d68' })
       );
       line.position.copy(selMesh.position);
       scene.add(line);
@@ -146,7 +146,7 @@ export function Plot3DViewer({
 
     // 4 Corner Boundary Pillars
     const pillarGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.85, 12);
-    const pillarMat = new THREE.MeshStandardMaterial({ color: '#C9825B' });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: '#b69d68' });
     const corners: [number, number][] = [
       [-w / 2, -l / 2],
       [w / 2, -l / 2],
@@ -165,7 +165,7 @@ export function Plot3DViewer({
     const outlineEdges = new THREE.EdgesGeometry(outlineGeo);
     const outline = new THREE.LineSegments(
       outlineEdges,
-      new THREE.LineBasicMaterial({ color: '#154F47' })
+      new THREE.LineBasicMaterial({ color: '#15382f' })
     );
     outline.position.set(0, 0.11, 0);
     scene.add(outline);
@@ -247,7 +247,7 @@ export function Plot3DViewer({
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0B3732; font-family: system-ui, sans-serif; }
   canvas { display: block; width: 100%; height: 100%; }
-  .hud { position: absolute; top: 10px; left: 12px; color: #FCFBF7; font-size: 11px; background: rgba(21,79,71,0.85); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(201,130,91,0.4); }
+  .hud { position: absolute; top: 10px; left: 12px; color: #f7f8f4; font-size: 11px; background: rgba(21,79,71,0.85); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(201,130,91,0.4); }
 </style>
 </head>
 <body>
@@ -278,7 +278,7 @@ export function Plot3DViewer({
     if(pct>0){
       const sx=-w+2*w*pct;
       const sTop=[[-w,0.08,-d],[sx,0.08,-d],[sx,0.08,d],[-w,0.08,d]].map(p=>project(...p));
-      drawPoly(sTop,'rgba(201,130,91,0.75)','#EFB38E');
+      drawPoly(sTop,'rgba(201,130,91,0.75)','#c6ad78');
     }
     requestAnimationFrame(render);
   }
@@ -294,12 +294,12 @@ export function Plot3DViewer({
       {/* Header Bar */}
       <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[#EAE5DA] bg-white px-4 py-3">
         <View>
-          <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+          <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
             3D PARCEL VISUALIZATION
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="text-lg font-semibold text-[#154F47]"
+            className="text-lg font-semibold text-[#15382f]"
           >
             Interactive 3D Plot — #{plotNumber}
           </Text>
@@ -311,29 +311,29 @@ export function Plot3DViewer({
               onPress={() =>
                 setZoom((z) => Math.min(1.8, Number((z + 0.2).toFixed(1))))
               }
-              className="h-7 w-7 items-center justify-center rounded border border-[#DED8CA] bg-[#FCFBF7]"
+              className="h-7 w-7 items-center justify-center rounded border border-[#dce3da] bg-[#f7f8f4]"
             >
-              <Text className="text-xs font-bold text-[#154F47]">+</Text>
+              <Text className="text-xs font-bold text-[#15382f]">+</Text>
             </Pressable>
             <Pressable
               onPress={() =>
                 setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(1))))
               }
-              className="h-7 w-7 items-center justify-center rounded border border-[#DED8CA] bg-[#FCFBF7]"
+              className="h-7 w-7 items-center justify-center rounded border border-[#dce3da] bg-[#f7f8f4]"
             >
-              <Text className="text-xs font-bold text-[#154F47]">−</Text>
+              <Text className="text-xs font-bold text-[#15382f]">−</Text>
             </Pressable>
             <Pressable
               onPress={() => setAutoRotate((r) => !r)}
               className={`rounded border px-2.5 py-1 ${
                 autoRotate
-                  ? 'border-[#154F47] bg-[#154F47]'
-                  : 'border-[#DED8CA] bg-[#FCFBF7]'
+                  ? 'border-[#15382f] bg-[#15382f]'
+                  : 'border-[#dce3da] bg-[#f7f8f4]'
               }`}
             >
               <Text
                 className={`text-[10px] font-bold uppercase tracking-wider ${
-                  autoRotate ? 'text-[#FCFBF7]' : 'text-[#154F47]'
+                  autoRotate ? 'text-[#f7f8f4]' : 'text-[#15382f]'
                 }`}
               >
                 {autoRotate ? 'Auto ↻' : 'Paused'}
@@ -364,7 +364,7 @@ export function Plot3DViewer({
         <Text className="text-xs font-semibold text-[#5C6B62]">
           {formatArea(areaSqft)} (~{sideEstimate}×{sideEstimate} ft) • Drag to orbit 360°
         </Text>
-        <Text className="text-xs font-bold text-[#154F47]">
+        <Text className="text-xs font-bold text-[#15382f]">
           Selected Share: {clampedPct}%
         </Text>
       </View>

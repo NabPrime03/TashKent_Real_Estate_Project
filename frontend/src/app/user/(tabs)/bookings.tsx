@@ -51,7 +51,7 @@ export default function UserBookingsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#047857" />
@@ -69,12 +69,12 @@ export default function UserBookingsScreen() {
           }}
           ListHeaderComponent={
             <View className="mb-5">
-              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
                 BUYER RESERVATIONS
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-semibold text-[#154F47]"
+                className="mt-1 text-3xl font-semibold text-[#15382f]"
               >
                 My Bookings
               </Text>

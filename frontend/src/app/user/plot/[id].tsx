@@ -90,7 +90,7 @@ export default function PlotDetailScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#FCFBF7]"
+      className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
       <View className="mx-auto w-full max-w-6xl">
@@ -98,7 +98,7 @@ export default function PlotDetailScreen() {
           onPress={() => router.back()}
           className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
         >
-          <Text className="text-xs font-bold text-[#1B4332]">
+          <Text className="text-xs font-bold text-[#15382f]">
             ← Back to Listed Plots
           </Text>
         </Pressable>
@@ -107,12 +107,12 @@ export default function PlotDetailScreen() {
         <Card className="mb-5 p-5">
           <View className="flex-row flex-wrap items-start justify-between gap-3">
             <View className="flex-1">
-              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#C9825B]">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                 {plot.project_obj?.name || 'Land Project'}
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-bold text-[#154F47]"
+                className="mt-1 text-3xl font-bold text-[#15382f]"
               >
                 Plot #{plot.plot_number}
               </Text>

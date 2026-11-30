@@ -53,21 +53,28 @@ export function Navbar() {
           match: (p) => p.startsWith('/admin/bookings'),
         },
         {
+          label: 'Registry',
+          href: '/admin/manage',
+          match: (p) => p.startsWith('/admin/manage'),
+        },
+        {
           label: 'Account',
           href: '/admin/account',
           match: (p) =>
-            p.startsWith('/admin/account') ||
-            p.startsWith('/admin/manage') ||
-            p.startsWith('/terms'),
+            p.startsWith('/admin/account') || p.startsWith('/terms'),
         },
       ]
     : [
         {
-          label: 'Listed Layouts',
+          label: 'Explore',
           href: '/user',
+          match: (p) => p === '/user' || p === '/user/',
+        },
+        {
+          label: 'Layouts',
+          href: '/user/layouts',
           match: (p) =>
-            p === '/user' ||
-            p === '/user/' ||
+            p.startsWith('/user/layouts') ||
             p.startsWith('/user/layout') ||
             p.startsWith('/user/plot'),
         },
@@ -101,29 +108,27 @@ export function Navbar() {
   return (
     <View
       style={{ paddingTop: Math.max(insets.top, 0) }}
-      className="border-b border-[#E5DFD3] bg-[#FCFBF7]"
+      className="border-b border-[#e8ece7] bg-white"
     >
-      <View className="mx-auto w-full max-w-6xl flex-row items-center justify-between gap-3 px-4 py-3">
+      <View className="mx-auto w-full max-w-[1180px] flex-row items-center justify-between gap-3 px-4 py-3.5">
         {/* Brand */}
         <Pressable
           onPress={() => handleNavigate(isAdmin ? '/admin' : '/user')}
           className="flex-row items-center gap-2.5"
         >
-          <View className="h-9 w-9 items-center justify-center rounded-[2px] bg-[#154F47]">
-            <View className="items-center justify-center gap-[2px]">
-              <View className="h-2.5 w-2.5 rotate-45 border-[1.5px] border-[#FCFBF7]" />
-              <View className="h-[1.5px] w-3.5 bg-[#FCFBF7]/85" />
-              <View className="h-[1.5px] w-3.5 bg-[#FCFBF7]/70" />
-            </View>
+          <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#15382f]">
+            <Text className="text-xs font-extrabold tracking-wider text-white">
+              TK
+            </Text>
           </View>
           <View>
             <Text
               style={SERIF_STYLE}
-              className="text-[22px] font-semibold leading-6 tracking-tight text-[#154F47]"
+              className="text-[22px] font-semibold leading-6 tracking-tight text-[#15382f]"
             >
               TashKent
             </Text>
-            <Text className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#C9825B]">
+            <Text className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#b69d68]">
               {isAdmin ? 'ADMIN REGISTRY' : 'PLOTTED LIVING & REGISTRY'}
             </Text>
           </View>
@@ -132,7 +137,7 @@ export function Navbar() {
         {!isCompact ? (
           <>
             {/* Desktop Navigation Pills */}
-            <View className="flex-1 flex-row flex-wrap items-center justify-center gap-1 rounded-full border border-[#E2DCD0] bg-white px-2 py-1">
+            <View className="flex-1 flex-row flex-wrap items-center justify-center gap-1 rounded-full border border-[#e7ebe4] bg-[#f7f8f4] px-2 py-1">
               {navItems.map((item) => {
                 const active = item.match(pathname);
                 return (
@@ -140,12 +145,12 @@ export function Navbar() {
                     key={item.href}
                     onPress={() => handleNavigate(item.href)}
                     className={`rounded-full px-3.5 py-1.5 ${
-                      active ? 'bg-[#154F47]' : 'hover:bg-[#F5F4EE]'
+                      active ? 'bg-[#15382f]' : 'hover:bg-[#eaf0e8]'
                     }`}
                   >
                     <Text
                       className={`text-[11px] font-bold tracking-wide ${
-                        active ? 'text-[#FCFBF7]' : 'text-[#485C58]'
+                        active ? 'text-white' : 'text-[#52645c]'
                       }`}
                     >
                       {item.label}
@@ -157,15 +162,15 @@ export function Navbar() {
 
             {/* Desktop User Badge & Logout */}
             <View className="flex-row items-center gap-2.5">
-              <View className="flex-row items-center gap-2 rounded-lg border border-[#E2DCD0] bg-white px-3 py-1.5">
-                <View className="rounded bg-[#154F47] px-2 py-0.5">
-                  <Text className="text-[9px] font-extrabold uppercase tracking-wider text-[#FCFBF7]">
+              <View className="flex-row items-center gap-2 rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5">
+                <View className="rounded bg-[#15382f] px-2 py-0.5">
+                  <Text className="text-[9px] font-extrabold uppercase tracking-wider text-[#f7f8f4]">
                     {isAdmin ? 'ADMIN' : 'BUYER'}
                   </Text>
                 </View>
                 <Text
                   numberOfLines={1}
-                  className="max-w-[130px] text-xs font-semibold text-[#154F47]"
+                  className="max-w-[130px] text-xs font-semibold text-[#15382f]"
                 >
                   {displayName}
                 </Text>
@@ -173,9 +178,9 @@ export function Navbar() {
 
               <Pressable
                 onPress={handleLogout}
-                className="rounded-lg bg-[#C9825B] px-3.5 py-2"
+                className="rounded-lg bg-[#b69d68] px-3.5 py-2"
               >
-                <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#FCFBF7]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#f7f8f4]">
                   Logout ↗
                 </Text>
               </Pressable>
@@ -184,8 +189,8 @@ export function Navbar() {
         ) : (
           /* Mobile / Tablet Hamburger Trigger */
           <View className="flex-row items-center gap-2">
-            <View className="rounded-full bg-[#1B4332] px-2.5 py-1">
-              <Text className="text-[10px] font-extrabold uppercase text-[#FCFBF7]">
+            <View className="rounded-full bg-[#15382f] px-2.5 py-1">
+              <Text className="text-[10px] font-extrabold uppercase text-[#f7f8f4]">
                 {isAdmin ? 'ADMIN' : 'BUYER'}
               </Text>
             </View>
@@ -194,7 +199,7 @@ export function Navbar() {
               accessibilityLabel="Toggle navigation menu"
               className="rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5"
             >
-              <Text className="text-sm font-bold text-[#1B4332]">
+              <Text className="text-sm font-bold text-[#15382f]">
                 {menuOpen ? '✕' : '☰'}
               </Text>
             </Pressable>
@@ -204,9 +209,9 @@ export function Navbar() {
 
       {/* Mobile / Tablet Dropdown Menu */}
       {isCompact && menuOpen && (
-        <View className="border-t border-[#E6E0D4] bg-[#F5F4EE] px-4 py-3">
+        <View className="border-t border-[#e7ebe4] bg-[#F5F4EE] px-4 py-3">
           <View className="mb-2.5 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-white px-3 py-2">
-            <Text className="text-xs font-semibold text-[#1B4332]">
+            <Text className="text-xs font-semibold text-[#15382f]">
               {displayName}
             </Text>
             <Text className="text-[11px] text-[#6B7B70]">{user.email}</Text>
@@ -220,12 +225,12 @@ export function Navbar() {
                   key={item.href}
                   onPress={() => handleNavigate(item.href)}
                   className={`rounded-xl px-3.5 py-2.5 ${
-                    active ? 'bg-[#1B4332]' : 'border border-[#DFD8C8] bg-white'
+                    active ? 'bg-[#15382f]' : 'border border-[#DFD8C8] bg-white'
                   }`}
                 >
                   <Text
                     className={`text-xs font-bold ${
-                      active ? 'text-[#FCFBF7]' : 'text-[#1B4332]'
+                      active ? 'text-[#f7f8f4]' : 'text-[#15382f]'
                     }`}
                   >
                     {item.label}

@@ -22,7 +22,7 @@ export default function TermsScreen() {
   }, []);
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       <Navbar />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
         <View className="mx-auto w-full max-w-4xl">
@@ -30,17 +30,17 @@ export default function TermsScreen() {
             onPress={() => router.back()}
             className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
           >
-            <Text className="text-xs font-bold text-[#154F47]">← Back</Text>
+            <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
           </Pressable>
 
           <Card className="p-7">
             <View className="mb-5 border-b border-[#EFEAE0] pb-4">
-              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#C9825B]">
+              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#b69d68]">
                 LEGAL COVENANT
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-bold text-[#154F47]"
+                className="mt-1 text-3xl font-bold text-[#15382f]"
               >
                 {terms.title}
               </Text>
@@ -51,7 +51,7 @@ export default function TermsScreen() {
 
             {terms.sections.map((sec) => (
               <View key={sec.number} className="mb-4">
-                <Text className="text-sm font-bold text-[#154F47]">
+                <Text className="text-sm font-bold text-[#15382f]">
                   {sec.number}. {sec.heading}
                 </Text>
                 <Text className="mt-1 text-xs leading-5 text-[#5C6B62]">

@@ -173,10 +173,10 @@ export default function AdminLandsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#154F47" />
+          <ActivityIndicator size="large" color="#15382f" />
         </View>
       ) : (
         <FlatList
@@ -192,12 +192,12 @@ export default function AdminLandsScreen() {
           ListHeaderComponent={
             <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3">
               <View>
-                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#C9825B]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
                   LAND & PLOT REGISTRY
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 text-3xl font-semibold text-[#154F47]"
+                  className="mt-1 text-3xl font-semibold text-[#15382f]"
                 >
                   Lands & Plots
                 </Text>
@@ -229,7 +229,7 @@ export default function AdminLandsScreen() {
                   <View className="flex-1 pr-2">
                     <Text
                       style={SERIF_STYLE}
-                      className="text-xl font-bold text-[#154F47]"
+                      className="text-xl font-bold text-[#15382f]"
                     >
                       {item.name}
                     </Text>
@@ -244,9 +244,9 @@ export default function AdminLandsScreen() {
                     />
                     <Pressable
                       onPress={() => setViewingLand(item)}
-                      className="rounded-lg border border-[#E2DCD0] bg-[#FCFBF7] px-2.5 py-1"
+                      className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-2.5 py-1"
                     >
-                      <Text className="text-[11px] font-bold text-[#154F47]">
+                      <Text className="text-[11px] font-bold text-[#15382f]">
                         View Land
                       </Text>
                     </Pressable>
@@ -257,9 +257,9 @@ export default function AdminLandsScreen() {
                         setPlotPrice('');
                         setCreatePlotForLand(item);
                       }}
-                      className="rounded-lg bg-[#154F47] px-2.5 py-1"
+                      className="rounded-lg bg-[#15382f] px-2.5 py-1"
                     >
-                      <Text className="text-[11px] font-bold text-[#FCFBF7]">
+                      <Text className="text-[11px] font-bold text-[#f7f8f4]">
                         + Add Plot
                       </Text>
                     </Pressable>
@@ -290,9 +290,9 @@ export default function AdminLandsScreen() {
                     {landPlots.length > 0 && (
                       <Pressable
                         onPress={() => toggleExpand(item.id)}
-                        className="rounded-lg border border-[#DFD8C8] bg-[#FCFBF7] px-2.5 py-1"
+                        className="rounded-lg border border-[#DFD8C8] bg-[#f7f8f4] px-2.5 py-1"
                       >
-                        <Text className="text-[11px] font-bold text-[#154F47]">
+                        <Text className="text-[11px] font-bold text-[#15382f]">
                           {expandedIds[item.id]
                             ? 'Hide Plots ▲'
                             : 'View Plots ▼'}
@@ -310,13 +310,13 @@ export default function AdminLandsScreen() {
                       {landPlots.map((p) => (
                         <View
                           key={p.id}
-                          className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FCFBF7] px-3 py-2"
+                          className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7f8f4] px-3 py-2"
                         >
                           <Pressable
                             onPress={() => setViewingPlot(p)}
                             className="flex-1"
                           >
-                            <Text className="text-xs font-bold text-[#154F47]">
+                            <Text className="text-xs font-bold text-[#15382f]">
                               Plot #{p.plot_number} • {formatArea(p.area_sqft)}{' '}
                               •{' '}
                               <Text className="text-emerald-700">
@@ -331,9 +331,9 @@ export default function AdminLandsScreen() {
                             />
                             <Pressable
                               onPress={() => setViewingPlot(p)}
-                              className="rounded-md border border-[#E2DCD0] bg-white px-2 py-1"
+                              className="rounded-md border border-[#e7ebe4] bg-white px-2 py-1"
                             >
-                              <Text className="text-[10px] font-bold text-[#154F47]">
+                              <Text className="text-[10px] font-bold text-[#15382f]">
                                 View
                               </Text>
                             </Pressable>
@@ -364,7 +364,7 @@ export default function AdminLandsScreen() {
           }}
           ListEmptyComponent={
             <View className="mt-16 items-center px-6">
-              <Text className="text-base font-bold text-[#154F47]">
+              <Text className="text-base font-bold text-[#15382f]">
                 No lands yet
               </Text>
               <Text className="mt-1 text-center text-xs text-[#5C6B62]">
@@ -384,22 +384,22 @@ export default function AdminLandsScreen() {
         onRequestClose={() => setCreatePlotForLand(null)}
       >
         <View className="flex-1 items-center justify-center bg-black/50 p-4">
-          <View className="w-full max-w-md rounded-2xl border border-[#E2DCD0] bg-[#FCFBF7] p-6">
+          <View className="w-full max-w-md rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6">
             <View className="mb-4 flex-row items-center justify-between">
               <View>
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                   ADD PLOT TO LAND
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#154F47]"
+                  className="text-2xl font-bold text-[#15382f]"
                 >
                   {createPlotForLand?.name}
                 </Text>
               </View>
               <Pressable
                 onPress={() => setCreatePlotForLand(null)}
-                className="rounded-lg border border-[#E2DCD0] bg-white px-3 py-1.5"
+                className="rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5"
               >
                 <Text className="text-xs font-bold text-slate-700">✕</Text>
               </Pressable>
@@ -444,22 +444,22 @@ export default function AdminLandsScreen() {
         onRequestClose={() => setViewingLand(null)}
       >
         <View className="flex-1 items-center justify-center bg-black/50 p-4">
-          <View className="max-h-[90%] w-full max-w-2xl rounded-2xl border border-[#E2DCD0] bg-[#FCFBF7] p-6">
+          <View className="max-h-[90%] w-full max-w-2xl rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6">
             <View className="mb-4 flex-row items-center justify-between border-b border-[#EFEAE0] pb-3">
               <View className="flex-1 pr-3">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                   LAND DETAILS
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#154F47]"
+                  className="text-2xl font-bold text-[#15382f]"
                 >
                   {viewingLand?.name}
                 </Text>
               </View>
               <Pressable
                 onPress={() => setViewingLand(null)}
-                className="rounded-lg border border-[#E2DCD0] bg-white px-3 py-1.5"
+                className="rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5"
               >
                 <Text className="text-xs font-bold text-slate-700">✕</Text>
               </Pressable>
@@ -467,7 +467,7 @@ export default function AdminLandsScreen() {
 
             <ScrollView>
               <Card className="mb-4">
-                <Text className="text-xs font-bold text-[#154F47]">
+                <Text className="text-xs font-bold text-[#15382f]">
                   Address
                 </Text>
                 <Text className="mt-1 text-xs text-[#5C6B62]">
@@ -475,7 +475,7 @@ export default function AdminLandsScreen() {
                 </Text>
                 {viewingLand?.description ? (
                   <>
-                    <Text className="mt-3 text-xs font-bold text-[#154F47]">
+                    <Text className="mt-3 text-xs font-bold text-[#15382f]">
                       Description
                     </Text>
                     <Text className="mt-1 text-xs text-[#5C6B62]">
@@ -486,7 +486,7 @@ export default function AdminLandsScreen() {
               </Card>
 
               <Card className="mb-4">
-                <Text className="mb-2 text-xs font-bold text-[#154F47]">
+                <Text className="mb-2 text-xs font-bold text-[#15382f]">
                   Legal Documents
                 </Text>
                 {(
@@ -544,22 +544,22 @@ export default function AdminLandsScreen() {
         onRequestClose={() => setViewingPlot(null)}
       >
         <View className="flex-1 items-center justify-center bg-black/50 p-4">
-          <View className="max-h-[90%] w-full max-w-3xl rounded-2xl border border-[#E2DCD0] bg-[#FCFBF7] p-6">
+          <View className="max-h-[90%] w-full max-w-3xl rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6">
             <View className="mb-4 flex-row items-center justify-between border-b border-[#EFEAE0] pb-3">
               <View className="flex-1 pr-3">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#C9825B]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                   {viewingPlot?.project_obj?.name || 'PLOT DETAILS'}
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#154F47]"
+                  className="text-2xl font-bold text-[#15382f]"
                 >
                   Plot #{viewingPlot?.plot_number}
                 </Text>
               </View>
               <Pressable
                 onPress={() => setViewingPlot(null)}
-                className="rounded-lg border border-[#E2DCD0] bg-white px-3 py-1.5"
+                className="rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5"
               >
                 <Text className="text-xs font-bold text-slate-700">✕</Text>
               </Pressable>
@@ -573,7 +573,7 @@ export default function AdminLandsScreen() {
                       <Text className="text-[10px] uppercase text-[#5C6B62]">
                         Area
                       </Text>
-                      <Text className="text-sm font-bold text-[#154F47]">
+                      <Text className="text-sm font-bold text-[#15382f]">
                         {formatArea(viewingPlot.area_sqft)}
                       </Text>
                     </View>
@@ -589,7 +589,7 @@ export default function AdminLandsScreen() {
                       <Text className="text-[10px] uppercase text-[#5C6B62]">
                         Available Share
                       </Text>
-                      <Text className="text-sm font-bold text-[#154F47]">
+                      <Text className="text-sm font-bold text-[#15382f]">
                         {viewingPlot.available_fraction_units}/
                         {viewingPlot.total_fraction_units} units
                       </Text>

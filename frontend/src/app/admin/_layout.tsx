@@ -11,7 +11,7 @@ export default function AdminLayout() {
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace('/auth/login?portal=admin');
+      router.replace('/auth/login');
     } else if (!isAdmin) {
       router.replace('/user');
     }
@@ -19,14 +19,14 @@ export default function AdminLayout() {
 
   if (loading || !user || !isAdmin) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#FCFBF7]">
-        <ActivityIndicator size="large" color="#154F47" />
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
+        <ActivityIndicator size="large" color="#15382f" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-[#FCFBF7]">
+    <View className="flex-1 bg-[#f7f8f4]">
       <Navbar />
       <Slot />
     </View>

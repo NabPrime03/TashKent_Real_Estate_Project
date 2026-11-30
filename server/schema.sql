@@ -205,3 +205,58 @@ CREATE TRIGGER trg_booking_restore_units_on_cancel
     AFTER UPDATE OF status ON bookings
     FOR EACH ROW
     EXECUTE FUNCTION fn_restore_plot_units_on_booking_cancel();
+
+-- 10. DEALER PROFILES (TashKent Admin / Firm Details)
+CREATE TABLE IF NOT EXISTS dealer_profiles (
+    id                 BIGSERIAL PRIMARY KEY,
+    user_id            BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    address            TEXT NOT NULL DEFAULT '',
+    pan_masked         VARCHAR(20) NOT NULL DEFAULT '',
+    aadhaar_last4      VARCHAR(4) NOT NULL DEFAULT '',
+    kyc_consent_at     TIMESTAMPTZ NULL,
+    bank_holder        VARCHAR(150) NOT NULL DEFAULT '',
+    bank_name          VARCHAR(120) NOT NULL DEFAULT '',
+    bank_account_last4 VARCHAR(4) NOT NULL DEFAULT '',
+    bank_ifsc          VARCHAR(20) NOT NULL DEFAULT '',
+    nominee_name       VARCHAR(150) NOT NULL DEFAULT '',
+    nominee_relationship VARCHAR(60) NOT NULL DEFAULT '',
+    nominee_phone      VARCHAR(20) NOT NULL DEFAULT '',
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 11. VERIFICATION RECORDS (Extensible Verification Pipeline)
+CREATE TABLE IF NOT EXISTS verification_records (
+    id           BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subject_type VARCHAR(20) NOT NULL DEFAULT 'dealer'
+                 CHECK (subject_type IN ('dealer', 'investor', 'land')),
+    doc_type     VARCHAR(40) NOT NULL,
+    masked_value VARCHAR(255) NOT NULL DEFAULT '',
+    status       VARCHAR(30) NOT NULL DEFAULT 'pending'
+                 CHECK (status IN ('pending', 'verified', 'failed', 'skipped_unintegrated')),
+    provider_ref VARCHAR(120) NOT NULL DEFAULT '',
+    note         TEXT NOT NULL DEFAULT '',
+    verified_at  TIMESTAMPTZ NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_verification_user_subject_doc UNIQUE (user_id, subject_type, doc_type)
+);
+
+-- 12. WHATSAPP OTP VERIFICATIONS
+CREATE TABLE IF NOT EXISTS otp_verifications (
+    id                  BIGSERIAL PRIMARY KEY,
+    phone               VARCHAR(20) NOT NULL,
+    purpose             VARCHAR(20) NOT NULL DEFAULT 'register'
+                        CHECK (purpose IN ('register', 'login_2fa', 'phone_verify')),
+    otp_hash            VARCHAR(128) NOT NULL,
+    attempts            INTEGER NOT NULL DEFAULT 0,
+    max_attempts        INTEGER NOT NULL DEFAULT 5,
+    is_used             BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_at          TIMESTAMPTZ NOT NULL,
+    verified_at         TIMESTAMPTZ NULL,
+    provider_message_id VARCHAR(120) NOT NULL DEFAULT '',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_phone_purpose_created
+    ON otp_verifications(phone, purpose, created_at DESC);

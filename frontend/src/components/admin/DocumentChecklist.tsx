@@ -43,19 +43,19 @@ export function DocumentChecklist({
               onChangeText={(val) =>
                 onUpdateDoc(doc.key, { referenceNumber: val })
               }
-              className="flex-1 rounded-xl border border-[#DFD8C8] bg-[#FCFBF7] px-3 py-2 text-xs text-[#1B4332]"
+              className="flex-1 rounded-xl border border-[#DFD8C8] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
             />
             <Pressable
               onPress={() =>
                 onUpdateDoc(doc.key, { verified: !doc.verified })
               }
               className={`rounded-xl px-3.5 py-2 ${
-                doc.verified ? 'bg-[#1B4332]' : 'bg-[#EFEAE0]'
+                doc.verified ? 'bg-[#15382f]' : 'bg-[#EFEAE0]'
               }`}
             >
               <Text
                 className={`text-xs font-bold ${
-                  doc.verified ? 'text-[#FCFBF7]' : 'text-[#1B4332]'
+                  doc.verified ? 'text-[#f7f8f4]' : 'text-[#15382f]'
                 }`}
               >
                 {doc.verified ? '✓ Verified' : 'Mark Verified'}

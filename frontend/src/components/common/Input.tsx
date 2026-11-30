@@ -23,7 +23,7 @@ export function Input({
       ) : null}
       <TextInput
         placeholderTextColor="#8B968E"
-        className={`rounded-lg border border-[#DED8CA] bg-[#FCFBF7] px-3.5 py-2.5 text-sm text-[#154F47] ${
+        className={`rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-2.5 text-sm text-[#15382f] ${
           rest.multiline ? 'min-h-[84px] text-top' : ''
         } ${className}`}
         {...rest}

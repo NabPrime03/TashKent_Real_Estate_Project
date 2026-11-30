@@ -165,3 +165,47 @@ export interface AdminDashboardStats {
   };
 }
 
+
+export type VerificationStatus =
+  | 'pending'
+  | 'verified'
+  | 'failed'
+  | 'skipped_unintegrated';
+
+export interface DealerProfile {
+  address: string;
+  pan_masked: string;
+  aadhaar_last4: string;
+  kyc_consent_at: string | null;
+  bank_holder: string;
+  bank_name: string;
+  bank_account_last4: string;
+  bank_ifsc: string;
+  nominee_name: string;
+  nominee_relationship: string;
+  nominee_phone: string;
+  updated_at: string;
+}
+
+export interface VerificationRecord {
+  id: number;
+  subject_type: 'dealer' | 'investor' | 'land';
+  doc_type: string;
+  masked_value: string;
+  status: VerificationStatus;
+  provider_ref: string;
+  note: string;
+  verified_at: string | null;
+  updated_at: string;
+}
+
+export interface DealerVerificationResponse {
+  profile: DealerProfile;
+  records: VerificationRecord[];
+}
+
+export interface VerificationSubmitResponse {
+  record: VerificationRecord;
+  integrated: boolean;
+  message: string;
+}

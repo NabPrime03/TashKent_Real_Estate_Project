@@ -227,6 +227,8 @@ export interface VerificationRecord {
 export interface DealerVerificationResponse {
   profile: DealerProfile;
   records: VerificationRecord[];
+  missing_fields?: string[];
+  is_complete?: boolean;
 }
 
 export interface VerificationSubmitResponse {

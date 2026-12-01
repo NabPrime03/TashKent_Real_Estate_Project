@@ -11,6 +11,7 @@ import {
 import { router } from 'expo-router';
 import { LandDocKey, LandVerificationDoc } from '@/types';
 import { adminService } from '@/services/adminService';
+import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { showAlert } from '@/utils/alert';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
@@ -48,6 +49,7 @@ const createEmptyPlot = (index: number): DraftPlot => ({
 });
 
 export default function CreateLandScreen() {
+  const { guardAction } = useDealerCompliance();
   const [step, setStep] = useState<1 | 2>(1);
   const [editingTourPlotId, setEditingTourPlotId] = useState<string | null>(null);
 
@@ -161,6 +163,7 @@ export default function CreateLandScreen() {
   const allDocsVerified = docs.every((d) => d.verified);
 
   const handleNextToPlots = () => {
+    if (!guardAction('create land details')) return;
     if (!name.trim() || !location.trim()) {
       showAlert('Missing Land Info', 'Please enter Land Name and Land Address.');
       return;
@@ -176,6 +179,7 @@ export default function CreateLandScreen() {
   };
 
   const handleSubmit = async () => {
+    if (!guardAction('submit land and plots')) return;
     if (!name.trim() || !location.trim()) {
       showAlert('Missing Land Info', 'Please enter Land Name and Land Address.');
       return;

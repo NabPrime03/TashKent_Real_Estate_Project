@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from admin_api.permissions import IsAdminOrManager
 from .models import DealerProfile, OtpVerification, VerificationRecord
+from .utils import get_missing_dealer_fields
 from .serializers import (
     DealerProfileSerializer,
     OtpSendSerializer,
@@ -31,9 +32,12 @@ class DealerVerificationStatusView(APIView):
             user=request.user,
             subject_type='dealer',
         ).order_by('doc_type')
+        missing = get_missing_dealer_fields(request.user)
         return Response({
             'profile': DealerProfileSerializer(profile).data,
             'records': VerificationRecordSerializer(records, many=True).data,
+            'missing_fields': missing,
+            'is_complete': len(missing) == 0,
         })
 
 

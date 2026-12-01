@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { adminService } from '@/services/adminService';
 import { AdminDashboardStats, Booking } from '@/types';
 import { formatCurrency, formatDate } from '@/utils/format';
@@ -23,6 +24,8 @@ const SERIF_STYLE =
 
 export default function AdminDashboardScreen() {
   const { user } = useAuth();
+  const { isComplete, loadingCompliance, missingFields, guardAction } =
+    useDealerCompliance();
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,7 +126,10 @@ export default function AdminDashboardScreen() {
 
                   <View className="flex-row flex-wrap gap-2.5">
                     <Pressable
-                      onPress={() => router.push('/admin/create-land')}
+                      onPress={() => {
+                        if (!guardAction('create land or plots')) return;
+                        router.push('/admin/create-land');
+                      }}
                       className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
                     >
                       <Text className="text-xs font-bold text-[#15382f]">
@@ -177,6 +183,28 @@ export default function AdminDashboardScreen() {
                   </View>
                 ))}
               </View>
+
+              {!loadingCompliance && !isComplete && (
+                <Pressable
+                  onPress={() => router.push('/admin/account' as any)}
+                  className="mx-3 mt-4 flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2c28d] bg-[#fdf3e3] p-4"
+                >
+                  <View className="flex-1">
+                    <Text className="text-xs font-extrabold uppercase tracking-wider text-[#9a6521]">
+                      Admin Account Incomplete ({missingFields.length} missing)
+                    </Text>
+                    <Text className="mt-0.5 text-xs text-[#6d4512]">
+                      Fill required details before adding lands or plots:{' '}
+                      {missingFields.join(' • ')}
+                    </Text>
+                  </View>
+                  <View className="rounded-lg bg-[#15382f] px-3.5 py-2">
+                    <Text className="text-xs font-bold text-white">
+                      Complete Account →
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
             </View>
 
             {/* Primary KPI Grid */}

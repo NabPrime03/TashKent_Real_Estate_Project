@@ -38,6 +38,7 @@ import {
 import { Plot3DViewer } from '@/components/plot/Plot3DViewer';
 import { PlotTourViewer } from '@/components/plot/PlotTourViewer';
 import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -45,6 +46,7 @@ const SERIF_STYLE =
     : undefined;
 
 export default function AdminLandsScreen() {
+  const { guardAction } = useDealerCompliance();
   const [projects, setProjects] = useState<Project[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [plots, setPlots] = useState<EnrichedPlot[]>([]);
@@ -141,6 +143,7 @@ export default function AdminLandsScreen() {
   };
 
   const handleTogglePlotStatus = async (plot: EnrichedPlot) => {
+    if (!guardAction('update plot status')) return;
     const nextStatus = plot.status === 'available' ? 'blocked' : 'available';
     try {
       await adminService.updatePlot(plot.id, { status: nextStatus });
@@ -151,6 +154,7 @@ export default function AdminLandsScreen() {
   };
 
   const handleDeletePlot = async (plot: EnrichedPlot) => {
+    if (!guardAction('delete a plot')) return;
     try {
       await adminService.deletePlot(plot.id);
       loadData();
@@ -471,7 +475,10 @@ export default function AdminLandsScreen() {
               </View>
               <Button
                 title="+ Create Land & Plots"
-                onPress={() => router.push('/admin/create-land')}
+                onPress={() => {
+                  if (!guardAction('add a new land')) return;
+                  router.push('/admin/create-land');
+                }}
                 className="px-4 py-2.5"
               />
             </View>
@@ -516,6 +523,7 @@ export default function AdminLandsScreen() {
                     </Pressable>
                     <Pressable
                       onPress={() => {
+                        if (!guardAction('add a plot')) return;
                         setPlotNumber(`P-${landPlots.length + 1}`);
                         setAreaSqft('');
                         setPlotPrice('');

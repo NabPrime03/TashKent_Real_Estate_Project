@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Booking } from '@/types';
 import { adminService } from '@/services/adminService';
+import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { showAlert } from '@/utils/alert';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
@@ -21,6 +22,7 @@ const SERIF_STYLE =
     : undefined;
 
 export default function AdminBookingsScreen() {
+  const { guardAction } = useDealerCompliance();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -40,6 +42,7 @@ export default function AdminBookingsScreen() {
   }, [loadBookings]);
 
   const handleAction = async (id: number, action: 'approve' | 'cancel') => {
+    if (!guardAction('manage bookings')) return;
     try {
       if (action === 'approve') {
         await adminService.approveBooking(id);

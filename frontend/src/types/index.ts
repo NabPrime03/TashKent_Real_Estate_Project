@@ -22,11 +22,34 @@ export interface Project {
   created_at: string;
 }
 
+export type TourDirection = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se';
+
+export interface PlotTourPhoto {
+  id: number;
+  plot: number;
+  label: string;
+  image: string;
+  is_360: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface PlotTourSpot {
+  id: number;
+  plot: number;
+  photo: number | null;
+  label: string;
+  is_entry: boolean;
+  links: Partial<Record<TourDirection, number>>;
+  sort_order: number;
+}
+
 export interface Layout {
   id: number;
   project: number;
   name: string;
   description: string;
+  layout_image?: string | null;
 }
 
 export interface Plot {
@@ -42,6 +65,8 @@ export interface Plot {
   longitude: string | null;
   image: string | null;
   unit_price: number;
+  tour_photos?: PlotTourPhoto[];
+  tour_spots?: PlotTourSpot[];
 }
 
 export interface EnrichedPlot extends Plot {

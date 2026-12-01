@@ -23,6 +23,7 @@ export default function UserLayoutsCatalogScreen() {
   const [layouts, setLayouts] = useState<EnrichedLayout[]>([]);
   const [search, setSearch] = useState('');
   const [onlyWithAvailable, setOnlyWithAvailable] = useState(true);
+  const [onlyWith360, setOnlyWith360] = useState(false);
   const [selectedZone, setSelectedZone] = useState('All');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -78,6 +79,12 @@ export default function UserLayoutsCatalogScreen() {
     return layouts.filter((l) => {
       if (onlyWithAvailable && l.available_plots_count <= 0) return false;
       if (
+        onlyWith360 &&
+        !l.plots.some((p) => (p.tour_photos?.length || 0) > 0)
+      ) {
+        return false;
+      }
+      if (
         selectedZone !== 'All' &&
         (l.project_obj?.location || '').trim() !== selectedZone
       ) {
@@ -90,7 +97,7 @@ export default function UserLayoutsCatalogScreen() {
         (l.project_obj?.location || '').toLowerCase().includes(q)
       );
     });
-  }, [layouts, search, onlyWithAvailable, selectedZone]);
+  }, [layouts, search, onlyWithAvailable, onlyWith360, selectedZone]);
 
   return (
     <ScrollView
@@ -105,98 +112,100 @@ export default function UserLayoutsCatalogScreen() {
         />
       }
     >
-      <View className="mx-auto w-full max-w-[1180px] gap-4 pb-8">
-        {/* Header */}
-        <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <View>
-            <Text className="text-[10px] font-bold tracking-[2.2px] text-[#b69d68]">
-              LAYOUT CATALOG
-            </Text>
-            <Text
-              style={SERIF_STYLE}
-              className="mt-1 text-3xl font-medium text-[#18342e]"
+      <View className="mx-auto w-full max-w-[1180px] gap-5 pb-8">
+        {/* Emerald Header Banner + Unified Filter Bar */}
+        <View className="gap-4 rounded-2xl bg-[#15382f] p-5">
+          <View className="flex-row flex-wrap items-end justify-between gap-3">
+            <View>
+              <Text className="text-[10px] font-bold tracking-[2.2px] text-[#c6ad78]">
+                VERIFIED LAYOUT CATALOG
+              </Text>
+              <Text
+                style={SERIF_STYLE}
+                className="mt-0.5 text-3xl font-medium text-white"
+              >
+                All Verified Layouts
+              </Text>
+              <Text className="mt-0.5 text-xs text-[#c4d0c9]">
+                {layouts.length} Layout(s) • Title, EC &amp; NOC Checked • Click
+                &ldquo;Peek Plots&rdquo; to preview plots inline
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => router.push('/user')}
+              className="rounded-full border border-white/25 px-3.5 py-1.5"
             >
-              All Verified Layouts
-            </Text>
+              <Text className="text-xs font-semibold text-white">
+                ← Back to Explore
+              </Text>
+            </Pressable>
           </View>
-          <Pressable onPress={() => router.push('/user')}>
-            <Text className="text-xs font-semibold text-[#52645c] underline">
-              ← Back to Explore
-            </Text>
-          </Pressable>
-        </View>
 
-        {/* Corridor / Location Pills */}
-        {zones.length > 1 && (
-          <View className="flex-row flex-wrap gap-2">
-            {zones.map((z) => {
-              const active = selectedZone === z;
-              return (
-                <Pressable
-                  key={z}
-                  onPress={() => setSelectedZone(z)}
-                  className={`rounded-full border px-3.5 py-1.5 ${
-                    active
-                      ? 'border-[#15382f] bg-[#15382f]'
-                      : 'border-[#dce3da] bg-white'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${
-                      active ? 'text-white' : 'text-[#52645c]'
+          <View className="flex-row flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-white/10 p-3">
+            <TextInput
+              placeholder="Search land, layout, or corridor..."
+              placeholderTextColor="rgba(255,255,255,0.6)"
+              value={search}
+              onChangeText={setSearch}
+              className="min-w-[200px] flex-1 rounded-lg border border-white/20 bg-white/15 px-3 py-2 text-xs text-white"
+            />
+            <Pressable
+              onPress={() => setOnlyWithAvailable((prev) => !prev)}
+              className={`rounded-lg px-3 py-2 ${
+                onlyWithAvailable ? 'bg-[#c6ad78]' : 'bg-white/10'
+              }`}
+            >
+              <Text
+                className={`text-xs font-bold ${
+                  onlyWithAvailable ? 'text-[#15382f]' : 'text-white'
+                }`}
+              >
+                Available Only
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setOnlyWith360((prev) => !prev)}
+              className={`rounded-lg px-3 py-2 ${
+                onlyWith360 ? 'bg-[#c6ad78]' : 'bg-white/10'
+              }`}
+            >
+              <Text
+                className={`text-xs font-bold ${
+                  onlyWith360 ? 'text-[#15382f]' : 'text-white'
+                }`}
+              >
+                360° Tour Ready
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Corridor / Location Pills */}
+          {zones.length > 1 && (
+            <View className="flex-row flex-wrap gap-1.5">
+              {zones.map((z) => {
+                const active = selectedZone === z;
+                return (
+                  <Pressable
+                    key={z}
+                    onPress={() => setSelectedZone(z)}
+                    className={`rounded-full border px-3 py-1 ${
+                      active
+                        ? 'border-[#c6ad78] bg-[#c6ad78]'
+                        : 'border-white/20 bg-white/10'
                     }`}
                   >
-                    {z}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {/* Search & Filter Bar */}
-        <View className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8ece6] bg-white p-4">
-          <TextInput
-            placeholder="Search by layout name, land project, or address..."
-            placeholderTextColor="#8b9a90"
-            value={search}
-            onChangeText={setSearch}
-            className="min-w-[220px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f5] px-3 py-2 text-xs text-[#18342e]"
-          />
-          <View className="flex-row gap-2">
-            <Pressable
-              onPress={() => setOnlyWithAvailable(true)}
-              className={`rounded-lg border px-3 py-2 ${
-                onlyWithAvailable
-                  ? 'border-[#15382f] bg-[#15382f]'
-                  : 'border-[#dce3da] bg-white'
-              }`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  onlyWithAvailable ? 'text-white' : 'text-[#18342e]'
-                }`}
-              >
-                With Available Plots
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setOnlyWithAvailable(false)}
-              className={`rounded-lg border px-3 py-2 ${
-                !onlyWithAvailable
-                  ? 'border-[#15382f] bg-[#15382f]'
-                  : 'border-[#dce3da] bg-white'
-              }`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  !onlyWithAvailable ? 'text-white' : 'text-[#18342e]'
-                }`}
-              >
-                Show All Layouts
-              </Text>
-            </Pressable>
-          </View>
+                    <Text
+                      className={`text-[11px] font-semibold ${
+                        active ? 'text-[#15382f]' : 'text-white/85'
+                      }`}
+                    >
+                      {z}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
 
         {/* Content */}
@@ -217,15 +226,22 @@ export default function UserLayoutsCatalogScreen() {
             </Text>
           </View>
         ) : (
-          <View className="-mx-2 flex-row flex-wrap">
+          <View className="-mx-2 flex-row flex-wrap items-start">
             {filteredLayouts.map((item) => (
               <View key={item.id} className="w-full px-2 md:w-1/2">
                 <LayoutCard
                   layout={item}
+                  expandablePeek
                   onPress={() =>
                     router.push({
                       pathname: '/user/layout/[id]',
                       params: { id: String(item.id) },
+                    })
+                  }
+                  onPlotPress={(plotId) =>
+                    router.push({
+                      pathname: '/user/plot/[id]',
+                      params: { id: String(plotId) },
                     })
                   }
                 />

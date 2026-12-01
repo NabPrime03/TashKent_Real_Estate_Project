@@ -10,7 +10,10 @@ import {
   Ownership,
   Payment,
   Plot,
+  PlotTourPhoto,
+  PlotTourSpot,
   Project,
+  TourDirection,
   UserRole,
 } from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
@@ -30,6 +33,7 @@ export interface CreateLayoutPayload {
   project: number;
   name: string;
   description?: string;
+  layout_image?: any;
 }
 
 export interface CreatePlotPayload {
@@ -56,9 +60,54 @@ export const adminService = {
   },
 
   async createLayout(payload: CreateLayoutPayload): Promise<Layout> {
+    if (payload.layout_image) {
+      const form = new FormData();
+      form.append('project', String(payload.project));
+      form.append('name', payload.name);
+      if (payload.description) form.append('description', payload.description);
+      form.append('layout_image', payload.layout_image);
+      return apiRequest<Layout>('/admin/layouts/', {
+        method: 'POST',
+        body: form,
+      });
+    }
     return apiRequest<Layout>('/admin/layouts/', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async uploadPlotTourPhoto(
+    plotId: number,
+    file: any,
+    options?: { label?: string; is_360?: boolean; sort_order?: number }
+  ): Promise<PlotTourPhoto> {
+    const form = new FormData();
+    form.append('image', file);
+    if (options?.label) form.append('label', options.label);
+    if (options?.is_360 !== undefined) form.append('is_360', String(options.is_360));
+    if (options?.sort_order !== undefined) form.append('sort_order', String(options.sort_order));
+    const created = await apiRequest<PlotTourPhoto[]>(`/admin/plots/${plotId}/tour-photos/`, {
+      method: 'POST',
+      body: form,
+    });
+    return created[0];
+  },
+
+  async savePlotTourSpots(
+    plotId: number,
+    spots: Array<{
+      client_id: string | number;
+      label: string;
+      photo_id: number | null;
+      is_entry: boolean;
+      sort_order: number;
+      links: Partial<Record<TourDirection, string | number>>;
+    }>
+  ): Promise<PlotTourSpot[]> {
+    return apiRequest<PlotTourSpot[]>(`/admin/plots/${plotId}/tour-spots/`, {
+      method: 'PUT',
+      body: JSON.stringify({ spots }),
     });
   },
 
@@ -87,9 +136,37 @@ export const adminService = {
     id: number,
     payload: Partial<CreateLayoutPayload>
   ): Promise<Layout> {
+    if (payload.layout_image) {
+      const form = new FormData();
+      if (payload.project !== undefined) form.append('project', String(payload.project));
+      if (payload.name !== undefined) form.append('name', payload.name);
+      if (payload.description !== undefined) form.append('description', payload.description);
+      form.append('layout_image', payload.layout_image);
+      return apiRequest<Layout>(`/admin/layouts/${id}/`, {
+        method: 'PATCH',
+        body: form,
+      });
+    }
     return apiRequest<Layout>(`/admin/layouts/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async updatePlotTourPhoto(
+    plotId: number,
+    photoId: number,
+    patch: { label?: string; is_360?: boolean; sort_order?: number }
+  ): Promise<PlotTourPhoto> {
+    return apiRequest<PlotTourPhoto>(`/admin/plots/${plotId}/tour-photos/${photoId}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  async deletePlotTourPhoto(plotId: number, photoId: number): Promise<void> {
+    await apiRequest(`/admin/plots/${plotId}/tour-photos/${photoId}/`, {
+      method: 'DELETE',
     });
   },
 

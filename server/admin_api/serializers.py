@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from users.models import User
 from properties.models import Project, Layout, Plot
+from properties.serializers import PlotTourPhotoSerializer, PlotTourSpotSerializer
 from bookings.models import Booking
 from payments.models import Payment
 from ownership.models import Ownership
@@ -44,6 +45,8 @@ class AdminLayoutSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class AdminPlotSerializer(serializers.ModelSerializer):
+    tour_photos = PlotTourPhotoSerializer(many=True, read_only=True)
+    tour_spots = PlotTourSpotSerializer(many=True, read_only=True)
     class Meta:
         model = Plot
         fields = '__all__'

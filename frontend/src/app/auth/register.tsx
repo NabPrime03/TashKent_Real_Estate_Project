@@ -31,6 +31,50 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const COMMON_PASSWORDS = new Set([
+    'password',
+    'password1',
+    'password123',
+    '12345678',
+    '123456789',
+    'qwerty123',
+    'admin123',
+    'welcome123',
+    'letmein123',
+    'iloveyou',
+  ]);
+
+  const hasMinLength = password.length >= 8;
+  const hasUpperAndLower = /[A-Z]/.test(password) && /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password) && !/^\d+$/.test(password);
+  const hasSpecial = /[^A-Za-z0-9]/.test(password);
+  const allBasicRulesMet =
+    hasMinLength && hasUpperAndLower && hasNumber && hasSpecial;
+
+  const passwordRules = [
+    {
+      label: 'At least 8 characters',
+      met: hasMinLength,
+    },
+    {
+      label: 'Includes uppercase & lowercase letters',
+      met: hasUpperAndLower,
+    },
+    {
+      label: 'Includes a number (not only numbers)',
+      met: hasNumber,
+    },
+    {
+      label: 'Includes a special symbol (e.g. @, #, !, $)',
+      met: hasSpecial,
+    },
+    {
+      label: 'Not a common password (like password123)',
+      met:
+        allBasicRulesMet && !COMMON_PASSWORDS.has(password.toLowerCase()),
+    },
+  ];
+
   const handleRegister = async () => {
     if (!username.trim() || password.length < 8) {
       showAlert(
@@ -210,6 +254,34 @@ export default function RegisterScreen() {
               value={password}
               onChangeText={setPassword}
             />
+
+            <View className="mb-4 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-3">
+              <Text className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5c6b62]">
+                Password Requirements
+              </Text>
+              <View className="gap-1">
+                {passwordRules.map((rule) => (
+                  <View key={rule.label} className="flex-row items-center gap-2">
+                    <Text
+                      className={`text-xs font-bold ${
+                        rule.met ? 'text-emerald-700' : 'text-[#9aa59e]'
+                      }`}
+                    >
+                      {rule.met ? '✓' : '○'}
+                    </Text>
+                    <Text
+                      className={`text-xs ${
+                        rule.met
+                          ? 'font-semibold text-emerald-700'
+                          : 'text-[#6B7B70]'
+                      }`}
+                    >
+                      {rule.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
 
             <Button
               title="Create Buyer Account"

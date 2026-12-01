@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -9,23 +11,62 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { EnrichedLayout } from '@/types';
+import { EnrichedLayout, EnrichedPlot } from '@/types';
 import { propertyService } from '@/services/propertyService';
-import { Card } from '@/components/common/Card';
-import { Badge } from '@/components/common/Badge';
-import { PlotCard } from '@/components/plot/PlotCard';
+import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { formatCurrency } from '@/utils/format';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
     ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
     : undefined;
 
+type StatusFilter = 'all' | 'available' | 'reserved' | 'sold';
+
+function formatShortPrice(val: string | number): string {
+  const n = Number(val || 0);
+  if (!n) return '—';
+  if (n >= 10000000) {
+    return `₹${(n / 10000000).toFixed(2).replace(/\.00$/, '')} Cr`;
+  }
+  if (n >= 100000) {
+    return `₹${(n / 100000).toFixed(1).replace(/\.0$/, '')}L`;
+  }
+  return formatCurrency(n);
+}
+
+function getStatusLabel(status: EnrichedPlot['status']): string {
+  if (status === 'available') return 'AVAILABLE';
+  if (status === 'reserved') return 'BOOKED';
+  return 'SOLD';
+}
+
+function getBlockColors(status: EnrichedPlot['status']) {
+  if (status === 'available') {
+    return {
+      container: 'bg-[#d6e7d3]/95 border-[#9ec198]',
+      text: 'text-[#15382f]',
+    };
+  }
+  if (status === 'reserved') {
+    return {
+      container: 'bg-[#f2dab2]/95 border-[#d7af6d]',
+      text: 'text-[#6d4512]',
+    };
+  }
+  return {
+    container: 'bg-[#dde0df]/95 border-[#b7bcbc]',
+    text: 'text-[#4b5563]',
+  };
+}
+
 export default function LayoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [layout, setLayout] = useState<EnrichedLayout | null>(null);
-  const [search, setSearch] = useState('');
-  const [onlyAvailable, setOnlyAvailable] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [blockSearch, setBlockSearch] = useState('');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -39,21 +80,33 @@ export default function LayoutDetailScreen() {
     })();
   }, [id]);
 
-  const filteredPlots = useMemo(() => {
-    if (!layout) return [];
-    const q = search.trim().toLowerCase();
-    return layout.plots.filter((p) => {
-      if (
-        onlyAvailable &&
-        ((p.status !== 'available' && p.status !== 'reserved') ||
-          p.available_fraction_units <= 0)
-      ) {
-        return false;
+  const counts = useMemo(() => {
+    const plots = layout?.plots || [];
+    const available = plots.filter((p) => p.status === 'available').length;
+    const booked = plots.filter((p) => p.status === 'reserved').length;
+    const sold = plots.filter(
+      (p) => p.status === 'sold' || p.status === 'blocked'
+    ).length;
+    const prices = plots
+      .map((p) => Number(p.total_price || 0))
+      .filter((n) => n > 0);
+    const minPrice = prices.length ? Math.min(...prices) : 0;
+    const maxPrice = prices.length ? Math.max(...prices) : 0;
+    return { total: plots.length, available, booked, sold, minPrice, maxPrice };
+  }, [layout]);
+
+  const visibleBlocks = useMemo(() => {
+    const plots = layout?.plots || [];
+    const q = blockSearch.trim().toLowerCase();
+    return plots.filter((p) => {
+      if (q && !p.plot_number.toLowerCase().includes(q)) return false;
+      if (statusFilter === 'all') return true;
+      if (statusFilter === 'sold') {
+        return p.status === 'sold' || p.status === 'blocked';
       }
-      if (!q) return true;
-      return p.plot_number.toLowerCase().includes(q);
+      return p.status === statusFilter;
     });
-  }, [layout, search, onlyAvailable]);
+  }, [layout, statusFilter, blockSearch]);
 
   if (loading) {
     return (
@@ -70,104 +123,431 @@ export default function LayoutDetailScreen() {
           Layout not found
         </Text>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => router.push('/user/layouts')}
           className="mt-4 rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
         >
-          <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
+          <Text className="text-xs font-bold text-[#15382f]">
+            ← All layouts
+          </Text>
         </Pressable>
       </View>
     );
   }
+
+  const address = layout.project_obj?.location || 'Address on file';
+  const layoutBgUri = layout.layout_image || layout.cover_image || null;
 
   return (
     <ScrollView
       className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
-      <View className="mx-auto w-full max-w-6xl">
-        <Pressable
-          onPress={() => router.back()}
-          className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
-        >
-          <Text className="text-xs font-bold text-[#15382f]">
-            ← Back to Layouts
-          </Text>
-        </Pressable>
-
-        {/* Layout Summary Card */}
-        <Card className="mb-6 p-6">
-          <View className="flex-row flex-wrap items-start justify-between gap-3">
-            <View className="flex-1">
-              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#8C6D46]">
-                {layout.project_obj?.name || 'Verified Land Project'}
+      <View className="mx-auto w-full max-w-6xl gap-5">
+        {/* Emerald Hero Header */}
+        <View className="rounded-2xl bg-[#15382f] p-5">
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Pressable
+              onPress={() => router.push('/user/layouts')}
+              className="rounded-full border border-white/25 px-3 py-1"
+            >
+              <Text className="text-xs font-semibold text-white">
+                ← All layouts
               </Text>
-              <Text
-                style={SERIF_STYLE}
-                className="mt-1 text-2xl font-bold text-[#15382f] md:text-3xl"
-              >
-                {layout.name}
+            </Pressable>
+            <View className="rounded-full bg-white/10 px-2.5 py-1">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                {(layout.project_obj?.name || 'VERIFIED LAND').toUpperCase()} • 📍{' '}
+                {address}
               </Text>
-              <Text className="mt-1 text-xs text-[#6B7B70]">
-                {layout.project_obj?.location || 'Address on file'}
-              </Text>
-            </View>
-
-            <View className="flex-row items-center gap-2">
-              <Badge
-                label={`${layout.available_plots_count} / ${layout.plots.length} Available`}
-                variant="success"
-              />
             </View>
           </View>
-        </Card>
 
-        {/* Search & Filter */}
-        <View className="mb-5 flex-col gap-3 sm:flex-row sm:items-center">
-          <TextInput
-            placeholder="Search plot number inside this layout..."
-            placeholderTextColor="#8B968E"
-            value={search}
-            onChangeText={setSearch}
-            className="flex-1 rounded-xl border border-[#DFD8C8] bg-white px-4 py-2.5 text-sm text-[#15382f]"
-          />
-          <Pressable
-            onPress={() => setOnlyAvailable((v) => !v)}
-            className={`flex-row items-center justify-center rounded-xl border px-4 py-2.5 ${
-              onlyAvailable
-                ? 'border-[#15382f] bg-[#15382f]'
-                : 'border-[#DFD8C8] bg-white'
-            }`}
+          <Text
+            style={SERIF_STYLE}
+            className="mt-2.5 text-3xl font-medium text-white md:text-4xl"
           >
-            <Text
-              className={`text-xs font-bold ${
-                onlyAvailable ? 'text-[#f7f8f4]' : 'text-[#15382f]'
-              }`}
-            >
-              {onlyAvailable ? '✓ Available Only' : 'Show All Plots'}
-            </Text>
-          </Pressable>
+            {layout.name}
+          </Text>
+          <Text className="mt-1 text-xs text-[#c4d0c9]">
+            Review the masterplan drawing and site location, then tap any plot
+            block below to open its details.
+          </Text>
         </View>
 
-        {/* Plots Grid */}
-        {filteredPlots.length === 0 ? (
-          <Card className="items-center p-10">
-            <Text className="text-sm font-bold text-[#15382f]">
-              No plots match your filter
-            </Text>
-          </Card>
-        ) : (
-          <View className="-mx-2 flex-row flex-wrap">
-            {filteredPlots.map((plot) => (
-              <View key={plot.id} className="w-full px-2 md:w-1/2 lg:w-1/3">
-                <PlotCard
-                  plot={plot}
-                  onPress={() => router.push(`/user/plot/${plot.id}`)}
-                />
+        {/* Top Row: 01. Masterplan Drawing | 02. Site Location */}
+        <View className="flex-col items-stretch gap-4 lg:flex-row">
+          {/* Card 1: Masterplan Drawing */}
+          <View className="flex-1 justify-between gap-3 rounded-2xl border border-[#dce3da] bg-white p-4 shadow-sm">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-2">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#8c6d46]">
+                  01 • MASTERPLAN DRAWING
+                </Text>
+                <Text
+                  style={SERIF_STYLE}
+                  className="text-lg font-semibold text-[#15382f]"
+                  numberOfLines={1}
+                >
+                  {layout.name}
+                </Text>
               </View>
-            ))}
+              {layoutBgUri && (
+                <Pressable
+                  onPress={() => setLightboxOpen(true)}
+                  className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
+                >
+                  <Text className="text-[11px] font-bold text-[#15382f]">
+                    Expand ↗
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            <Pressable
+              onPress={() => layoutBgUri && setLightboxOpen(true)}
+              className="relative min-h-[210px] flex-1 overflow-hidden rounded-xl border border-[#dce3da] bg-[#dce6d7]"
+            >
+              {layoutBgUri ? (
+                <Image
+                  source={{ uri: layoutBgUri }}
+                  className="h-full w-full"
+                  resizeMode="cover"
+                />
+              ) : (
+                <View className="flex-1 items-center justify-center">
+                  <Text className="text-xs text-[#5c6b62]">
+                    Masterplan Preview
+                  </Text>
+                </View>
+              )}
+              {layoutBgUri && (
+                <View className="absolute bottom-2.5 right-2.5 rounded-lg bg-black/75 px-2.5 py-1">
+                  <Text className="text-[10px] font-bold text-white">
+                    🔍 View Drawing
+                  </Text>
+                </View>
+              )}
+            </Pressable>
           </View>
-        )}
+
+          {/* Card 2: Site Location (Leaflet Map + Maximise + Open in Google Maps) */}
+          <View className="flex-1">
+            <PlotMapViewer
+              latitude={layout.project_obj?.latitude ?? null}
+              longitude={layout.project_obj?.longitude ?? null}
+              addressLabel={address}
+              height={210}
+            />
+          </View>
+        </View>
+
+        {/* Bottom Row: Interactive Plot Block Map + Layout Snapshot Beside It */}
+        <View className="flex-col items-start gap-5 lg:flex-row">
+          {/* Left: Interactive Plot Block Map */}
+          <View className="w-full flex-1 gap-4 rounded-2xl border border-[#dce3da] bg-white p-5 shadow-sm">
+            <View className="flex-row flex-wrap items-center justify-between gap-3">
+              <View>
+                <Text className="text-sm font-bold text-[#15382f]">
+                  Interactive Plot Block Map
+                </Text>
+                <Text className="text-xs text-[#6B7B70]">
+                  Tap any plot number below to open its details directly
+                </Text>
+              </View>
+
+              <View className="flex-row flex-wrap items-center gap-2">
+                <TextInput
+                  placeholder="Jump to plot #..."
+                  placeholderTextColor="#8B968E"
+                  value={blockSearch}
+                  onChangeText={setBlockSearch}
+                  className="w-40 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1.5 text-xs text-[#15382f]"
+                />
+
+                {/* Status Filter Pills */}
+                <View className="flex-row flex-wrap gap-1.5">
+                  <Pressable
+                    onPress={() => setStatusFilter('all')}
+                    className={`rounded-full border px-2.5 py-1 ${
+                      statusFilter === 'all'
+                        ? 'border-[#15382f] bg-[#15382f]'
+                        : 'border-[#dce3da] bg-[#f7f8f4]'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        statusFilter === 'all' ? 'text-white' : 'text-[#52645c]'
+                      }`}
+                    >
+                      All ({counts.total})
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setStatusFilter('available')}
+                    className={`rounded-full border px-2.5 py-1 ${
+                      statusFilter === 'available'
+                        ? 'border-[#2d6a4f] bg-[#2d6a4f]'
+                        : 'border-[#b5cfb0] bg-[#eaf0e8]'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        statusFilter === 'available'
+                          ? 'text-white'
+                          : 'text-[#2d6a4f]'
+                      }`}
+                    >
+                      Available ({counts.available})
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setStatusFilter('reserved')}
+                    className={`rounded-full border px-2.5 py-1 ${
+                      statusFilter === 'reserved'
+                        ? 'border-[#9a6521] bg-[#9a6521]'
+                        : 'border-[#e2c28d] bg-[#fdf3e3]'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        statusFilter === 'reserved'
+                          ? 'text-white'
+                          : 'text-[#9a6521]'
+                      }`}
+                    >
+                      Booked ({counts.booked})
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setStatusFilter('sold')}
+                    className={`rounded-full border px-2.5 py-1 ${
+                      statusFilter === 'sold'
+                        ? 'border-slate-600 bg-slate-600'
+                        : 'border-slate-300 bg-slate-100'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        statusFilter === 'sold'
+                          ? 'text-white'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      Sold ({counts.sold})
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+
+            {/* Layout BG Backdrop + Color-Coded Plot Blocks */}
+            <View className="relative overflow-hidden rounded-2xl border border-[#dce3da] bg-[#e9efe4] p-4">
+              {layoutBgUri ? (
+                <>
+                  <Image
+                    source={{ uri: layoutBgUri }}
+                    className="absolute inset-0 h-full w-full opacity-30"
+                    resizeMode="cover"
+                  />
+                  <View className="pointer-events-none absolute inset-0 bg-[#eef2ea]/60" />
+                </>
+              ) : null}
+
+              <View className="relative z-10 mb-3 flex-row items-center justify-between">
+                <View className="rounded border border-[#dce3da] bg-white/90 px-2 py-0.5">
+                  <Text className="text-[10px] font-bold uppercase tracking-wider text-[#5c6b62]">
+                    Main Approach Road ↓
+                  </Text>
+                </View>
+                <View className="rounded border border-[#dce3da] bg-white/90 px-2 py-0.5">
+                  <Text className="text-[10px] font-bold uppercase tracking-wider text-[#5c6b62]">
+                    N ↑
+                  </Text>
+                </View>
+              </View>
+
+              {visibleBlocks.length === 0 ? (
+                <View className="relative z-10 items-center py-10">
+                  <Text className="text-xs font-semibold text-[#5c6b62]">
+                    No plots match this filter.
+                  </Text>
+                </View>
+              ) : (
+                <View className="relative z-10 -mx-1.5 flex-row flex-wrap">
+                  {visibleBlocks.map((p) => {
+                    const colors = getBlockColors(p.status);
+                    const tourCount = p.tour_photos?.length || 0;
+                    return (
+                      <View
+                        key={p.id}
+                        className="mb-3 w-1/2 px-1.5 sm:w-1/3 md:w-1/4"
+                      >
+                        <Pressable
+                          onPress={() => router.push(`/user/plot/${p.id}`)}
+                          className={`min-h-[88px] justify-between rounded-xl border-2 p-3 active:opacity-85 ${colors.container}`}
+                        >
+                          <View className="flex-row items-center justify-between gap-1">
+                            <Text
+                              className={`text-sm font-extrabold ${colors.text}`}
+                              numberOfLines={1}
+                            >
+                              {p.plot_number}
+                            </Text>
+                            {tourCount > 0 && (
+                              <View className="rounded bg-white/85 px-1.5 py-0.5">
+                                <Text className="text-[9px] font-bold text-[#15382f]">
+                                  360°
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+
+                          <Text
+                            className={`my-1 text-[10px] font-bold tracking-wider opacity-85 ${colors.text}`}
+                          >
+                            {getStatusLabel(p.status)}
+                          </Text>
+
+                          <View className="flex-row items-center justify-between border-t border-black/10 pt-1">
+                            <Text
+                              className={`text-[10px] font-semibold opacity-90 ${colors.text}`}
+                            >
+                              {Number(p.area_sqft || 0).toLocaleString('en-IN')}{' '}
+                              sf
+                            </Text>
+                            <Text
+                              className={`text-[10px] font-bold ${colors.text}`}
+                            >
+                              {formatShortPrice(p.total_price)}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          </View>
+
+          {/* Right: Layout Snapshot (Beside Interactive Block Map) */}
+          <View className="w-full gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-5 shadow-sm lg:w-[320px]">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#8c6d46]">
+                LAYOUT SNAPSHOT
+              </Text>
+              <View className="rounded bg-[#eaf0e8] px-2 py-0.5">
+                <Text className="text-[10px] font-bold text-[#2d6a4f]">
+                  Docs Verified ✓
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row items-baseline gap-2">
+              <Text
+                style={SERIF_STYLE}
+                className="text-4xl font-bold text-[#15382f]"
+              >
+                {counts.total}
+              </Text>
+              <Text className="text-xs font-semibold text-[#5c6b62]">
+                Total plots in layout
+              </Text>
+            </View>
+
+            <View className="flex-row gap-2">
+              <View className="flex-1 items-center rounded-xl bg-[#eaf0e8] p-2">
+                <Text className="text-base font-extrabold text-[#2d6a4f]">
+                  {counts.available}
+                </Text>
+                <Text className="text-[10px] font-semibold text-[#2d6a4f]">
+                  Available
+                </Text>
+              </View>
+              <View className="flex-1 items-center rounded-xl bg-[#fdf3e3] p-2">
+                <Text className="text-base font-extrabold text-[#9a6521]">
+                  {counts.booked}
+                </Text>
+                <Text className="text-[10px] font-semibold text-[#9a6521]">
+                  Booked
+                </Text>
+              </View>
+              <View className="flex-1 items-center rounded-xl bg-slate-100 p-2">
+                <Text className="text-base font-extrabold text-slate-600">
+                  {counts.sold}
+                </Text>
+                <Text className="text-[10px] font-semibold text-slate-600">
+                  Sold
+                </Text>
+              </View>
+            </View>
+
+            <View className="gap-2 border-t border-[#edf0eb] pt-2.5">
+              <View className="flex-row justify-between">
+                <Text className="text-xs text-[#5c6b62]">Price range</Text>
+                <Text className="text-xs font-bold text-[#15382f]">
+                  {counts.minPrice
+                    ? counts.minPrice === counts.maxPrice
+                      ? formatShortPrice(counts.minPrice)
+                      : `${formatShortPrice(counts.minPrice)} – ${formatShortPrice(counts.maxPrice)}`
+                    : 'On request'}
+                </Text>
+              </View>
+              <View className="flex-row justify-between gap-2">
+                <Text className="text-xs text-[#5c6b62]">Location</Text>
+                <Text
+                  className="flex-1 text-right text-xs font-bold text-[#15382f]"
+                  numberOfLines={2}
+                >
+                  📍 {address}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
       </View>
+
+      {/* Masterplan Fullscreen Modal */}
+      <Modal
+        visible={lightboxOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLightboxOpen(false)}
+      >
+        <Pressable
+          onPress={() => setLightboxOpen(false)}
+          className="flex-1 items-center justify-center bg-black/80 p-5"
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl overflow-hidden rounded-2xl bg-white"
+          >
+            <View className="flex-row items-center justify-between border-b border-[#e8ece6] px-4 py-3">
+              <Text className="text-sm font-bold text-[#15382f]">
+                {layout.name} — Masterplan Drawing
+              </Text>
+              <Pressable
+                onPress={() => setLightboxOpen(false)}
+                className="rounded-lg bg-[#f7f8f4] px-3 py-1"
+              >
+                <Text className="text-xs font-bold text-[#15382f]">
+                  Close ✕
+                </Text>
+              </Pressable>
+            </View>
+            {layoutBgUri && (
+              <Image
+                source={{ uri: layoutBgUri }}
+                className="h-[70vh] w-full bg-[#f7f8f4]"
+                resizeMode="contain"
+              />
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }

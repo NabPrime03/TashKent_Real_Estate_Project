@@ -76,7 +76,11 @@ export const propertyService = {
           pl.available_fraction_units > 0
       ).length;
       const cover_image =
-        layoutPlots.find((pl) => Boolean(pl.image))?.image ?? null;
+        layout.layout_image ||
+        layoutPlots.find((pl) => Boolean(pl.image))?.image ||
+        layoutPlots.find((pl) => (pl.tour_photos?.length || 0) > 0)
+          ?.tour_photos?.[0]?.image ||
+        null;
 
       return {
         ...layout,

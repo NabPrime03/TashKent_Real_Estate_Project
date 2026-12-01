@@ -7,11 +7,6 @@ import {
   Text,
   View,
 } from 'react-native';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
 import { router, useLocalSearchParams } from 'expo-router';
 import { EnrichedPlot, LandVerificationDoc } from '@/types';
 import { propertyService } from '@/services/propertyService';
@@ -21,8 +16,13 @@ import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Plot3DViewer } from '@/components/plot/Plot3DViewer';
-import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { PlotTourViewer } from '@/components/plot/PlotTourViewer';
 import { OwnershipCalculator } from '@/components/plot/OwnershipCalculator';
+
+const SERIF_STYLE =
+  Platform.OS === 'web'
+    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
+    : undefined;
 
 export default function PlotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,8 +50,8 @@ export default function PlotDetailScreen() {
 
   if (loading || !plot) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50">
-        <ActivityIndicator size="large" color="#047857" />
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
+        <ActivityIndicator size="large" color="#15382f" />
       </View>
     );
   }
@@ -93,140 +93,149 @@ export default function PlotDetailScreen() {
       className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
-      <View className="mx-auto w-full max-w-6xl">
-        <Pressable
-          onPress={() => router.back()}
-          className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
-        >
-          <Text className="text-xs font-bold text-[#15382f]">
-            ← Back to Listed Plots
-          </Text>
-        </Pressable>
-
-        {/* Summary Card */}
-        <Card className="mb-5 p-5">
-          <View className="flex-row flex-wrap items-start justify-between gap-3">
-            <View className="flex-1">
-              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
-                {plot.project_obj?.name || 'Land Project'}
-              </Text>
-              <Text
-                style={SERIF_STYLE}
-                className="mt-1 text-3xl font-bold text-[#15382f]"
+      <View className="mx-auto w-full max-w-6xl gap-5">
+        {/* Emerald Hero Header */}
+        <View className="gap-4 rounded-2xl bg-[#15382f] p-5">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Pressable
+                onPress={() =>
+                  plot.layout
+                    ? router.push({
+                        pathname: '/user/layout/[id]',
+                        params: { id: String(plot.layout) },
+                      })
+                    : router.back()
+                }
+                className="rounded-full border border-white/25 px-3 py-1"
               >
-                Plot #{plot.plot_number}
-              </Text>
-              <Text className="mt-1 text-xs text-slate-500">
-                {plot.project_obj?.location || 'Address not specified'}
-              </Text>
+                <Text className="text-xs font-semibold text-white">
+                  ← Back to Layout
+                </Text>
+              </Pressable>
+              <View className="rounded-full bg-white/10 px-2.5 py-1">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                  {(plot.project_obj?.name || 'Land Project').toUpperCase()} • 📍{' '}
+                  {plot.project_obj?.location || 'Address on file'}
+                </Text>
+              </View>
             </View>
             <Badge label={plot.status} variant={getStatusVariant(plot.status)} />
           </View>
 
-          <View className="mt-4 flex-row flex-wrap justify-between gap-4 border-t border-slate-100 pt-4">
+          <View className="flex-row flex-wrap items-end justify-between gap-4">
             <View>
-              <Text className="text-[11px] uppercase text-slate-400">
-                Total Area
+              <Text
+                style={SERIF_STYLE}
+                className="text-3xl font-medium text-white md:text-4xl"
+              >
+                Plot #{plot.plot_number}
               </Text>
-              <Text className="text-base font-bold text-slate-900">
-                {formatArea(plot.area_sqft)}
+              <Text className="mt-1 text-xs text-[#c4d0c9]">
+                {plot.layout_obj?.name || 'Verified Layout'} • Title, EC &amp;
+                NOC Verified ✓
               </Text>
             </View>
-            <View>
-              <Text className="text-[11px] uppercase text-slate-400">
-                Total Price
-              </Text>
-              <Text className="text-base font-extrabold text-emerald-700">
-                {formatCurrency(plot.total_price)}
-              </Text>
-            </View>
-            <View>
-              <Text className="text-[11px] uppercase text-slate-400">
-                Available Units
-              </Text>
-              <Text className="text-base font-bold text-slate-900">
-                {plot.available_fraction_units}/{plot.total_fraction_units} units
-              </Text>
-            </View>
-          </View>
 
-          {/* Verified Legal Documents */}
-          <View className="mt-4 border-t border-slate-100 pt-4">
-            <Text className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-              Verified Legal Documents
-            </Text>
             <View className="flex-row flex-wrap gap-2.5">
-              {docsToDisplay.map((doc) => (
-                <View
-                  key={doc.key}
-                  className="flex-row items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2"
-                >
-                  <Text className="text-xs font-semibold text-slate-800">
-                    {doc.label}
-                  </Text>
-                  <Badge
-                    label={doc.verified ? 'verified' : 'pending'}
-                    variant={doc.verified ? 'success' : 'warning'}
-                  />
-                </View>
-              ))}
+              <View className="rounded-xl bg-white/10 px-3.5 py-2">
+                <Text className="text-[10px] text-[#c4d0c9]">Total Area</Text>
+                <Text className="text-xs font-bold text-white">
+                  {formatArea(plot.area_sqft)}
+                </Text>
+              </View>
+              <View className="rounded-xl bg-white/10 px-3.5 py-2">
+                <Text className="text-[10px] text-[#c4d0c9]">Valuation</Text>
+                <Text className="text-xs font-bold text-[#c6ad78]">
+                  {formatCurrency(plot.total_price)}
+                </Text>
+              </View>
+              <View className="rounded-xl bg-white/10 px-3.5 py-2">
+                <Text className="text-[10px] text-[#c4d0c9]">Units</Text>
+                <Text className="text-xs font-bold text-white">
+                  {plot.available_fraction_units}/{plot.total_fraction_units}
+                </Text>
+              </View>
             </View>
-          </View>
-        </Card>
-
-        {/* Side-by-side 3D View & Google Maps on desktop */}
-        <View className="mb-5 flex-col gap-4 md:flex-row md:items-stretch">
-          <View className="flex-1">
-            <Plot3DViewer
-              plotNumber={plot.plot_number}
-              areaSqft={plot.area_sqft}
-              selectedPercent={selectedPercent}
-            />
-          </View>
-
-          <View className="flex-1">
-            <PlotMapViewer
-              latitude={plot.latitude || plot.project_obj?.latitude || null}
-              longitude={plot.longitude || plot.project_obj?.longitude || null}
-              addressLabel={
-                plot.project_obj?.location || plot.project_obj?.name
-              }
-            />
           </View>
         </View>
 
-        {/* Ownership Percentage Calculator */}
-        {canBook ? (
-          <View className="gap-4">
-            <OwnershipCalculator
-              totalAreaSqft={plot.area_sqft}
-              totalPrice={plot.total_price}
-              totalUnits={plot.total_fraction_units}
-              availableUnits={plot.available_fraction_units}
-              selectedUnits={selectedUnits}
-              onChangeUnits={setSelectedUnits}
-            />
-
-            <Button
-              title="Proceed to 3-Year Agreement & Payment"
-              onPress={() =>
-                router.push({
-                  pathname: '/user/plot/checkout',
-                  params: {
-                    plotId: String(plot.id),
-                    units: String(selectedUnits),
-                  },
-                })
-              }
-            />
+        {/* Side-by-Side: 360° View (Left) | Choose Your Share (Right) */}
+        <View className="flex-col items-stretch gap-5 lg:flex-row">
+          <View className="w-full flex-1">
+            {plot.tour_photos && plot.tour_photos.length > 0 ? (
+              <PlotTourViewer
+                plotNumber={plot.plot_number}
+                tourPhotos={plot.tour_photos}
+                tourSpots={plot.tour_spots || []}
+              />
+            ) : (
+              <Plot3DViewer
+                plotNumber={plot.plot_number}
+                areaSqft={plot.area_sqft}
+                selectedPercent={selectedPercent}
+              />
+            )}
           </View>
-        ) : (
-          <Card className="border-amber-200 bg-amber-50">
-            <Text className="text-center text-sm font-semibold text-amber-800">
-              This plot is currently {plot.status} and has no available shares.
-            </Text>
-          </Card>
-        )}
+
+          <View className="w-full gap-4 lg:w-[420px]">
+            {canBook ? (
+              <>
+                <OwnershipCalculator
+                  totalAreaSqft={plot.area_sqft}
+                  totalPrice={plot.total_price}
+                  totalUnits={plot.total_fraction_units}
+                  availableUnits={plot.available_fraction_units}
+                  selectedUnits={selectedUnits}
+                  onChangeUnits={setSelectedUnits}
+                />
+
+                <Button
+                  title="Proceed to 3-Year Agreement & Payment"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/user/plot/checkout',
+                      params: {
+                        plotId: String(plot.id),
+                        units: String(selectedUnits),
+                      },
+                    })
+                  }
+                />
+              </>
+            ) : (
+              <Card className="border-amber-200 bg-amber-50 p-5">
+                <Text className="text-center text-sm font-semibold text-amber-800">
+                  This plot is currently {plot.status} and has no available
+                  shares.
+                </Text>
+              </Card>
+            )}
+          </View>
+        </View>
+
+        {/* Verified Legal Documents */}
+        <Card className="flex-row flex-wrap items-center justify-between gap-3 p-4">
+          <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
+            VERIFIED LEGAL DOCUMENTS
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {docsToDisplay.map((doc) => (
+              <View
+                key={doc.key}
+                className="flex-row items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-1.5"
+              >
+                <Text className="text-xs font-semibold text-slate-800">
+                  {doc.label}
+                </Text>
+                <Badge
+                  label={doc.verified ? 'verified' : 'pending'}
+                  variant={doc.verified ? 'success' : 'warning'}
+                />
+              </View>
+            ))}
+          </View>
+        </Card>
       </View>
     </ScrollView>
   );

@@ -13,40 +13,90 @@ interface StepConfig {
   eyebrow: string;
   headline: string;
   sub: string;
+  icon: 'map' | 'pie' | 'shield';
 }
 
 const STEPS: StepConfig[] = [
   {
     num: '01',
-    short: 'Pick Layout',
-    eyebrow: '01 · VERIFIED LAYOUTS',
+    short: 'Inspect Layout',
+    eyebrow: '01 · MASTERPLAN & 360°',
     headline: 'Verified Layouts & Plots',
-    sub: 'Title, EC & NOC verified before any plot goes live.',
+    sub: 'View plot boundaries, layout drawings & 360° site tours.',
+    icon: 'map',
   },
   {
     num: '02',
-    short: 'Choose Share',
-    eyebrow: '02 · FLEXIBLE SHARES',
-    headline: 'Own 1% to 100%',
-    sub: 'Start with 1% or acquire a full plot with EMI support.',
+    short: 'Pick Share %',
+    eyebrow: '02 · FLEXIBLE FRACTIONS',
+    headline: 'Own from 1% up to 100%',
+    sub: 'Live unit calculator with full payment or monthly EMI.',
+    icon: 'pie',
   },
   {
     num: '03',
     short: 'Sign & Pay',
-    eyebrow: '03 · DIGITAL COVENANT',
-    headline: 'Instant Registry Docs',
-    sub: 'Your ownership share & receipts saved in your account.',
+    eyebrow: '03 · VERIFIED REGISTRY',
+    headline: 'Title, EC & NOC Checked',
+    sub: 'Complete Full or EMI settlement with digital covenant.',
+    icon: 'shield',
   },
 ];
 
+const DEMO_PLOT = 'Plot 1';
+const DEMO_BASE_PRICE = 1200000;
+const SELECTED_PCT = 25;
+const SELECTED_AMOUNT = Math.round((DEMO_BASE_PRICE * SELECTED_PCT) / 100);
+
 const MINI_PLOTS = [
-  { id: 'A1', price: '₹12L' },
-  { id: 'A2', price: '₹14L' },
-  { id: 'B1', price: '₹11L' },
-  { id: 'B2', price: '₹15L' },
+  { id: 'Plot 1', price: '₹12L' },
+  { id: 'Plot 2', price: '₹14L' },
+  { id: 'Plot 3', price: '₹11L' },
+  { id: 'Plot 4', price: '₹15L' },
 ];
 
 const DOC_NAMES = ['Title Deed', 'EC Checked', 'NOC Clear'];
+
+function StepIcon({
+  kind,
+  active,
+}: {
+  kind: StepConfig['icon'];
+  active: boolean;
+}) {
+  const color = active ? '#15382f' : '#ffffff';
+  if (Platform.OS !== 'web') {
+    const glyph = kind === 'map' ? '🗺' : kind === 'pie' ? '◔' : '✓';
+    return (
+      <Text style={{ color }} className="text-xs font-bold">
+        {glyph}
+      </Text>
+    );
+  }
+  if (kind === 'map') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke={color} strokeWidth={2}>
+        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+        <line x1="8" y1="2" x2="8" y2="18" />
+        <line x1="16" y1="6" x2="16" y2="22" />
+      </svg>
+    );
+  }
+  if (kind === 'pie') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke={color} strokeWidth={2}>
+        <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+        <path d="M22 12A10 10 0 0 0 12 2v10z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke={color} strokeWidth={2}>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <polyline points="9 12 11 14 15 10" />
+    </svg>
+  );
+}
 
 interface ExploreStepPlayerProps {
   layoutCount: number;
@@ -54,7 +104,7 @@ interface ExploreStepPlayerProps {
 }
 
 /**
- * Auto-playing 3-step ownership guide (Design 2: vertical timeline rail + live mini-UI stage).
+ * Auto-playing 3-step ownership guide + final "Successfully Invested" card on the right view.
  */
 export function ExploreStepPlayer({
   layoutCount,
@@ -67,12 +117,12 @@ export function ExploreStepPlayer({
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev + 2 >= 100) {
-          setActiveStep((s) => (s + 1) % STEPS.length);
+          setActiveStep((s) => (s + 1) % 4);
           return 0;
         }
         return prev + 2;
       });
-    }, 60);
+    }, 65);
     return () => clearInterval(interval);
   }, []);
 
@@ -81,61 +131,49 @@ export function ExploreStepPlayer({
     setProgress(0);
   };
 
-  const step = STEPS[activeStep];
-  const headline =
-    activeStep === 0
-      ? `${layoutCount} Layouts · ${plotCount} Plots`
-      : step.headline;
+  const isOutcomeCard = activeStep === 3;
+  const step = STEPS[activeStep] || STEPS[0];
+  const eyebrow = isOutcomeCard ? 'SUCCESSFULLY INVESTED' : step.eyebrow;
+  const headline = isOutcomeCard
+    ? `${DEMO_PLOT} (${SELECTED_PCT}%) Is Now Yours ✓`
+    : activeStep === 0
+    ? `${layoutCount} Verified Layout · ${plotCount} Plots`
+    : step.headline;
+  const sub = isOutcomeCard
+    ? `${formatCurrency(SELECTED_AMOUNT)} settled • Ownership Certificate & Digital Covenant issued.`
+    : step.sub;
 
   const renderLiveStage = () => {
     if (activeStep === 0) {
-      const isLocked = progress >= 45;
-      const activeIdx = progress < 22 ? 0 : 1;
+      const cycleOrder = [1, 2, 3, 0];
+      const activeIdx = cycleOrder[Math.min(3, Math.floor(progress / 25))];
       return (
-        <View className="gap-2 rounded-xl border border-[#b4c5ae] bg-[#dce6d8] p-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold text-[#173b31]">
-              Plot Map Preview
-            </Text>
-            <View
-              className={`rounded-full border px-2.5 py-0.5 ${
-                isLocked
-                  ? 'border-[#15382f] bg-[#15382f]'
-                  : 'border-[#b4c5ae] bg-white'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-bold ${
-                  isLocked ? 'text-white' : 'text-[#15382f]'
-                }`}
-              >
-                {isLocked
-                  ? `${MINI_PLOTS[activeIdx].id} Selected ✓`
-                  : `${MINI_PLOTS[activeIdx].id} · ${MINI_PLOTS[activeIdx].price}`}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row gap-1.5">
+        <View className="rounded-xl border border-[#dce3da] bg-[#f4f4ed] p-3">
+          <View className="flex-row flex-wrap gap-2">
             {MINI_PLOTS.map((p, i) => {
               const selected = i === activeIdx;
               return (
                 <View
                   key={p.id}
-                  className={`flex-1 items-center rounded-lg border py-2 ${
+                  className={`min-w-[45%] flex-1 flex-row items-center justify-between rounded-lg border px-2.5 py-2 ${
                     selected
-                      ? isLocked
-                        ? 'border-[#c6ad78] bg-[#15382f]'
-                        : 'border-[#15382f] bg-[#15382f]'
-                      : 'border-[#b4c5ae] bg-white'
+                      ? 'border-[#15382f] bg-[#15382f]'
+                      : 'border-[#b4c5ae] bg-[#dce6d8]'
                   }`}
                 >
                   <Text
                     className={`text-xs font-bold ${
-                      selected ? 'text-white' : 'text-[#415349]'
+                      selected ? 'text-white' : 'text-[#15382f]'
                     }`}
                   >
                     {p.id}
-                    {selected && isLocked ? ' ✓' : ''}
+                  </Text>
+                  <Text
+                    className={`text-[11px] font-bold ${
+                      selected ? 'text-[#c6ad78]' : 'text-[#5c6b62]'
+                    }`}
+                  >
+                    {p.price}
                   </Text>
                 </View>
               );
@@ -146,111 +184,105 @@ export function ExploreStepPlayer({
     }
 
     if (activeStep === 1) {
-      const isLocked = progress >= 55;
-      const pct = isLocked
-        ? 25
-        : Math.min(25, Math.round(10 + (progress / 55) * 15));
-      const sqft = Math.round((1200 * pct) / 100);
-      const price = Math.round((1200000 * pct) / 100);
-
+      const pct = progress < 35 ? 10 : progress < 70 ? 15 : SELECTED_PCT;
+      const stepAmount = Math.round((DEMO_BASE_PRICE * pct) / 100);
       return (
-        <View className="gap-2 rounded-xl border border-[#b4c5ae] bg-[#dce6d8] p-3">
+        <View className="gap-2 rounded-xl border border-[#dce3da] bg-[#f4f4ed] p-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold text-[#173b31]">
-              Share Calculator
+            <Text className="text-xs font-bold text-[#15382f]">
+              {DEMO_PLOT} · Share: {pct}%
             </Text>
-            <View
-              className={`rounded-full border px-2.5 py-0.5 ${
-                isLocked
-                  ? 'border-[#15382f] bg-[#15382f]'
-                  : 'border-[#b4c5ae] bg-white'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-bold ${
-                  isLocked ? 'text-white' : 'text-[#9a7139]'
-                }`}
-              >
-                {isLocked ? `${pct}% Selected ✓` : `${pct}% · ${sqft} sqft`}
-              </Text>
-            </View>
+            <Text className="text-xs font-bold text-[#2d6a4f]">
+              {formatCurrency(stepAmount)}
+            </Text>
           </View>
-          <View className="h-2.5 w-full overflow-hidden rounded-full border border-[#b4c5ae] bg-white">
+          <View className="h-2 overflow-hidden rounded-full bg-[#dce3da]">
             <View
-              className={`h-full ${isLocked ? 'bg-[#c6ad78]' : 'bg-[#15382f]'}`}
+              className="h-full rounded-full bg-[#15382f]"
               style={{ width: `${pct}%` }}
             />
           </View>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[11px] text-[#415349]">
-              Payable:{' '}
-              <Text className="font-bold text-[#15382f]">
-                {formatCurrency(price)}
-              </Text>{' '}
-              ({sqft} sqft)
-            </Text>
-            <Text className="text-[11px] font-semibold text-[#173b31]">
-              Full or EMI
-            </Text>
+          <View className="flex-row justify-between">
+            <Text className="text-[10px] text-[#5c6b62]">1% Min</Text>
+            <Text className="text-[10px] text-[#5c6b62]">EMI Eligible</Text>
+            <Text className="text-[10px] text-[#5c6b62]">100% Full</Text>
           </View>
         </View>
       );
     }
 
-    const docsDone = Math.min(3, Math.floor(progress / 24) + 1);
+    if (activeStep === 2) {
+      const docsChecked = progress < 33 ? 1 : progress < 66 ? 2 : 3;
+      return (
+        <View className="gap-2 rounded-xl border border-[#dce3da] bg-[#f4f4ed] p-3">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[11px] text-[#5c6b62]">
+              Verifying{' '}
+              <Text className="font-bold text-[#15382f]">
+                {DEMO_PLOT} ({SELECTED_PCT}%)
+              </Text>
+            </Text>
+            <Text className="text-[11px] font-bold text-[#2d6a4f]">
+              {formatCurrency(SELECTED_AMOUNT)}
+            </Text>
+          </View>
+          <View className="flex-row gap-1.5">
+            {DOC_NAMES.map((doc, i) => {
+              const ticked = i < docsChecked;
+              return (
+                <View
+                  key={doc}
+                  className={`flex-1 rounded-lg border py-2 ${
+                    ticked
+                      ? 'border-[#5a9a76] bg-[#eaf0e8]'
+                      : 'border-[#b4c5ae] bg-white/60'
+                  }`}
+                >
+                  <Text
+                    className={`text-center text-[11px] font-semibold ${
+                      ticked ? 'text-[#2d6a4f]' : 'text-[#6d7e73]'
+                    }`}
+                  >
+                    {doc}
+                    {ticked ? ' ✓' : ''}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
+
     return (
-      <View className="gap-2 rounded-xl border border-[#b4c5ae] bg-[#dce6d8] p-3">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-xs font-semibold text-[#173b31]">
-            Legal Verification
-          </Text>
-          <View
-            className={`rounded-full border bg-white px-2.5 py-0.5 ${
-              docsDone === 3 ? 'border-[#5a9a76]' : 'border-[#c6ad78]'
-            }`}
-          >
-            <Text
-              className={`text-[11px] font-bold ${
-                docsDone === 3 ? 'text-[#2d6a4f]' : 'text-[#9a7139]'
-              }`}
-            >
-              {docsDone === 3 ? 'Confirmed ✓' : 'Checking...'}
+      <View className="flex-row items-center justify-between gap-3 rounded-xl border border-[#5a9a76] bg-[#eaf0e8] p-3.5">
+        <View className="flex-1 flex-row items-center gap-3">
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#15382f]">
+            <Text className="text-xs font-bold text-[#c6ad78]">✓</Text>
+          </View>
+          <View className="flex-1">
+            <Text className="text-xs font-bold text-[#15382f]">
+              {DEMO_PLOT} · {SELECTED_PCT}% Share • {formatCurrency(SELECTED_AMOUNT)}
+            </Text>
+            <Text className="text-[11px] text-[#2d6a4f]">
+              Registered in your portfolio • Title, EC &amp; NOC Verified
             </Text>
           </View>
         </View>
-        <View className="flex-row gap-1.5">
-          {DOC_NAMES.map((doc, i) => {
-            const ticked = i < docsDone;
-            return (
-              <View
-                key={doc}
-                className={`flex-1 items-center rounded-lg border px-1.5 py-2 ${
-                  ticked
-                    ? 'border-[#5a9a76] bg-white'
-                    : 'border-[#b4c5ae] bg-white/60'
-                }`}
-              >
-                <Text
-                  className={`text-center text-[11px] font-semibold ${
-                    ticked ? 'text-[#2d6a4f]' : 'text-[#6d7e73]'
-                  }`}
-                >
-                  {doc}
-                  {ticked ? ' ✓' : ''}
-                </Text>
-              </View>
-            );
-          })}
+        <View className="rounded-full bg-white px-2.5 py-1">
+          <Text className="text-[10px] font-bold text-[#2d6a4f]">
+            Active Asset
+          </Text>
         </View>
       </View>
     );
   };
 
   return (
-    <View className="w-full rounded-2xl border border-[#e7ebe4] bg-[#fcfbf7] p-4">
+    <View className="w-full rounded-2xl border border-white/15 bg-[#0e261f] p-4">
       <View className="flex-col gap-4 sm:flex-row">
-        {/* Left Vertical Timeline Rail */}
-        <View className="flex-row justify-between gap-2 sm:w-48 sm:flex-col">
+        {/* Left Vertical Timeline Rail (3 Steps) */}
+        <View className="flex-row justify-between gap-2 sm:w-52 sm:flex-col">
           {STEPS.map((st, idx) => {
             const isActive = idx === activeStep;
             const fill = idx < activeStep ? 100 : isActive ? progress : 0;
@@ -260,32 +292,28 @@ export function ExploreStepPlayer({
                 onPress={() => selectStep(idx)}
                 className={`flex-1 rounded-xl border p-2.5 sm:flex-none ${
                   isActive
-                    ? 'border-[#15382f] bg-[#15382f]'
-                    : 'border-[#dce3da] bg-[#f4f4ed]'
+                    ? 'border-[#c6ad78] bg-white/15'
+                    : 'border-white/10 bg-white/5'
                 }`}
               >
-                <View className="flex-row items-center gap-1.5">
-                  <Text
-                    className={`text-xs font-bold ${
-                      isActive ? 'text-[#c6ad78]' : 'text-[#849188]'
+                <View className="flex-row items-center gap-2">
+                  <View
+                    className={`h-7 w-7 items-center justify-center rounded-lg ${
+                      isActive ? 'bg-[#c6ad78]' : 'bg-white/10'
                     }`}
                   >
-                    {st.num}
-                  </Text>
+                    <StepIcon kind={st.icon} active={isActive} />
+                  </View>
                   <Text
-                    className={`text-xs font-bold ${
-                      isActive ? 'text-white' : 'text-[#52645c]'
+                    className={`flex-1 text-xs font-bold ${
+                      isActive ? 'text-white' : 'text-white/75'
                     }`}
                     numberOfLines={1}
                   >
-                    {st.short}
+                    {st.num} · {st.short}
                   </Text>
                 </View>
-                <View
-                  className={`mt-1.5 h-1 overflow-hidden rounded-full ${
-                    isActive ? 'bg-white/20' : 'bg-[#dce3da]'
-                  }`}
-                >
+                <View className="mt-2 h-1 overflow-hidden rounded-full bg-white/15">
                   <View
                     className="h-full bg-[#c6ad78]"
                     style={{ width: `${fill}%` }}
@@ -296,19 +324,19 @@ export function ExploreStepPlayer({
           })}
         </View>
 
-        {/* Right Stage: Editorial Text + Live Animation */}
-        <View className="flex-1 justify-between gap-3">
-          <View className="gap-1">
-            <Text className="text-[11px] font-bold tracking-wider text-[#b69d68]">
-              {step.eyebrow}
+        {/* Right Stage: Editorial Text + Live Stage / Outcome Card */}
+        <View className="flex-1 justify-between gap-3 rounded-xl border border-white/10 bg-[#fcfbf7] p-4">
+          <View className="gap-0.5">
+            <Text className="text-[10px] font-bold tracking-wider text-[#b69d68]">
+              {eyebrow}
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="text-xl font-semibold text-[#15382f]"
+              className="text-2xl font-semibold text-[#15382f]"
             >
               {headline}
             </Text>
-            <Text className="text-xs leading-4 text-[#5e7066]">{step.sub}</Text>
+            <Text className="text-xs leading-4 text-[#5e7066]">{sub}</Text>
           </View>
           {renderLiveStage()}
         </View>

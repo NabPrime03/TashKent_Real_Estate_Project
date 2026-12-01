@@ -5,7 +5,7 @@ class Project(models.Model):
     class Meta: db_table='projects'
     def __str__(self): return self.name
 class Layout(models.Model):
-    project=models.ForeignKey(Project,on_delete=models.CASCADE,related_name='layouts'); name=models.CharField(max_length=200); description=models.TextField(blank=True)
+    project=models.ForeignKey(Project,on_delete=models.CASCADE,related_name='layouts'); name=models.CharField(max_length=200); description=models.TextField(blank=True); layout_image=models.ImageField(upload_to='layouts/',blank=True)
     class Meta: db_table='layouts'
     def __str__(self): return f'{self.project.name} - {self.name}'
 class Plot(models.Model):
@@ -15,3 +15,33 @@ class Plot(models.Model):
     def __str__(self): return self.plot_number
     @property
     def unit_price(self): return self.total_price / self.total_fraction_units if self.total_fraction_units else 0
+
+class PlotTourPhoto(models.Model):
+    plot = models.ForeignKey(Plot, on_delete=models.CASCADE, related_name='tour_photos')
+    label = models.CharField(max_length=120, blank=True)
+    image = models.ImageField(upload_to='plot_tours/')
+    is_360 = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'plot_tour_photos'
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.plot.plot_number} - {self.label or self.id}'
+
+class PlotTourSpot(models.Model):
+    plot = models.ForeignKey(Plot, on_delete=models.CASCADE, related_name='tour_spots')
+    photo = models.ForeignKey(PlotTourPhoto, null=True, blank=True, on_delete=models.SET_NULL, related_name='spots')
+    label = models.CharField(max_length=120)
+    is_entry = models.BooleanField(default=False)
+    links = models.JSONField(default=dict, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = 'plot_tour_spots'
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.plot.plot_number} - {self.label}'

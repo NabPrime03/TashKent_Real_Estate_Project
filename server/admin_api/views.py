@@ -1,10 +1,13 @@
+from django.db import transaction
 from django.db.models import Count, Sum
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 
 from users.models import User
-from properties.models import Project, Layout, Plot
+from properties.models import Project, Layout, Plot, PlotTourPhoto, PlotTourSpot
+from properties.serializers import PlotTourPhotoSerializer, PlotTourSpotSerializer
 from bookings.models import Booking
 from payments.models import Payment
 from ownership.models import Ownership
@@ -35,9 +38,96 @@ class AdminLayoutViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrManager]
 
 class AdminPlotViewSet(viewsets.ModelViewSet):
-    queryset = Plot.objects.select_related('layout','layout__project').all().order_by('layout_id','plot_number')
+    queryset = Plot.objects.select_related('layout','layout__project').prefetch_related('tour_photos','tour_spots').all().order_by('layout_id','plot_number')
     serializer_class = AdminPlotSerializer
     permission_classes = [IsAdminOrManager]
+
+    @action(detail=True, methods=['get', 'post'], url_path='tour-photos', parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def tour_photos(self, request, pk=None):
+        plot = self.get_object()
+        if request.method == 'GET':
+            qs = plot.tour_photos.all()
+            return Response(PlotTourPhotoSerializer(qs, many=True, context={'request': request}).data)
+
+        files = request.FILES.getlist('images') or request.FILES.getlist('image')
+        if not files:
+            return Response({'detail': 'No image file(s) provided.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        is_360 = str(request.data.get('is_360', 'true')).lower() in ('true', '1', 'yes')
+        base_order = plot.tour_photos.count()
+        created = []
+        for offset, f in enumerate(files):
+            label = request.data.get('label') or f.name.rsplit('.', 1)[0]
+            photo = PlotTourPhoto.objects.create(
+                plot=plot,
+                label=label[:120],
+                image=f,
+                is_360=is_360,
+                sort_order=int(request.data.get('sort_order', base_order + offset)),
+            )
+            created.append(photo)
+        data = PlotTourPhotoSerializer(created, many=True, context={'request': request}).data
+        return Response(data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['patch', 'delete'], url_path='tour-photos/(?P<photo_id>[^/.]+)')
+    def tour_photo_detail(self, request, pk=None, photo_id=None):
+        plot = self.get_object()
+        photo = plot.tour_photos.filter(id=photo_id).first()
+        if not photo:
+            return Response({'detail': 'Tour photo not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if request.method == 'DELETE':
+            photo.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        serializer = PlotTourPhotoSerializer(photo, data=request.data, partial=True, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['get', 'put'], url_path='tour-spots')
+    def tour_spots(self, request, pk=None):
+        plot = self.get_object()
+        if request.method == 'GET':
+            return Response(PlotTourSpotSerializer(plot.tour_spots.all(), many=True).data)
+
+        spots_payload = request.data.get('spots', [])
+        if not isinstance(spots_payload, list):
+            return Response({'detail': 'spots must be a list.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        valid_photo_ids = set(plot.tour_photos.values_list('id', flat=True))
+        with transaction.atomic():
+            plot.tour_spots.all().delete()
+            id_map = {}
+            created_spots = []
+            for idx, item in enumerate(spots_payload):
+                photo_id = item.get('photo_id')
+                if photo_id not in valid_photo_ids:
+                    photo_id = None
+                spot = PlotTourSpot.objects.create(
+                    plot=plot,
+                    photo_id=photo_id,
+                    label=str(item.get('label') or f'Spot {idx + 1}')[:120],
+                    is_entry=bool(item.get('is_entry', idx == 0)),
+                    links={},
+                    sort_order=int(item.get('sort_order', idx)),
+                )
+                client_key = item.get('client_id')
+                if client_key is not None:
+                    id_map[str(client_key)] = spot.id
+                created_spots.append((spot, item.get('links') or {}))
+
+            allowed_dirs = {'nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'}
+            for spot, raw_links in created_spots:
+                resolved = {}
+                if isinstance(raw_links, dict):
+                    for d, target_key in raw_links.items():
+                        if d in allowed_dirs and target_key is not None:
+                            resolved_id = id_map.get(str(target_key))
+                            if resolved_id:
+                                resolved[d] = resolved_id
+                spot.links = resolved
+                spot.save(update_fields=['links'])
+
+        return Response(PlotTourSpotSerializer(plot.tour_spots.all(), many=True).data)
 
 class AdminBookingViewSet(viewsets.ModelViewSet):
     queryset = Booking.objects.select_related('user','plot','plot__layout','plot__layout__project').all().order_by('-created_at')

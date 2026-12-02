@@ -41,6 +41,19 @@ class DealerVerificationStatusView(APIView):
         })
 
 
+class BuyerVerificationStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        records = VerificationRecord.objects.filter(
+            user=request.user,
+            subject_type='investor',
+        ).order_by('doc_type')
+        return Response({
+            'records': VerificationRecordSerializer(records, many=True).data,
+        })
+
+
 class VerificationSubmitView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_scope = 'verification'
@@ -68,6 +81,9 @@ class VerificationSubmitView(APIView):
             for field, val in outcome['profile_updates'].items():
                 setattr(profile, field, val)
             profile.save()
+        elif subject_type == 'investor' and outcome['profile_updates'].get('address'):
+            request.user.address = outcome['profile_updates']['address']
+            request.user.save(update_fields=['address'])
 
         record, _ = VerificationRecord.objects.update_or_create(
             user=request.user,

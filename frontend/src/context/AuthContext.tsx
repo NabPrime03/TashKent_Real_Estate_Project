@@ -3,8 +3,10 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
+import { AppState, Platform } from 'react-native';
 import { User } from '@/types';
 import { getAccessToken, setOnAuthFailure } from '@/services/api';
 import {
@@ -20,11 +22,18 @@ interface AuthContextValue {
   signIn: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   updateProfile: (payload: {
+    username?: string;
     first_name?: string;
     last_name?: string;
     phone?: string;
+    alternate_phone?: string;
     email?: string;
+    date_of_birth?: string | null;
+    apartment?: string;
     address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
   }) => Promise<User>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -52,6 +61,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     }
   }, []);
+
+  // Periodic & foreground user profile sync while logged in (every 60s, throttled 15s)
+  const lastUserSyncRef = useRef(0);
+  useEffect(() => {
+    if (!user) return undefined;
+
+    const syncUser = () => {
+      const now = Date.now();
+      if (now - lastUserSyncRef.current < 15_000) return;
+      lastUserSyncRef.current = now;
+      refreshUser();
+    };
+
+    const timer = setInterval(syncUser, 60_000);
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncUser();
+    });
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        syncUser();
+      }
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      clearInterval(timer);
+      appSub.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
+  }, [user?.id, refreshUser]);
 
   useEffect(() => {
     setOnAuthFailure(() => setUser(null));
@@ -98,11 +141,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateProfile = async (payload: {
+    username?: string;
     first_name?: string;
     last_name?: string;
     phone?: string;
+    alternate_phone?: string;
     email?: string;
+    date_of_birth?: string | null;
+    apartment?: string;
     address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
   }): Promise<User> => {
     const updated = await authService.updateMe(payload);
     setUser(updated);

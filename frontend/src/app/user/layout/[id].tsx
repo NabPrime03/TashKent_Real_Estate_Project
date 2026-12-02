@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -11,9 +12,12 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { EnrichedLayout, EnrichedPlot } from '@/types';
+import { EnrichedLayout, EnrichedPlot, ServerLandDocument } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { useSyncData } from '@/hooks/useSyncData';
 import { propertyService } from '@/services/propertyService';
 import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { showAlert } from '@/utils/alert';
 import { formatCurrency } from '@/utils/format';
 
 const SERIF_STYLE =
@@ -62,23 +66,32 @@ function getBlockColors(status: EnrichedPlot['status']) {
 
 export default function LayoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
   const [layout, setLayout] = useState<EnrichedLayout | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [blockSearch, setBlockSearch] = useState('');
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  useEffect(() => {
+  // Legal Documents Access Modal
+  const [docsModalOpen, setDocsModalOpen] = useState(false);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [docsSubmitting, setDocsSubmitting] = useState(false);
+  const [docsMode, setDocsMode] = useState<'incomplete' | 'form' | 'list'>('form');
+  const [landDocs, setLandDocs] = useState<ServerLandDocument[]>([]);
+  const [docPurpose, setDocPurpose] = useState('');
+
+  const loadLayout = useCallback(async () => {
     if (!id) return;
-    (async () => {
-      try {
-        const data = await propertyService.getEnrichedLayoutById(id);
-        setLayout(data);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    try {
+      const data = await propertyService.getEnrichedLayoutById(id);
+      setLayout(data);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useSyncData(loadLayout, { intervalMs: 30_000, enabled: Boolean(id) });
 
   const counts = useMemo(() => {
     const plots = layout?.plots || [];
@@ -136,6 +149,63 @@ export default function LayoutDetailScreen() {
 
   const address = layout.project_obj?.location || 'Address on file';
   const layoutBgUri = layout.layout_image || layout.cover_image || null;
+  const projectId = layout.project_obj?.id ?? layout.project;
+
+  const accountFullName = user
+    ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
+    : '';
+  const accountPhone = (user?.phone || '').trim();
+  const accountEmail = (user?.email || '').trim();
+  const missingAccountFields = [
+    !accountFullName ? 'Full Name' : '',
+    !accountPhone ? 'Phone Number' : '',
+    !accountEmail ? 'Email' : '',
+  ].filter(Boolean);
+
+  const handleOpenLegalDocs = async () => {
+    if (!user) {
+      showAlert('Sign In Required', 'Please sign in to inspect legal documents.');
+      router.push('/auth/login');
+      return;
+    }
+    setDocsModalOpen(true);
+    setDocsLoading(true);
+    try {
+      const res = await propertyService.checkLandDocAccess(projectId);
+      if (res.has_access) {
+        setLandDocs(res.documents || []);
+        setDocsMode('list');
+      } else if (missingAccountFields.length > 0) {
+        setDocsMode('incomplete');
+      } else {
+        setDocsMode('form');
+      }
+    } catch (err: any) {
+      showAlert('Unable to Load', err?.message || 'Could not check document access.');
+      setDocsModalOpen(false);
+    } finally {
+      setDocsLoading(false);
+    }
+  };
+
+  const handleSubmitDocRequest = async () => {
+    setDocsSubmitting(true);
+    try {
+      const res = await propertyService.requestLandDocAccess(projectId, {
+        full_name: accountFullName,
+        phone: accountPhone,
+        email: accountEmail,
+        city: user?.city || '',
+        purpose: docPurpose.trim(),
+      });
+      setLandDocs(res.documents || []);
+      setDocsMode('list');
+    } catch (err: any) {
+      showAlert('Request Failed', err?.message || 'Could not submit document request.');
+    } finally {
+      setDocsSubmitting(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -160,6 +230,14 @@ export default function LayoutDetailScreen() {
                 {address}
               </Text>
             </View>
+            <Pressable
+              onPress={handleOpenLegalDocs}
+              className="ml-auto rounded-xl bg-[#c6ad78] px-4 py-2"
+            >
+              <Text className="text-xs font-extrabold text-[#15382f]">
+                🛡️ Legal Documents ↗
+              </Text>
+            </Pressable>
           </View>
 
           <Text
@@ -547,6 +625,167 @@ export default function LayoutDetailScreen() {
             )}
           </Pressable>
         </Pressable>
+      </Modal>
+
+      {/* Legal Documents Access & Viewer Modal */}
+      <Modal
+        visible={docsModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDocsModalOpen(false)}
+      >
+        <View className="flex-1 items-center justify-center bg-black/65 p-4">
+          <View className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
+            <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+              <View>
+                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                  VERIFIED LAND RECORDS
+                </Text>
+                <Text
+                  style={SERIF_STYLE}
+                  className="text-xl font-semibold text-white"
+                >
+                  {layout.project_obj?.name || layout.name} — Legal Documents
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setDocsModalOpen(false)}
+                className="rounded-lg bg-white/15 px-3 py-1.5"
+              >
+                <Text className="text-xs font-bold text-white">✕ Close</Text>
+              </Pressable>
+            </View>
+
+            <View className="p-5">
+              {docsLoading ? (
+                <View className="items-center py-8">
+                  <ActivityIndicator size="large" color="#15382f" />
+                </View>
+              ) : docsMode === 'incomplete' ? (
+                <View className="gap-3">
+                  <View className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+                    <Text className="text-sm font-bold text-amber-900">
+                      Complete Your Account First
+                    </Text>
+                    <Text className="mt-1 text-xs leading-5 text-amber-800">
+                      Before viewing legal documents, please update your account
+                      details: {missingAccountFields.join(' • ')}.
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setDocsModalOpen(false);
+                      router.push('/user/account');
+                    }}
+                    className="items-center rounded-xl bg-[#15382f] py-3"
+                  >
+                    <Text className="text-sm font-bold text-white">
+                      Update Account Details →
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : docsMode === 'form' ? (
+                <View className="gap-3.5">
+                  <Text className="text-xs leading-5 text-[#5C6B62]">
+                    Confirm your account details below to log your document
+                    inspection request for this land. You only need to do this
+                    once per land.
+                  </Text>
+
+                  <View className="gap-2 rounded-xl border border-[#dce3da] bg-[#f7f8f4] p-3.5">
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#5C6B62]">Full Name</Text>
+                      <Text className="text-xs font-bold text-[#15382f]">
+                        {accountFullName}
+                      </Text>
+                    </View>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#5C6B62]">Phone</Text>
+                      <Text className="text-xs font-bold text-[#15382f]">
+                        {accountPhone}
+                      </Text>
+                    </View>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#5C6B62]">Email</Text>
+                      <Text className="text-xs font-bold text-[#15382f]">
+                        {accountEmail}
+                      </Text>
+                    </View>
+                    {!!user?.city && (
+                      <View className="flex-row justify-between">
+                        <Text className="text-xs text-[#5C6B62]">City</Text>
+                        <Text className="text-xs font-bold text-[#15382f]">
+                          {user.city}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <View>
+                    <Text className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#5C6B62]">
+                      Inquiry Purpose (Optional)
+                    </Text>
+                    <TextInput
+                      value={docPurpose}
+                      onChangeText={setDocPurpose}
+                      placeholder="e.g., Title deed check, EMI inquiry, site visit"
+                      placeholderTextColor="#8B968E"
+                      className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs text-[#15382f]"
+                    />
+                  </View>
+
+                  <Pressable
+                    disabled={docsSubmitting}
+                    onPress={handleSubmitDocRequest}
+                    className="items-center rounded-xl bg-[#15382f] py-3"
+                  >
+                    <Text className="text-sm font-bold text-white">
+                      {docsSubmitting
+                        ? 'Submitting Request...'
+                        : 'Submit & View Documents →'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : landDocs.length === 0 ? (
+                <Text className="py-6 text-center text-xs text-[#5C6B62]">
+                  No legal documents uploaded for this land yet.
+                </Text>
+              ) : (
+                <View className="divide-y divide-[#f0ece1]">
+                  {landDocs.map((doc) => (
+                    <View
+                      key={doc.id}
+                      className="flex-row items-center justify-between gap-3 py-3"
+                    >
+                      <View className="flex-1">
+                        <Text className="text-sm font-bold text-[#15382f]">
+                          📄 {doc.label}
+                        </Text>
+                        <Text className="mt-0.5 text-xs text-[#5C6B62]">
+                          Ref #: {doc.reference_number || 'On file'}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => {
+                          if (Platform.OS === 'web') {
+                            window.open(doc.file, '_blank', 'noopener,noreferrer');
+                          } else {
+                            Linking.openURL(doc.file);
+                          }
+                        }}
+                        className="rounded-lg bg-[#15382f] px-3.5 py-2"
+                      >
+                        <Text className="text-xs font-bold text-white">
+                          Open PDF ↗
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
       </Modal>
     </ScrollView>
   );

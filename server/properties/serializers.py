@@ -1,7 +1,14 @@
 from rest_framework import serializers
-from .models import Project, Layout, Plot, PlotTourPhoto, PlotTourSpot
+from .models import Project, LandDocument, Layout, Plot, PlotTourPhoto, PlotTourSpot
+
+class LandDocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LandDocument
+        fields = ['id', 'project', 'doc_key', 'label', 'reference_number', 'file', 'uploaded_at']
+        read_only_fields = ['id', 'project', 'uploaded_at']
 
 class ProjectSerializer(serializers.ModelSerializer):
+    land_documents = LandDocumentSerializer(many=True, read_only=True)
     class Meta:
         model=Project
         fields='__all__'

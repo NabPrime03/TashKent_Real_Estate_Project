@@ -4,6 +4,7 @@ from .views import (
     AdminUserViewSet, AdminProjectViewSet, AdminLayoutViewSet, AdminPlotViewSet,
     AdminBookingViewSet, AdminPaymentViewSet, AdminOwnershipViewSet,
     AdminDocumentViewSet, AdminNotificationViewSet, AdminDashboardViewSet,
+    AdminDocAccessLogViewSet,
 )
 
 router = DefaultRouter()
@@ -17,5 +18,6 @@ router.register('ownership', AdminOwnershipViewSet, basename='admin-ownership')
 router.register('documents', AdminDocumentViewSet, basename='admin-documents')
 router.register('notifications', AdminNotificationViewSet, basename='admin-notifications')
 router.register('dashboard', AdminDashboardViewSet, basename='admin-dashboard')
+router.register('doc-access-logs', AdminDocAccessLogViewSet, basename='admin-doc-access-logs')
 
 urlpatterns = [path('', include(router.urls))]

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   AdminDashboardStats,
+  AdminDocAccessLog,
   AdminUser,
   Booking,
   DocumentItem,
@@ -26,6 +27,8 @@ export interface CreateProjectPayload {
   description?: string;
   latitude?: string | null;
   longitude?: string | null;
+  price_per_sqft?: string | null;
+  total_area_sqft?: string | null;
   status?: 'draft' | 'active' | 'closed';
 }
 
@@ -52,10 +55,33 @@ export const adminService = {
     return apiRequest<AdminDashboardStats>('/admin/dashboard/');
   },
 
+  async getDocAccessLogs(): Promise<AdminDocAccessLog[]> {
+    const res = await apiRequest<
+      AdminDocAccessLog[] | PaginatedResponse<AdminDocAccessLog>
+    >('/admin/doc-access-logs/');
+    return unwrapList(res);
+  },
+
   async createProject(payload: CreateProjectPayload): Promise<Project> {
     return apiRequest<Project>('/admin/projects/', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async uploadLandDocument(
+    projectId: number,
+    doc: LandVerificationDoc
+  ): Promise<any> {
+    if (!doc.fileObj) return null;
+    const form = new FormData();
+    form.append('doc_key', doc.key);
+    form.append('label', doc.label);
+    form.append('reference_number', doc.referenceNumber || '');
+    form.append('file', doc.fileObj);
+    return apiRequest(`/admin/projects/${projectId}/documents/`, {
+      method: 'POST',
+      body: form,
     });
   },
 

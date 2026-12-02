@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { LandDocKey, LandVerificationDoc } from '@/types';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
@@ -13,29 +13,69 @@ export function DocumentChecklist({
   docs,
   onUpdateDoc,
 }: DocumentChecklistProps) {
+  const handleFilePickWeb = (key: LandDocKey, file?: File | null) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    onUpdateDoc(key, {
+      fileName: file.name,
+      fileUrl: url,
+      fileObj: file,
+      verified: true,
+    });
+  };
+
   return (
     <Card>
-      <Text className="mb-3 text-xs text-slate-500">
-        Enter reference numbers and verify Ownership Record, EC, and NOC before
-        publishing this land.
+      <Text className="mb-3 text-sm font-medium text-black">
+        Upload each document file and enter its reference number before
+        proceeding to plots.
       </Text>
 
-      {docs.map((doc, idx) => (
-        <View
-          key={doc.key}
-          className={`py-3 ${idx > 0 ? 'border-t border-slate-100' : ''}`}
-        >
-          <View className="mb-2 flex-row items-center justify-between">
-            <Text className="flex-1 pr-2 text-sm font-bold text-slate-800">
-              {doc.label}
-            </Text>
-            <Badge
-              label={doc.verified ? 'verified' : 'pending'}
-              variant={doc.verified ? 'success' : 'warning'}
-            />
-          </View>
+      {docs.map((doc, idx) => {
+        const isUploaded = Boolean(doc.fileName);
+        return (
+          <View
+            key={doc.key}
+            className={`py-3.5 ${idx > 0 ? 'border-t border-slate-100' : ''}`}
+          >
+            <View className="mb-2.5 flex-row items-center justify-between">
+              <Text className="flex-1 pr-2 text-base font-medium text-black">
+                {doc.label} <Text className="text-rose-600">*</Text>
+              </Text>
+              <Badge
+                label={isUploaded ? 'uploaded' : 'required'}
+                variant={isUploaded ? 'success' : 'warning'}
+              />
+            </View>
 
-          <View className="flex-row items-center gap-2">
+            <View className="mb-2.5 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#c9d3c5] bg-[#f7f8f4] px-3.5 py-2.5">
+              <Text
+                numberOfLines={1}
+                className={`flex-1 text-sm ${
+                  isUploaded
+                    ? 'font-medium text-emerald-700'
+                    : 'font-normal text-black'
+                }`}
+              >
+                {isUploaded
+                  ? `✓ Successfully uploaded: ${doc.fileName}`
+                  : '📄 No document file uploaded'}
+              </Text>
+              {Platform.OS === 'web' && (
+                <label className="cursor-pointer rounded-lg bg-[#15382f] px-4 py-2 text-xs font-semibold text-white">
+                  {isUploaded ? 'Change File' : 'Upload Doc'}
+                  <input
+                    type="file"
+                    accept=".pdf,image/png,image/jpeg,image/webp"
+                    onChange={(e) =>
+                      handleFilePickWeb(doc.key, e.target.files?.[0])
+                    }
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              )}
+            </View>
+
             <TextInput
               placeholder="Document / Certificate Ref #"
               placeholderTextColor="#8B968E"
@@ -43,27 +83,11 @@ export function DocumentChecklist({
               onChangeText={(val) =>
                 onUpdateDoc(doc.key, { referenceNumber: val })
               }
-              className="flex-1 rounded-xl border border-[#DFD8C8] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
+              className="rounded-xl border border-[#DFD8C8] bg-white px-3.5 py-2.5 text-sm font-bold text-black"
             />
-            <Pressable
-              onPress={() =>
-                onUpdateDoc(doc.key, { verified: !doc.verified })
-              }
-              className={`rounded-xl px-3.5 py-2 ${
-                doc.verified ? 'bg-[#15382f]' : 'bg-[#EFEAE0]'
-              }`}
-            >
-              <Text
-                className={`text-xs font-bold ${
-                  doc.verified ? 'text-[#f7f8f4]' : 'text-[#15382f]'
-                }`}
-              >
-                {doc.verified ? '✓ Verified' : 'Mark Verified'}
-              </Text>
-            </Pressable>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </Card>
   );
 }

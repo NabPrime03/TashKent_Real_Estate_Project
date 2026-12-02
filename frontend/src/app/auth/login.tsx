@@ -14,6 +14,15 @@ import { showAlert } from '@/utils/alert';
 import { logger } from '@/utils/logger';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { AuthShowcasePanel } from '@/components/auth/AuthShowcasePanel';
+import handshakeAnim from '@/assets/animations/deal_handshake.json';
+
+const LOGIN_PHRASES = [
+  'Trusted Deal Handover.',
+  'Inspect Plots in 360°.',
+  'Track Your Ownership Shares.',
+  'Transparent Land Registry.',
+];
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -102,42 +111,9 @@ export default function LoginScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-5xl flex-col gap-6 lg:flex-row lg:items-stretch">
-          {/* Left Editorial Panel */}
-          <View className="justify-between rounded-xl bg-[#15382f] p-8 lg:w-[44%]">
-            <View>
-              <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
-                TASHKENT REGISTRY
-              </Text>
-              <Text
-                style={SERIF_STYLE}
-                className="mt-3 text-4xl font-semibold leading-tight text-[#f7f8f4]"
-              >
-                Welcome back to your land registry.
-              </Text>
-              <Text className="mt-3 text-xs leading-5 text-[#D2E0D7]">
-                Inspect plots in 3D, view Google Maps locations, and manage your
-                verified land ownership shares.
-              </Text>
-            </View>
-
-            <View className="mt-8 gap-2.5 border-t border-[#173b31] pt-5">
-              {[
-                'Verified Ownership Record, EC & NOC',
-                'Interactive 3D Plot & Google Maps View',
-                'Protected 3-Year Lock-In Covenant',
-              ].map((line) => (
-                <View key={line} className="flex-row items-center gap-2">
-                  <Text className="text-xs font-bold text-[#c6ad78]">✓</Text>
-                  <Text className="text-xs text-[#E4EDE7]">{line}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Right Form Card */}
-          <View className="relative flex-1 justify-center overflow-hidden rounded-xl border border-[#e7ebe4] bg-white p-8">
-            <View className="absolute left-0 right-0 top-0 h-[3px] bg-[#b69d68]" />
+        <View className="mx-auto w-full max-w-5xl flex-col gap-5 rounded-3xl border border-[#dce3da] bg-white p-4 shadow-sm lg:flex-row lg:items-stretch">
+          {/* Left Form Card */}
+          <View className="flex-1 justify-center p-4 sm:p-6">
             <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
               PORTAL ACCESS
             </Text>
@@ -145,10 +121,10 @@ export default function LoginScreen() {
               style={SERIF_STYLE}
               className="mt-1 text-3xl font-semibold text-[#15382f]"
             >
-              Sign In
+              Welcome Back
             </Text>
             <Text className="mb-5 mt-1 text-xs text-[#5C6B62]">
-              Enter your credentials to access your account
+              Sign in to access your land registry &amp; plots.
             </Text>
 
             <Input
@@ -174,13 +150,25 @@ export default function LoginScreen() {
             />
 
             <View className="mt-5 flex-row justify-center border-t border-[#F0ECE1] pt-4">
-              <Text className="text-xs text-[#6B7B70]">New buyer? </Text>
+              <Text className="text-xs text-[#6B7B70]">
+                Don&apos;t have an account?{' '}
+              </Text>
               <Pressable onPress={() => router.push('/auth/register')}>
                 <Text className="text-xs font-bold text-[#15382f] underline">
                   Create an Account
                 </Text>
               </Pressable>
             </View>
+          </View>
+
+          {/* Right Lottie Showcase */}
+          <View className="lg:w-[48%]">
+            <AuthShowcasePanel
+              phrases={LOGIN_PHRASES}
+              subtitle="Welcome back to your verified land portfolio."
+              footerLabel="Deal Agreement & Registry"
+              animationData={handshakeAnim}
+            />
           </View>
         </View>
       </ScrollView>

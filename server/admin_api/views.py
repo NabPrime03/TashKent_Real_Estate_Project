@@ -1,13 +1,14 @@
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Exists, OuterRef, Sum
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 
 from users.models import User
-from properties.models import Project, Layout, Plot, PlotTourPhoto, PlotTourSpot
-from properties.serializers import PlotTourPhotoSerializer, PlotTourSpotSerializer
+from properties.models import Project, LandDocument, LandDocumentAccessLog, Layout, Plot, PlotTourPhoto, PlotTourSpot
+from properties.serializers import LandDocumentSerializer, PlotTourPhotoSerializer, PlotTourSpotSerializer
+from properties.views import RequireCompleteDealerProfileForPublishMixin
 from bookings.models import Booking
 from payments.models import Payment
 from ownership.models import Ownership
@@ -19,6 +20,7 @@ from .serializers import (
     AdminUserSerializer, AdminProjectSerializer, AdminLayoutSerializer,
     AdminPlotSerializer, AdminBookingSerializer, AdminPaymentSerializer,
     AdminOwnershipSerializer, AdminDocumentSerializer, AdminNotificationSerializer,
+    AdminDocAccessLogSerializer,
 )
 
 class AdminUserViewSet(viewsets.ModelViewSet):
@@ -27,10 +29,42 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrManager]
     search_fields = ['username','email','phone','first_name','last_name']
 
-class AdminProjectViewSet(viewsets.ModelViewSet):
-    queryset = Project.objects.all().order_by('-id')
+class AdminProjectViewSet(RequireCompleteDealerProfileForPublishMixin, viewsets.ModelViewSet):
+    queryset = Project.objects.prefetch_related('land_documents').all().order_by('-id')
     serializer_class = AdminProjectSerializer
     permission_classes = [IsAdminOrManager]
+
+    @action(detail=True, methods=['get', 'post'], url_path='documents', parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def documents(self, request, pk=None):
+        project = self.get_object()
+        if request.method == 'GET':
+            qs = project.land_documents.all()
+            return Response(LandDocumentSerializer(qs, many=True, context={'request': request}).data)
+
+        doc_key = str(request.data.get('doc_key') or '').strip()
+        label = str(request.data.get('label') or '').strip()
+        reference_number = str(request.data.get('reference_number') or '').strip()
+        doc_file = request.FILES.get('file')
+
+        if not doc_key or not doc_file:
+            return Response(
+                {'detail': 'doc_key and file are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        doc_obj, _ = LandDocument.objects.update_or_create(
+            project=project,
+            doc_key=doc_key,
+            defaults={
+                'label': label or doc_key,
+                'reference_number': reference_number,
+                'file': doc_file,
+            },
+        )
+        return Response(
+            LandDocumentSerializer(doc_obj, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 class AdminLayoutViewSet(viewsets.ModelViewSet):
     queryset = Layout.objects.select_related('project').all().order_by('-id')
@@ -213,3 +247,17 @@ class AdminDashboardViewSet(viewsets.ViewSet):
             },
         }
         return Response(data)
+
+
+class AdminDocAccessLogViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = AdminDocAccessLogSerializer
+    permission_classes = [IsAdminOrManager]
+
+    def get_queryset(self):
+        has_booking = Exists(Booking.objects.filter(user_id=OuterRef('user_id')))
+        has_ownership = Exists(Ownership.objects.filter(user_id=OuterRef('user_id')))
+        return (
+            LandDocumentAccessLog.objects.select_related('project', 'user')
+            .annotate(is_existing_buyer=has_booking | has_ownership)
+            .order_by('-created_at')
+        )

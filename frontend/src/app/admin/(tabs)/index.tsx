@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncData } from '@/hooks/useSyncData';
 import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { adminService } from '@/services/adminService';
 import { AdminDashboardStats, Booking } from '@/types';
@@ -49,9 +50,7 @@ export default function AdminDashboardScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  useSyncData(loadDashboard, { intervalMs: 30_000 });
 
   const adminName =
     [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
@@ -126,10 +125,15 @@ export default function AdminDashboardScreen() {
 
                   <View className="flex-row flex-wrap gap-2.5">
                     <Pressable
-                      onPress={() => {
-                        if (!guardAction('create land or plots')) return;
-                        router.push('/admin/create-land');
-                      }}
+                      onPress={() => router.push('/admin/doc-requests')}
+                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
+                    >
+                      <Text className="text-xs font-bold text-white">
+                        📄 Doc Requests
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => router.push('/admin/create-land')}
                       className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
                     >
                       <Text className="text-xs font-bold text-[#15382f]">
@@ -194,7 +198,7 @@ export default function AdminDashboardScreen() {
                       Admin Account Incomplete ({missingFields.length} missing)
                     </Text>
                     <Text className="mt-0.5 text-xs text-[#6d4512]">
-                      Fill required details before adding lands or plots:{' '}
+                      Fill required details before posting lands to clients:{' '}
                       {missingFields.join(' • ')}
                     </Text>
                   </View>

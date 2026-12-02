@@ -7,10 +7,27 @@ logger = logging.getLogger(__name__)
 
 
 class UserSerializer(serializers.ModelSerializer):
+    date_of_birth = serializers.DateField(required=False, allow_null=True)
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'phone', 'first_name', 'last_name', 'role']
-        read_only_fields = ['id', 'role']
+        fields = [
+            "id",
+            "username",
+            "email",
+            "phone",
+            "alternate_phone",
+            "date_of_birth",
+            "apartment",
+            "address",
+            "city",
+            "state",
+            "pincode",
+            "first_name",
+            "last_name",
+            "role",
+        ]
+        read_only_fields = ["id", "role"]
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -19,7 +36,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['username', 'email', 'password', 'phone', 'first_name', 'last_name']
+        fields = ["username", "email", "password", "phone", "first_name", "last_name"]
 
     def validate_email(self, value):
         cleaned = (value or "").strip()
@@ -35,7 +52,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         # Public registration is strictly buyer-only; admins are provisioned directly.
-        validated_data['role'] = 'customer'
+        validated_data["role"] = "customer"
         user = User.objects.create_user(**validated_data)
         logger.info(
             "Registered user id=%s username=%s role=%s",

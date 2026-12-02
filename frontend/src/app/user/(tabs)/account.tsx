@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -14,63 +15,107 @@ const SERIF_STYLE =
     ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
     : undefined;
 import { useAuth } from '@/context/AuthContext';
-import { bookingService, LocalAgreementRecord } from '@/services/bookingService';
+import { useSyncData } from '@/hooks/useSyncData';
+import { bookingService } from '@/services/bookingService';
 import { propertyService } from '@/services/propertyService';
-import { DocumentItem, EnrichedPlot, Ownership, Payment } from '@/types';
-import { showAlert } from '@/utils/alert';
+import { verificationService } from '@/services/verificationService';
 import {
-  calculateOwnedArea,
-  calculateSharePercentage,
-  formatArea,
-  formatCurrency,
-  formatDate,
-  getThreeYearLockEndDate,
-} from '@/utils/format';
+  DocumentItem,
+  MyDocAccessItem,
+  Ownership,
+  Payment,
+  VerificationRecord,
+} from '@/types';
+import { showAlert } from '@/utils/alert';
+import { formatCurrency, formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
+import { SmartAddressInput } from '@/components/common/SmartAddressInput';
 
 export default function UserAccountScreen() {
   const { user, updateProfile } = useAuth();
   const [ownerships, setOwnerships] = useState<Ownership[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [agreements, setAgreements] = useState<LocalAgreementRecord[]>([]);
-  const [plotMap, setPlotMap] = useState<Map<number, EnrichedPlot>>(new Map());
+  const [kycRecords, setKycRecords] = useState<VerificationRecord[]>([]);
+  const [docAccessList, setDocAccessList] = useState<MyDocAccessItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [username, setUsername] = useState(user?.username || '');
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [alternatePhone, setAlternatePhone] = useState(user?.alternate_phone || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [dob, setDob] = useState(user?.date_of_birth || '');
+  const [apartment, setApartment] = useState(user?.apartment || '');
   const [address, setAddress] = useState(user?.address || '');
+  const [city, setCity] = useState(user?.city || '');
+  const [stateName, setStateName] = useState(user?.state || '');
+  const [pincode, setPincode] = useState(user?.pincode || '');
+
+  // Buyer KYC card state
+  const [complianceOpen, setComplianceOpen] = useState(false);
+  const [activeKyc, setActiveKyc] = useState<string | null>(null);
+  const [kycSubmitting, setKycSubmitting] = useState(false);
+  const [kycAddressInput, setKycAddressInput] = useState('');
+  const [kycPanInput, setKycPanInput] = useState('');
+  const [kycAadhaarInput, setKycAadhaarInput] = useState('');
+  const [kycBankHolder, setKycBankHolder] = useState('');
+  const [kycBankName, setKycBankName] = useState('');
+  const [kycBankAccount, setKycBankAccount] = useState('');
+  const [kycBankIfsc, setKycBankIfsc] = useState('');
+  const [kycNomineeName, setKycNomineeName] = useState('');
+  const [kycNomineeRel, setKycNomineeRel] = useState('');
+  const [kycNomineePhone, setKycNomineePhone] = useState('');
 
   const loadAccount = useCallback(async () => {
     try {
-      const [ownData, payData, docData, agrData, plots] = await Promise.all([
+      const [ownData, payData, docData, buyerKyc, myDocs] = await Promise.all([
         bookingService.getMyOwnerships(),
         bookingService.getMyPayments(),
         bookingService.getMyDocuments(),
-        bookingService.getLocalAgreements(),
-        propertyService.getEnrichedPlots(),
+        verificationService.getBuyerStatus().catch(() => ({ records: [] })),
+        propertyService.getMyDocAccess().catch(() => []),
       ]);
       setOwnerships(ownData);
       setPayments(payData);
       setDocuments(docData);
-      setAgreements(agrData);
-      setPlotMap(new Map(plots.map((p) => [p.id, p])));
+      setKycRecords(buyerKyc.records || []);
+      setDocAccessList(myDocs);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    loadAccount();
-  }, [loadAccount]);
+  const handleSaveKyc = async (
+    docType: string,
+    payload: Record<string, unknown>
+  ) => {
+    setKycSubmitting(true);
+    try {
+      const res = await verificationService.submit('investor', docType, payload);
+      setKycRecords((prev) => {
+        const filtered = prev.filter((r) => r.doc_type !== docType);
+        return [...filtered, res.record];
+      });
+      setActiveKyc(null);
+      showAlert('KYC Updated', res.message || 'Verification record saved.');
+    } catch (err: any) {
+      showAlert('KYC Error', err?.message || 'Could not save verification.');
+    } finally {
+      setKycSubmitting(false);
+    }
+  };
+
+  useSyncData(loadAccount, { intervalMs: 30_000 });
 
   return (
     <View className="flex-1 bg-[#f7f8f4]">
@@ -116,14 +161,23 @@ export default function UserAccountScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
                         BUYER PROFILE & PORTFOLIO
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1 text-3xl font-semibold text-[#f7f8f4]"
-                      >
-                        {[user?.first_name, user?.last_name]
-                          .filter(Boolean)
-                          .join(' ') || user?.username}
-                      </Text>
+                      <View className="mt-1 flex-row flex-wrap items-center gap-2.5">
+                        <Text
+                          style={SERIF_STYLE}
+                          className="text-3xl font-semibold text-[#f7f8f4]"
+                        >
+                          {[user?.first_name, user?.last_name]
+                            .filter(Boolean)
+                            .join(' ') || user?.username}
+                        </Text>
+                        {!!user?.username && (
+                          <View className="rounded-full border border-[#c6ad78]/40 bg-[#1B5E54] px-2.5 py-0.5">
+                            <Text className="text-xs font-semibold text-[#c6ad78]">
+                              @{user.username}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
                       <Text className="mt-1 text-xs text-[#D2E0D7]">
                         {user?.email}
                         {user?.phone ? ` • ${user.phone}` : ''}
@@ -134,16 +188,24 @@ export default function UserAccountScreen() {
 
                   <Pressable
                     onPress={() => {
+                      setUsername(user?.username || '');
                       setFirstName(user?.first_name || '');
                       setLastName(user?.last_name || '');
                       setPhone(user?.phone || '');
+                      setAlternatePhone(user?.alternate_phone || '');
+                      setEmail(user?.email || '');
+                      setDob(user?.date_of_birth || '');
+                      setApartment(user?.apartment || '');
                       setAddress(user?.address || '');
-                      setEditing((v) => !v);
+                      setCity(user?.city || '');
+                      setStateName(user?.state || '');
+                      setPincode(user?.pincode || '');
+                      setEditing(true);
                     }}
                     className="self-start rounded-lg bg-[#f7f8f4] px-4 py-2.5 md:self-auto"
                   >
                     <Text className="text-xs font-bold text-[#15382f]">
-                      {editing ? 'Cancel Edit' : 'Edit Profile'}
+                      Edit Profile
                     </Text>
                   </Pressable>
                 </View>
@@ -195,139 +257,424 @@ export default function UserAccountScreen() {
               </View>
             </View>
 
-            {/* Inline Edit Profile Drawer */}
-            {editing && (
-              <Card accent="copper" className="mb-6 pt-6">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
-                  UPDATE DETAILS
-                </Text>
-                <Text
-                  style={SERIF_STYLE}
-                  className="mt-1 mb-4 text-xl font-bold text-[#15382f]"
-                >
-                  Edit Your Profile
-                </Text>
-                <View className="flex-col gap-0 sm:flex-row sm:gap-3">
-                  <Input
-                    label="First Name"
-                    value={firstName}
-                    onChangeText={setFirstName}
-                    containerClassName="flex-1"
-                  />
-                  <Input
-                    label="Last Name"
-                    value={lastName}
-                    onChangeText={setLastName}
-                    containerClassName="flex-1"
-                  />
+            {/* Edit Profile Modal Form */}
+            <Modal
+              visible={editing}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setEditing(false)}
+            >
+              <View className="flex-1 items-center justify-center bg-black/50 p-4">
+                <View className="max-h-[90%] w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
+                  <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+                    <View>
+                      <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
+                        UPDATE DETAILS
+                      </Text>
+                      <Text
+                        style={SERIF_STYLE}
+                        className="mt-0.5 text-xl font-bold text-white"
+                      >
+                        Edit Buyer Profile
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => setEditing(false)}
+                      className="rounded-lg border border-white/25 px-3 py-1.5"
+                    >
+                      <Text className="text-xs font-bold text-white">✕ Close</Text>
+                    </Pressable>
+                  </View>
+
+                  <ScrollView contentContainerStyle={{ padding: 20 }}>
+                    <Input
+                      label="Username"
+                      value={username}
+                      onChangeText={setUsername}
+                      autoCapitalize="none"
+                    />
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="First Name"
+                        value={firstName}
+                        onChangeText={setFirstName}
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="Last Name"
+                        value={lastName}
+                        onChangeText={setLastName}
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="Phone Number"
+                        value={phone}
+                        onChangeText={setPhone}
+                        keyboardType="phone-pad"
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="Alternate / WhatsApp"
+                        value={alternatePhone}
+                        onChangeText={setAlternatePhone}
+                        keyboardType="phone-pad"
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="Email Address"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        containerClassName="flex-1"
+                      />
+                      <CalendarDatePicker
+                        label="Date of Birth"
+                        value={dob}
+                        onChange={setDob}
+                        placeholder="Select birth date"
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <SmartAddressInput
+                      apartment={apartment}
+                      onChangeApartment={setApartment}
+                      street={address}
+                      onChangeStreet={setAddress}
+                      onAutoFill={(fields) => {
+                        if (fields.city) setCity(fields.city);
+                        if (fields.state) setStateName(fields.state);
+                        if (fields.pincode) setPincode(fields.pincode);
+                      }}
+                    />
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="City"
+                        value={city}
+                        onChangeText={setCity}
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="State"
+                        value={stateName}
+                        onChangeText={setStateName}
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="Pincode"
+                        value={pincode}
+                        onChangeText={setPincode}
+                        keyboardType="numeric"
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <Button
+                      title="Save Profile"
+                      loading={savingProfile}
+                      onPress={async () => {
+                        setSavingProfile(true);
+                        try {
+                          await updateProfile({
+                            username: username.trim(),
+                            first_name: firstName.trim(),
+                            last_name: lastName.trim(),
+                            phone: phone.trim(),
+                            alternate_phone: alternatePhone.trim(),
+                            email: email.trim(),
+                            date_of_birth: dob.trim() || null,
+                            apartment: apartment.trim(),
+                            address: address.trim(),
+                            city: city.trim(),
+                            state: stateName.trim(),
+                            pincode: pincode.trim(),
+                          });
+                          setEditing(false);
+                          showAlert(
+                            'Profile Updated',
+                            'Your buyer details have been saved.'
+                          );
+                        } catch (err: any) {
+                          showAlert(
+                            'Update Failed',
+                            err?.message || 'Could not update profile.'
+                          );
+                        } finally {
+                          setSavingProfile(false);
+                        }
+                      }}
+                    />
+                  </ScrollView>
                 </View>
-                <Input
-                  label="Phone"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                />
-                <Input
-                  label="Address"
-                  value={address}
-                  onChangeText={setAddress}
-                />
-                <Button
-                  title="Save Profile"
-                  loading={savingProfile}
-                  onPress={async () => {
-                    setSavingProfile(true);
-                    try {
-                      await updateProfile({
-                        first_name: firstName.trim(),
-                        last_name: lastName.trim(),
-                        phone: phone.trim(),
-                        address: address.trim(),
-                      });
-                      setEditing(false);
-                      showAlert(
-                        'Profile Updated',
-                        'Your details have been saved.'
-                      );
-                    } catch (err: any) {
-                      showAlert(
-                        'Update Failed',
-                        err?.message || 'Could not update profile.'
-                      );
-                    } finally {
-                      setSavingProfile(false);
-                    }
-                  }}
-                />
+              </View>
+            </Modal>
+
+            {/* Buyer KYC & Verification Records (Collapsible Dropdown) */}
+            <View className="mb-6 overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
+              <Pressable
+                onPress={() => setComplianceOpen((v) => !v)}
+                className="flex-row items-center justify-between p-5"
+              >
+                <View>
+                  <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
+                    COMPLIANCE CHECKLIST
+                  </Text>
+                  <Text
+                    style={SERIF_STYLE}
+                    className="text-xl font-bold text-[#15382f]"
+                  >
+                    Buyer KYC &amp; Verification Records
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-3">
+                  <Badge
+                    label={`${kycRecords.filter((r) => r.status === 'verified').length}/5 Verified`}
+                    variant="success"
+                  />
+                  <Text className="text-sm font-bold text-[#15382f]">
+                    {complianceOpen ? '▴' : '▾'}
+                  </Text>
+                </View>
+              </Pressable>
+
+              {complianceOpen && (
+              <View className="gap-3 border-t border-[#e7ebe4] bg-[#f7f8f4]/50 p-5">
+                {[
+                  {
+                    key: 'registered_address',
+                    step: '01 · RESIDENTIAL',
+                    title: 'Permanent Address',
+                    placeholder: 'Full residential address',
+                  },
+                  {
+                    key: 'pan',
+                    step: '02 · TAX IDENTITY',
+                    title: 'PAN Card',
+                    placeholder: 'ABCDE1234F',
+                  },
+                  {
+                    key: 'aadhaar',
+                    step: '03 · IDENTITY',
+                    title: 'Aadhaar e-KYC',
+                    placeholder: '12-digit Aadhaar number',
+                  },
+                  {
+                    key: 'bank_account',
+                    step: '04 · REFUNDS & EMI',
+                    title: 'Bank Account',
+                    placeholder: 'Account details',
+                  },
+                  {
+                    key: 'nominee',
+                    step: '05 · SUCCESSION',
+                    title: 'Nominee Details',
+                    placeholder: 'Nominee details',
+                  },
+                ].map((item) => {
+                  const rec = kycRecords.find((r) => r.doc_type === item.key);
+                  const isOpen = activeKyc === item.key;
+                  const isVerified = rec?.status === 'verified';
+                  return (
+                    <Card key={item.key} className="border border-[#dce3da]">
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center gap-2">
+                          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#b69d68]">
+                            {item.step}
+                          </Text>
+                          <Badge
+                            label={isVerified ? 'Verified' : rec?.status || 'Pending'}
+                            variant={isVerified ? 'success' : 'warning'}
+                          />
+                        </View>
+                        <Pressable
+                          onPress={() => setActiveKyc(isOpen ? null : item.key)}
+                          className="rounded-lg border border-[#dce3da] px-3 py-1"
+                        >
+                          <Text className="text-xs font-bold text-[#15382f]">
+                            {isOpen ? 'Cancel' : 'Update'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <Text
+                        style={SERIF_STYLE}
+                        className="mt-1 text-base font-bold text-[#15382f]"
+                      >
+                        {item.title}
+                      </Text>
+                      <View className="mt-2 rounded-xl bg-[#f7f8f4] px-3.5 py-2.5">
+                        <Text className="text-xs text-slate-600">
+                          {rec?.masked_value || 'Not added yet'}
+                        </Text>
+                      </View>
+
+                      {isOpen && (
+                        <View className="mt-3 gap-2">
+                          {item.key === 'registered_address' && (
+                            <>
+                              <Input
+                                label="Full Address"
+                                value={kycAddressInput}
+                                onChangeText={setKycAddressInput}
+                                placeholder={item.placeholder}
+                              />
+                              <Button
+                                title="Verify & Save Address"
+                                loading={kycSubmitting}
+                                onPress={() =>
+                                  handleSaveKyc('registered_address', {
+                                    address: kycAddressInput,
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                          {item.key === 'pan' && (
+                            <>
+                              <Input
+                                label="PAN Number"
+                                value={kycPanInput}
+                                onChangeText={setKycPanInput}
+                                placeholder={item.placeholder}
+                                autoCapitalize="characters"
+                              />
+                              <Button
+                                title="Verify & Save PAN"
+                                loading={kycSubmitting}
+                                onPress={() =>
+                                  handleSaveKyc('pan', { pan_number: kycPanInput })
+                                }
+                              />
+                            </>
+                          )}
+                          {item.key === 'aadhaar' && (
+                            <>
+                              <Input
+                                label="12-Digit Aadhaar Number"
+                                value={kycAadhaarInput}
+                                onChangeText={setKycAadhaarInput}
+                                placeholder={item.placeholder}
+                                keyboardType="numeric"
+                              />
+                              <Button
+                                title="Verify Aadhaar"
+                                loading={kycSubmitting}
+                                onPress={() =>
+                                  handleSaveKyc('aadhaar', {
+                                    aadhaar_number: kycAadhaarInput,
+                                    consent: true,
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                          {item.key === 'bank_account' && (
+                            <>
+                              <Input
+                                label="Account Holder"
+                                value={kycBankHolder}
+                                onChangeText={setKycBankHolder}
+                              />
+                              <Input
+                                label="Bank Name"
+                                value={kycBankName}
+                                onChangeText={setKycBankName}
+                              />
+                              <Input
+                                label="Account Number"
+                                value={kycBankAccount}
+                                onChangeText={setKycBankAccount}
+                                keyboardType="numeric"
+                              />
+                              <Input
+                                label="IFSC Code"
+                                value={kycBankIfsc}
+                                onChangeText={setKycBankIfsc}
+                                autoCapitalize="characters"
+                              />
+                              <Button
+                                title="Save Bank Account"
+                                loading={kycSubmitting}
+                                onPress={() =>
+                                  handleSaveKyc('bank_account', {
+                                    account_holder: kycBankHolder,
+                                    bank_name: kycBankName,
+                                    account_number: kycBankAccount,
+                                    ifsc: kycBankIfsc,
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                          {item.key === 'nominee' && (
+                            <>
+                              <Input
+                                label="Nominee Name"
+                                value={kycNomineeName}
+                                onChangeText={setKycNomineeName}
+                              />
+                              <Input
+                                label="Relationship"
+                                value={kycNomineeRel}
+                                onChangeText={setKycNomineeRel}
+                              />
+                              <Input
+                                label="Nominee Phone"
+                                value={kycNomineePhone}
+                                onChangeText={setKycNomineePhone}
+                                keyboardType="phone-pad"
+                              />
+                              <Button
+                                title="Save Nominee"
+                                loading={kycSubmitting}
+                                onPress={() =>
+                                  handleSaveKyc('nominee', {
+                                    nominee_name: kycNomineeName,
+                                    relationship: kycNomineeRel,
+                                    phone: kycNomineePhone,
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                        </View>
+                      )}
+                    </Card>
+                  );
+                })}
+              </View>
+              )}
+            </View>
+
+            {/* Legal Document Access Unlocked */}
+            <Text className="mt-2 mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              Legal Document Access Unlocked ({docAccessList.length})
+            </Text>
+            {docAccessList.length === 0 ? (
+              <Card className="mb-4">
+                <Text className="text-xs text-slate-500">
+                  No land document requests submitted yet.
+                </Text>
               </Card>
-            )}
-
-          {/* Owned Plots & 3-Year Lock-In */}
-          <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            Owned Plots ({ownerships.length})
-          </Text>
-          {ownerships.length === 0 ? (
-            <Card className="mb-4">
-              <Text className="text-xs text-slate-500">
-                You do not own any plot shares yet.
-              </Text>
-            </Card>
-          ) : (
-            ownerships.map((own) => {
-              const plot = plotMap.get(own.plot);
-              const totalUnits = plot?.total_fraction_units || 100;
-              const pct = calculateSharePercentage(own.fraction_units, totalUnits);
-              const ownedArea = plot
-                ? calculateOwnedArea(plot.area_sqft, own.fraction_units, totalUnits)
-                : 0;
-              const lockEnd = getThreeYearLockEndDate(own.purchased_at);
-              const agr = agreements.find((a) => a.plotId === own.plot);
-
-              return (
-                <Card key={own.id} className="mb-3">
+            ) : (
+              docAccessList.map((item) => (
+                <Card key={item.id} className="mb-2.5">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-sm font-bold text-slate-900">
-                      Plot #{plot?.plot_number || own.plot}{' '}
-                      {plot?.project_obj?.name ? `• ${plot.project_obj.name}` : ''}
-                    </Text>
-                    <Badge label={own.status} variant={getStatusVariant(own.status)} />
-                  </View>
-                  <View className="mt-2.5 flex-row justify-between">
-                    <View>
-                      <Text className="text-[11px] uppercase text-slate-400">Share</Text>
-                      <Text className="text-sm font-bold text-slate-800">
-                        {pct.toFixed(0)}%
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-[#15382f]">
+                        {item.project_name}
+                      </Text>
+                      <Text className="mt-0.5 text-xs text-slate-500">
+                        Unlocked {formatDate(item.created_at)}
+                        {item.purpose ? ` • ${item.purpose}` : ''}
                       </Text>
                     </View>
-                    <View>
-                      <Text className="text-[11px] uppercase text-slate-400">
-                        Owned Area
-                      </Text>
-                      <Text className="text-sm font-bold text-emerald-700">
-                        {plot ? formatArea(ownedArea) : `${own.fraction_units} units`}
-                      </Text>
-                    </View>
-                    <View className="items-end">
-                      <Text className="text-[11px] uppercase text-slate-400">Value</Text>
-                      <Text className="text-sm font-bold text-slate-900">
-                        {formatCurrency(own.purchase_price)}
-                      </Text>
-                    </View>
-                  </View>
-                  <View className="mt-2.5 rounded-xl bg-amber-50 px-3 py-2">
-                    <Text className="text-[11px] font-semibold text-amber-800">
-                      3-Year Non-Sale Lock-In active until {lockEnd}
-                      {agr?.paymentMode === 'emi' && agr.emiMonths
-                        ? ` • EMI: ${agr.emiMonths} mos (${formatCurrency(
-                            agr.monthlyEmi
-                          )}/mo)`
-                        : ''}
-                    </Text>
+                    <Badge label="Approved" variant="success" />
                   </View>
                 </Card>
-              );
-            })
-          )}
+              ))
+            )}
 
           {/* Payment History */}
           <Text className="mt-2 mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">

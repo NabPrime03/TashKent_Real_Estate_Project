@@ -1,5 +1,6 @@
 import {
   DealerVerificationResponse,
+  VerificationRecord,
   VerificationSubmitResponse,
 } from '@/types';
 import { apiRequest } from './api';
@@ -7,6 +8,10 @@ import { apiRequest } from './api';
 export const verificationService = {
   getDealerStatus(): Promise<DealerVerificationResponse> {
     return apiRequest<DealerVerificationResponse>('/verification/dealer/');
+  },
+
+  getBuyerStatus(): Promise<{ records: VerificationRecord[] }> {
+    return apiRequest<{ records: VerificationRecord[] }>('/verification/buyer/');
   },
 
   submit(

@@ -43,10 +43,19 @@ def verify_pan(payload, skip=False):
 
 
 def verify_aadhaar(payload, skip=False):
-    last4 = (payload.get('aadhaar_last4') or '').strip()
+    raw_full = re.sub(r'[\s-]+', '', str(payload.get('aadhaar_number') or '').strip())
+    raw_last4 = (payload.get('aadhaar_last4') or '').strip()
     consent = bool(payload.get('consent'))
-    if not re.match(r'^\d{4}$', last4):
-        raise serializers.ValidationError({'aadhaar_last4': 'Enter only the last 4 digits of Aadhaar (never full 12 digits).'})
+
+    if raw_full:
+        if not re.match(r'^\d{12}$', raw_full):
+            raise serializers.ValidationError({'aadhaar_number': 'Enter a valid 12-digit Aadhaar number.'})
+        last4 = raw_full[-4:]
+    elif re.match(r'^\d{4}$', raw_last4):
+        last4 = raw_last4
+    else:
+        raise serializers.ValidationError({'aadhaar_number': 'Enter a valid 12-digit Aadhaar number.'})
+
     if not consent:
         raise serializers.ValidationError({'consent': 'Explicit e-KYC consent is required.'})
     masked = f'XXXX-XXXX-{last4}'

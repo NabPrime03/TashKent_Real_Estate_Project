@@ -73,28 +73,30 @@ export const authService = {
   },
 
   async updateMe(payload: {
+    username?: string;
     first_name?: string;
     last_name?: string;
     phone?: string;
+    alternate_phone?: string;
     email?: string;
+    date_of_birth?: string | null;
+    apartment?: string;
     address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
   }): Promise<User> {
-    const { address, ...apiPayload } = payload;
     const updated = await apiRequest<User>('/users/me/', {
       method: 'PATCH',
-      body: JSON.stringify(apiPayload),
+      body: JSON.stringify(payload),
     });
-    if (address !== undefined) {
+    if (updated.address !== undefined) {
       await AsyncStorage.setItem(
         `${USER_ADDRESS_PREFIX}${updated.id}`,
-        address.trim()
+        (updated.address || '').trim()
       );
-      return { ...updated, address: address.trim() };
     }
-    const savedAddress = await AsyncStorage.getItem(
-      `${USER_ADDRESS_PREFIX}${updated.id}`
-    );
-    return savedAddress ? { ...updated, address: savedAddress } : updated;
+    return updated;
   },
 
   async saveLocalAddress(userId: number, address: string): Promise<void> {

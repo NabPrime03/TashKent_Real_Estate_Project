@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from users.models import User
-from properties.models import Project, Layout, Plot
-from properties.serializers import PlotTourPhotoSerializer, PlotTourSpotSerializer
+from properties.models import Project, LandDocumentAccessLog, Layout, Plot
+from properties.serializers import LandDocumentSerializer, PlotTourPhotoSerializer, PlotTourSpotSerializer
 from bookings.models import Booking
 from payments.models import Payment
 from ownership.models import Ownership
@@ -34,6 +34,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         return instance
 
 class AdminProjectSerializer(serializers.ModelSerializer):
+    land_documents = LandDocumentSerializer(many=True, read_only=True)
     class Meta:
         model = Project
         fields = '__all__'
@@ -81,3 +82,28 @@ class AdminNotificationSerializer(serializers.ModelSerializer):
         model = Notification
         fields = '__all__'
         read_only_fields = ['created_at']
+
+
+class AdminDocAccessLogSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(source='project.name', read_only=True)
+    username = serializers.CharField(source='user.username', read_only=True)
+    user_joined_at = serializers.DateTimeField(source='user.date_joined', read_only=True)
+    is_existing_buyer = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = LandDocumentAccessLog
+        fields = [
+            'id',
+            'project',
+            'project_name',
+            'user',
+            'username',
+            'full_name',
+            'phone',
+            'email',
+            'city',
+            'purpose',
+            'is_existing_buyer',
+            'user_joined_at',
+            'created_at',
+        ]

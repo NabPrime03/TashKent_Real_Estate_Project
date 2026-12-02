@@ -5,10 +5,55 @@ export interface User {
   username: string;
   email: string;
   phone: string;
+  alternate_phone?: string;
+  date_of_birth?: string | null;
   first_name: string;
   last_name: string;
   role: UserRole;
+  apartment?: string;
   address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+}
+
+export interface MyDocAccessItem {
+  id: number;
+  project: number;
+  project_name: string;
+  purpose: string;
+  created_at: string;
+}
+
+export interface ServerLandDocument {
+  id: number;
+  project: number;
+  doc_key: LandDocKey;
+  label: string;
+  reference_number: string;
+  file: string;
+  uploaded_at: string;
+}
+
+export interface DocAccessResponse {
+  has_access: boolean;
+  documents: ServerLandDocument[];
+}
+
+export interface AdminDocAccessLog {
+  id: number;
+  project: number;
+  project_name: string;
+  user: number;
+  username: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  city?: string;
+  purpose?: string;
+  is_existing_buyer: boolean;
+  user_joined_at: string;
+  created_at: string;
 }
 
 export interface Project {
@@ -18,8 +63,11 @@ export interface Project {
   location: string;
   latitude: string | null;
   longitude: string | null;
+  price_per_sqft?: string | null;
+  total_area_sqft?: string | null;
   status: 'draft' | 'active' | 'closed';
   created_at: string;
+  land_documents?: ServerLandDocument[];
 }
 
 export type TourDirection = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se';
@@ -147,6 +195,9 @@ export interface LandVerificationDoc {
   label: string;
   referenceNumber: string;
   verified: boolean;
+  fileName?: string;
+  fileUrl?: string;
+  fileObj?: any;
 }
 
 export type PaymentMode = 'full' | 'emi';

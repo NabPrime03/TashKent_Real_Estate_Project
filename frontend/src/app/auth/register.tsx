@@ -13,6 +13,15 @@ import { useAuth } from '@/context/AuthContext';
 import { showAlert } from '@/utils/alert';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { AuthShowcasePanel } from '@/components/auth/AuthShowcasePanel';
+import verificationAnim from '@/assets/animations/verification_success.json';
+
+const SIGNUP_PHRASES = [
+  'Verified Land Ownership.',
+  'EC, NOC & Title Checked.',
+  'Claim 1%–100% Plot Shares.',
+  'Protected 3-Yr Covenant.',
+];
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -152,49 +161,20 @@ export default function RegisterScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-5xl flex-col gap-6 lg:flex-row lg:items-stretch">
-          {/* Left Editorial Panel */}
-          <View className="justify-between rounded-3xl bg-[#15382f] p-7 lg:w-[40%]">
-            <View>
-              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
-                BUYER REGISTRATION
-              </Text>
-              <Text
-                style={SERIF_STYLE}
-                className="mt-3 text-3xl font-bold leading-tight text-[#f7f8f4]"
-              >
-                Begin your verified land ownership journey.
-              </Text>
-              <Text className="mt-3 text-xs leading-5 text-[#D2E0D7]">
-                Create your buyer account to explore listed plots, inspect 3D
-                layouts, and claim full or fractional ownership.
-              </Text>
-            </View>
-
-            <View className="mt-8 gap-2.5 border-t border-[#315b48] pt-5">
-              {[
-                '1% to 100% Flexible Ownership Shares',
-                'Full Payment or EMI Settlement Options',
-                'Digital History, Documents & 3-Yr Covenant',
-              ].map((line) => (
-                <View key={line} className="flex-row items-center gap-2">
-                  <Text className="text-xs font-bold text-[#c6ad78]">✓</Text>
-                  <Text className="text-xs text-[#E4EDE7]">{line}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Right Form Card */}
-          <View className="flex-1 rounded-3xl border border-[#DFD8C8] bg-white p-7 shadow-sm">
+        <View className="mx-auto w-full max-w-5xl flex-col gap-5 rounded-3xl border border-[#dce3da] bg-white p-4 shadow-sm lg:flex-row lg:items-stretch">
+          {/* Left Form Card */}
+          <View className="flex-1 p-3 sm:p-5">
+            <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
+              BUYER REGISTRATION
+            </Text>
             <Text
               style={SERIF_STYLE}
-              className="text-2xl font-bold text-[#15382f]"
+              className="mt-1 text-2xl font-bold text-[#15382f]"
             >
               Create Buyer Account
             </Text>
             <Text className="mb-5 mt-1 text-xs text-[#6B7B70]">
-              Fill in your details to get started
+              Set up your buyer profile in seconds
             </Text>
 
             <View className="flex-col gap-0 sm:flex-row sm:gap-3">
@@ -300,6 +280,16 @@ export default function RegisterScreen() {
                 </Text>
               </Pressable>
             </View>
+          </View>
+
+          {/* Right Lottie Showcase */}
+          <View className="lg:w-[44%]">
+            <AuthShowcasePanel
+              phrases={SIGNUP_PHRASES}
+              subtitle="Every plot and title is verified before you invest."
+              footerLabel="Verified Buyer Onboarding"
+              animationData={verificationAnim}
+            />
           </View>
         </View>
       </ScrollView>

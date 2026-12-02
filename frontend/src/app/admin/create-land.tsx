@@ -13,10 +13,12 @@ import { LandDocKey, LandVerificationDoc } from '@/types';
 import { adminService } from '@/services/adminService';
 import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { showAlert } from '@/utils/alert';
+import { formatCurrency } from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { DocumentChecklist } from '@/components/admin/DocumentChecklist';
+import { LocationPickerField } from '@/components/admin/LocationPickerField';
 import {
   createEmptyDraftTour,
   DraftPlotTour,
@@ -57,6 +59,8 @@ export default function CreateLandScreen() {
   const [location, setLocation] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
+  const [pricePerSqft, setPricePerSqft] = useState('');
+  const [totalLandSqft, setTotalLandSqft] = useState('');
   const [description, setDescription] = useState('');
 
   const [layoutImageUrl, setLayoutImageUrl] = useState<string | null>(null);
@@ -127,18 +131,38 @@ export default function CreateLandScreen() {
     reader.readAsDataURL(file);
   };
 
+  const buildDividedPlots = (count: number, prev: DraftPlot[]): DraftPlot[] => {
+    const totalSqft = Number(totalLandSqft) || 0;
+    const rate = Number(pricePerSqft) || 0;
+    const perPlotSqft =
+      totalSqft > 0 ? Number((totalSqft / count).toFixed(2)) : 0;
+    const perPlotAreaStr = perPlotSqft > 0 ? String(perPlotSqft) : '';
+    const perPlotPriceStr =
+      perPlotSqft > 0 && rate > 0
+        ? String(Math.round(perPlotSqft * rate))
+        : '';
+
+    return Array.from({ length: count }, (_, i) => {
+      const base = prev[i] ?? createEmptyPlot(i);
+      return {
+        ...base,
+        areaSqft: perPlotAreaStr || base.areaSqft,
+        price: perPlotPriceStr || base.price,
+      };
+    });
+  };
+
   const handleGeneratePlots = () => {
     const count = parseInt(plotCount, 10) || 0;
     if (count < 1 || count > 500) {
       showAlert('Invalid Plot Count', 'Please enter a number of plots between 1 and 500.');
       return;
     }
-    setPlots((prev) =>
-      Array.from({ length: count }, (_, i) => prev[i] ?? createEmptyPlot(i))
-    );
+    setPlots((prev) => buildDividedPlots(count, prev));
   };
 
   const handleUpdatePlot = (localId: string, patch: Partial<DraftPlot>) => {
+    const rate = Number(pricePerSqft) || 0;
     setPlots((prev) =>
       prev.map((p) => {
         if (p.localId !== localId) return p;
@@ -148,6 +172,18 @@ export default function CreateLandScreen() {
           const w = Number(next.widthFt);
           if (l > 0 && w > 0) {
             next.areaSqft = String(Math.round(l * w));
+          }
+        }
+        if (
+          rate > 0 &&
+          patch.price === undefined &&
+          (patch.lengthFt !== undefined ||
+            patch.widthFt !== undefined ||
+            patch.areaSqft !== undefined)
+        ) {
+          const area = Number(next.areaSqft);
+          if (area > 0) {
+            next.price = String(Math.round(area * rate));
           }
         }
         return next;
@@ -160,37 +196,39 @@ export default function CreateLandScreen() {
     setPlots((prev) => prev.filter((p) => p.localId !== localId));
   };
 
-  const allDocsVerified = docs.every((d) => d.verified);
+  const validateDocsForNext = () => {
+    const missingUpload = docs.filter((d) => !d.fileName || !d.referenceNumber.trim());
+    if (missingUpload.length > 0) {
+      showAlert(
+        'Document Upload Required',
+        `Please upload a file and enter a reference number for: ${missingUpload
+          .map((d) => d.label)
+          .join(', ')}.`
+      );
+      return false;
+    }
+    return true;
+  };
 
   const handleNextToPlots = () => {
-    if (!guardAction('create land details')) return;
     if (!name.trim() || !location.trim()) {
       showAlert('Missing Land Info', 'Please enter Land Name and Land Address.');
       return;
     }
-    if (!allDocsVerified) {
-      showAlert(
-        'Document Verification Required',
-        'All legal documents (Ownership Record, EC, and NOC) must be verified before moving to Step 2.'
-      );
-      return;
-    }
+    if (!validateDocsForNext()) return;
+    setPlots((prev) => {
+      const anyFilled = prev.some((p) => Boolean(p.areaSqft.trim()));
+      return anyFilled ? prev : buildDividedPlots(prev.length, prev);
+    });
     setStep(2);
   };
 
   const handleSubmit = async () => {
-    if (!guardAction('submit land and plots')) return;
     if (!name.trim() || !location.trim()) {
       showAlert('Missing Land Info', 'Please enter Land Name and Land Address.');
       return;
     }
-    if (!allDocsVerified) {
-      showAlert(
-        'Document Verification Required',
-        'All legal documents (Ownership Record, EC, and NOC) must be verified before publishing the land.'
-      );
-      return;
-    }
+    if (!validateDocsForNext()) return;
     if (plots.length < 1) {
       showAlert('No Plots', 'Please enter the number of plots and click OK.');
       return;
@@ -201,6 +239,13 @@ export default function CreateLandScreen() {
         return;
       }
     }
+    if (totalLandSqftNum > 0 && sumPlotSqft > totalLandSqftNum) {
+      showAlert(
+        'Total Area Exceeded',
+        `Sum of plot areas (${sumPlotSqft.toLocaleString('en-IN')} sq.ft) exceeds Total Land Area (${totalLandSqftNum.toLocaleString('en-IN')} sq.ft).`
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -210,9 +255,16 @@ export default function CreateLandScreen() {
         description: description.trim(),
         latitude: latitude.trim() || null,
         longitude: longitude.trim() || null,
-        status: 'active',
+        price_per_sqft: pricePerSqft.trim() || null,
+        total_area_sqft: totalLandSqft.trim() || null,
+        status: 'draft',
       });
 
+      for (const doc of docs) {
+        if (doc.fileObj) {
+          await adminService.uploadLandDocument(project.id, doc);
+        }
+      }
       await adminService.saveLandVerificationDocs(project.id, docs);
 
       const layout = await adminService.createLayout({
@@ -263,8 +315,8 @@ export default function CreateLandScreen() {
       }
 
       showAlert(
-        'Land Published!',
-        `Created "${project.name}" with ${plots.length} plot(s).`
+        'Land Saved as Draft',
+        `Created "${project.name}" with ${plots.length} plot(s). Use "Post to Clients" in Lands & Plots when ready to make it visible to clients.`
       );
       router.replace('/admin/lands');
     } catch (err: any) {
@@ -272,6 +324,49 @@ export default function CreateLandScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const totalLandSqftNum = Number(totalLandSqft) || 0;
+  const sumPlotSqft = plots.reduce(
+    (sum, p) => sum + (Number(p.areaSqft) || 0),
+    0
+  );
+  const remainingSqft = Number((totalLandSqftNum - sumPlotSqft).toFixed(2));
+  const exceedsTotalSqft =
+    totalLandSqftNum > 0 && sumPlotSqft > totalLandSqftNum;
+
+  const renderAllocationSummary = () => {
+    if (totalLandSqftNum <= 0) return null;
+    const isOver = remainingSqft < 0;
+    const isExact = Math.abs(remainingSqft) < 0.01;
+    const boxCls = isOver
+      ? 'border-rose-300 bg-rose-50'
+      : isExact
+        ? 'border-emerald-300 bg-emerald-50'
+        : 'border-[#e2c28d] bg-[#fdf3e3]';
+    const textCls = isOver
+      ? 'text-rose-800'
+      : isExact
+        ? 'text-emerald-800'
+        : 'text-[#9a6521]';
+
+    return (
+      <View
+        className={`mb-4 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 ${boxCls}`}
+      >
+        <Text className={`text-sm font-bold ${textCls}`}>
+          {isOver
+            ? `⚠ Exceeded by ${Math.abs(remainingSqft).toLocaleString('en-IN')} sq.ft`
+            : isExact
+              ? `✓ All ${totalLandSqftNum.toLocaleString('en-IN')} sq.ft allocated`
+              : `Land Left: ${remainingSqft.toLocaleString('en-IN')} sq.ft`}
+        </Text>
+        <Text className={`text-xs font-medium ${textCls}`}>
+          Used {sumPlotSqft.toLocaleString('en-IN')} /{' '}
+          {totalLandSqftNum.toLocaleString('en-IN')} sq.ft
+        </Text>
+      </View>
+    );
   };
 
   const editingTourPlot = editingTourPlotId
@@ -414,19 +509,19 @@ export default function CreateLandScreen() {
         <View className="mx-auto w-full max-w-4xl">
           <Pressable
             onPress={() => router.back()}
-            className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
+            className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2.5"
           >
-            <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
+            <Text className="text-sm font-semibold text-[#15382f]">← Back</Text>
           </Pressable>
 
           <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3">
             <View>
-              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
+              <Text className="text-xs font-medium uppercase tracking-[1.8px] text-[#b69d68]">
                 2-STEP LAND PUBLISHING
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-semibold text-[#15382f]"
+                className="mt-1 text-4xl font-semibold text-[#15382f]"
               >
                 {step === 1
                   ? 'Step 1: Land, Legal Docs & Layout'
@@ -437,12 +532,12 @@ export default function CreateLandScreen() {
             <View className="flex-row rounded-xl border border-[#dce3da] bg-white p-1">
               <Pressable
                 onPress={() => setStep(1)}
-                className={`rounded-lg px-3.5 py-1.5 ${
+                className={`rounded-lg px-4 py-2 ${
                   step === 1 ? 'bg-[#15382f]' : 'bg-transparent'
                 }`}
               >
                 <Text
-                  className={`text-xs font-bold ${
+                  className={`text-sm font-bold ${
                     step === 1 ? 'text-white' : 'text-[#5c6b62]'
                   }`}
                 >
@@ -451,12 +546,12 @@ export default function CreateLandScreen() {
               </Pressable>
               <Pressable
                 onPress={handleNextToPlots}
-                className={`rounded-lg px-3.5 py-1.5 ${
+                className={`rounded-lg px-4 py-2 ${
                   step === 2 ? 'bg-[#15382f]' : 'bg-transparent'
                 }`}
               >
                 <Text
-                  className={`text-xs font-bold ${
+                  className={`text-sm font-bold ${
                     step === 2 ? 'text-white' : 'text-[#5c6b62]'
                   }`}
                 >
@@ -468,7 +563,7 @@ export default function CreateLandScreen() {
 
           {step === 1 ? (
             <View>
-              <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
                 1. Land Details & Location
               </Text>
               <Card className="mb-5">
@@ -478,30 +573,54 @@ export default function CreateLandScreen() {
                   value={name}
                   onChangeText={setName}
                 />
-                <Input
-                  label="Land Address"
-                  placeholder="Full address for Google Maps"
-                  value={location}
-                  onChangeText={setLocation}
+                <LocationPickerField
+                  location={location}
+                  latitude={latitude}
+                  longitude={longitude}
+                  onChangeLocation={setLocation}
+                  onChangeLatitude={setLatitude}
+                  onChangeLongitude={setLongitude}
                 />
+
                 <View className="flex-row gap-3">
                   <Input
-                    label="Latitude (Optional)"
-                    placeholder="e.g. 12.9716"
+                    label="Price per sq.ft (₹)"
+                    placeholder="e.g. 2500"
                     keyboardType="numeric"
-                    value={latitude}
-                    onChangeText={setLatitude}
+                    value={pricePerSqft}
+                    onChangeText={(v) => setPricePerSqft(v.replace(/[^0-9.]/g, ''))}
                     containerClassName="flex-1"
                   />
                   <Input
-                    label="Longitude (Optional)"
-                    placeholder="e.g. 77.5946"
+                    label="Total Area (sq.ft)"
+                    placeholder="e.g. 10000"
                     keyboardType="numeric"
-                    value={longitude}
-                    onChangeText={setLongitude}
+                    value={totalLandSqft}
+                    onChangeText={(v) => setTotalLandSqft(v.replace(/[^0-9.]/g, ''))}
                     containerClassName="flex-1"
                   />
                 </View>
+
+                <View className="mb-3.5 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce3da] bg-white px-4 py-3">
+                  <View>
+                    <Text className="text-xs font-medium uppercase tracking-[1.2px] text-black">
+                      Total Estimation
+                    </Text>
+                    <Text className="mt-0.5 text-xs text-black">
+                      {Number(pricePerSqft) > 0 && Number(totalLandSqft) > 0
+                        ? `${formatCurrency(Number(pricePerSqft))} / sq.ft × ${Number(
+                            totalLandSqft
+                          ).toLocaleString('en-IN')} sq.ft`
+                        : 'Enter Price per sq.ft and Total Area to calculate'}
+                    </Text>
+                  </View>
+                  <Text className="text-lg font-bold text-black">
+                    {formatCurrency(
+                      (Number(pricePerSqft) || 0) * (Number(totalLandSqft) || 0)
+                    )}
+                  </Text>
+                </View>
+
                 <Input
                   label="Description"
                   placeholder="Land highlights, road width, landmarks..."
@@ -511,26 +630,26 @@ export default function CreateLandScreen() {
                 />
               </Card>
 
-              <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
                 2. Legal Documents Verification
               </Text>
               <View className="mb-5">
                 <DocumentChecklist docs={docs} onUpdateDoc={handleUpdateDoc} />
               </View>
 
-              <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
                 3. Upload Layout Picture
               </Text>
               <Card className="mb-5 space-y-3">
                 <View className="flex-row flex-wrap items-center justify-between gap-2">
                   <View className="flex-1">
-                    <Text className="text-sm font-bold text-[#15382f]">Layout Masterplan Image</Text>
-                    <Text className="text-xs text-[#5C6B62]">
+                    <Text className="text-base font-medium text-[#15382f]">Layout Masterplan Image</Text>
+                    <Text className="text-sm text-[#5C6B62]">
                       Shown on Step 2 and to buyers on the Layout page.
                     </Text>
                   </View>
                   {Platform.OS === 'web' && (
-                    <label className="cursor-pointer rounded-xl bg-[#15382f] px-4 py-2 text-xs font-bold text-white">
+                    <label className="cursor-pointer rounded-xl bg-[#15382f] px-4 py-2.5 text-sm font-bold text-white">
                       {layoutImageUrl ? 'Change Layout Image' : 'Upload Layout Image'}
                       <input
                         type="file"
@@ -550,15 +669,17 @@ export default function CreateLandScreen() {
             <View>
               <Card className="mb-4 space-y-2">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-sm font-bold text-[#15382f]">Uploaded Layout Preview</Text>
+                  <Text className="text-base font-bold text-[#15382f]">Uploaded Layout Preview</Text>
                   <Pressable onPress={() => setStep(1)}>
-                    <Text className="text-xs font-bold text-[#15382f] underline">
+                    <Text className="text-sm font-extrabold text-[#15382f] underline">
                       ← Edit Land / Layout Image
                     </Text>
                   </Pressable>
                 </View>
                 {renderLayoutPreview(190)}
               </Card>
+
+              {renderAllocationSummary()}
 
               <Card className="mb-4">
                 <View className="flex-row items-end gap-3">
@@ -574,7 +695,7 @@ export default function CreateLandScreen() {
                     onPress={handleGeneratePlots}
                     className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#15382f] px-5"
                   >
-                    <Text className="text-xs font-bold text-white">OK</Text>
+                    <Text className="text-sm font-extrabold text-white">OK</Text>
                   </Pressable>
                 </View>
               </Card>
@@ -585,15 +706,15 @@ export default function CreateLandScreen() {
                 return (
                   <Card key={p.localId} className="mb-3">
                     <View className="mb-2 flex-row items-center justify-between gap-2">
-                      <Text className="text-sm font-bold text-slate-900">Plot #{idx + 1}</Text>
+                      <Text className="text-base font-extrabold text-slate-900">Plot #{idx + 1}</Text>
                       <View className="flex-row items-center gap-3">
                         <View
-                          className={`rounded-full px-2.5 py-0.5 ${
+                          className={`rounded-full px-3 py-1 ${
                             photoCount > 0 ? 'bg-[#eaf0e8]' : 'bg-[#f7f8f4]'
                           }`}
                         >
                           <Text
-                            className={`text-[11px] font-bold ${
+                            className={`text-xs font-bold ${
                               photoCount > 0 ? 'text-[#2d6a4f]' : 'text-[#5c6b62]'
                             }`}
                           >
@@ -604,7 +725,7 @@ export default function CreateLandScreen() {
                         </View>
                         {plots.length > 1 && (
                           <Pressable onPress={() => handleRemovePlot(p.localId)}>
-                            <Text className="text-xs font-semibold text-rose-600">Remove</Text>
+                            <Text className="text-sm font-bold text-rose-600">Remove</Text>
                           </Pressable>
                         )}
                       </View>
@@ -643,6 +764,17 @@ export default function CreateLandScreen() {
                         keyboardType="numeric"
                         value={p.areaSqft}
                         onChangeText={(v) => handleUpdatePlot(p.localId, { areaSqft: v })}
+                        error={
+                          exceedsTotalSqft && (Number(p.areaSqft) || 0) > 0
+                            ? `Combined plots (${sumPlotSqft.toLocaleString(
+                                'en-IN'
+                              )} sq.ft) exceed land total (${totalLandSqftNum.toLocaleString(
+                                'en-IN'
+                              )} sq.ft) by ${(
+                                sumPlotSqft - totalLandSqftNum
+                              ).toLocaleString('en-IN')} sq.ft.`
+                            : undefined
+                        }
                         containerClassName="flex-1"
                       />
                       <Input
@@ -657,28 +789,30 @@ export default function CreateLandScreen() {
 
                     <Pressable
                       onPress={() => setEditingTourPlotId(p.localId)}
-                      className="mt-1 items-center rounded-xl border border-[#15382f] bg-[#f7f8f4] py-2.5"
+                      className="mt-1 items-center rounded-xl border border-[#15382f] bg-[#f7f8f4] py-3"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-sm font-extrabold text-[#15382f]">
                         {photoCount > 0
-                          ? 'Edit 360° Tour & Photos'
-                          : '+ Upload 360° View & Photos'}
+                          ? '🧭 Edit 360° Tour & Photos'
+                          : '🧭 + Upload 360° View & Photos'}
                       </Text>
                     </Pressable>
                   </Card>
                 );
               })}
 
+              {renderAllocationSummary()}
+
               <View className="mt-3 flex-row gap-3">
                 <Pressable
                   onPress={() => setStep(1)}
-                  className="items-center justify-center rounded-xl border border-[#15382f] bg-white px-5 py-3"
+                  className="items-center justify-center rounded-xl border border-[#15382f] bg-white px-5 py-3.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">← Back to Step 1</Text>
+                  <Text className="text-sm font-extrabold text-[#15382f]">← Back to Step 1</Text>
                 </Pressable>
                 <View className="flex-1">
                   <Button
-                    title={`Publish Land & ${plots.length} Plot(s)`}
+                    title={`Save Draft Land & ${plots.length} Plot(s)`}
                     onPress={handleSubmit}
                     loading={submitting}
                   />

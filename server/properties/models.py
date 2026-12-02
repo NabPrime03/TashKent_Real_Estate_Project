@@ -1,9 +1,50 @@
 from django.db import models
 class Project(models.Model):
     STATUS=[('draft','Draft'),('active','Active'),('closed','Closed')]
-    name=models.CharField(max_length=200); description=models.TextField(blank=True); location=models.CharField(max_length=255,blank=True); latitude=models.DecimalField(max_digits=9,decimal_places=6,null=True,blank=True); longitude=models.DecimalField(max_digits=9,decimal_places=6,null=True,blank=True); status=models.CharField(max_length=20,choices=STATUS,default='draft'); created_at=models.DateTimeField(auto_now_add=True)
+    name=models.CharField(max_length=200); description=models.TextField(blank=True); location=models.CharField(max_length=255,blank=True); latitude=models.DecimalField(max_digits=9,decimal_places=6,null=True,blank=True); longitude=models.DecimalField(max_digits=9,decimal_places=6,null=True,blank=True); price_per_sqft=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True); total_area_sqft=models.DecimalField(max_digits=14,decimal_places=2,null=True,blank=True); status=models.CharField(max_length=20,choices=STATUS,default='draft'); created_at=models.DateTimeField(auto_now_add=True)
     class Meta: db_table='projects'
     def __str__(self): return self.name
+
+
+class LandDocument(models.Model):
+    DOC_KEYS = [
+        ('ownership_record', 'Ownership Record / Title Deed'),
+        ('ec', 'Encumbrance Certificate (EC)'),
+        ('noc', 'No Objection Certificate (NOC)'),
+    ]
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='land_documents')
+    doc_key = models.CharField(max_length=40, choices=DOC_KEYS)
+    label = models.CharField(max_length=160)
+    reference_number = models.CharField(max_length=120, blank=True)
+    file = models.FileField(upload_to='land_docs/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'land_documents'
+        unique_together = ('project', 'doc_key')
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.project.name} - {self.doc_key}'
+
+
+class LandDocumentAccessLog(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='doc_access_logs')
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='doc_access_logs')
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=30)
+    email = models.EmailField()
+    city = models.CharField(max_length=120, blank=True, default='')
+    purpose = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'land_document_access_logs'
+        unique_together = ('project', 'user')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.project.name} - {self.user.username}'
 class Layout(models.Model):
     project=models.ForeignKey(Project,on_delete=models.CASCADE,related_name='layouts'); name=models.CharField(max_length=200); description=models.TextField(blank=True); layout_image=models.ImageField(upload_to='layouts/',blank=True)
     class Meta: db_table='layouts'

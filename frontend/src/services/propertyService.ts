@@ -1,4 +1,4 @@
-import { EnrichedLayout, EnrichedPlot, Layout, Plot, Project } from '@/types';
+import { DocAccessResponse, EnrichedLayout, EnrichedPlot, Layout, MyDocAccessItem, Plot, Project } from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
 
 export const propertyService = {
@@ -97,6 +97,35 @@ export const propertyService = {
   ): Promise<EnrichedLayout | null> {
     const all = await propertyService.getEnrichedLayouts();
     return all.find((l) => String(l.id) === String(id)) ?? null;
+  },
+
+  async checkLandDocAccess(projectId: number): Promise<DocAccessResponse> {
+    return apiRequest<DocAccessResponse>(
+      `/properties/projects/${projectId}/doc-access/`
+    );
+  },
+
+  async requestLandDocAccess(
+    projectId: number,
+    payload?: {
+      full_name?: string;
+      phone?: string;
+      email?: string;
+      city?: string;
+      purpose?: string;
+    }
+  ): Promise<DocAccessResponse> {
+    return apiRequest<DocAccessResponse>(
+      `/properties/projects/${projectId}/doc-access/`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    );
+  },
+
+  async getMyDocAccess(): Promise<MyDocAccessItem[]> {
+    return apiRequest<MyDocAccessItem[]>('/properties/projects/my-doc-access/');
   },
 };
 

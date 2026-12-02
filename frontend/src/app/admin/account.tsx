@@ -94,7 +94,7 @@ export default function AdminAccountScreen() {
 
   const [address, setAddress] = useState('');
   const [panNumber, setPanNumber] = useState('');
-  const [aadhaarLast4, setAadhaarLast4] = useState('');
+  const [aadhaarNumber, setAadhaarNumber] = useState('');
   const [aadhaarConsent, setAadhaarConsent] = useState(false);
 
   const [bankHolder, setBankHolder] = useState('');
@@ -120,7 +120,6 @@ export default function AdminAccountScreen() {
       ]);
       setDealerProfile(dealerRes.profile);
       setAddress(dealerRes.profile.address || '');
-      setAadhaarLast4(dealerRes.profile.aadhaar_last4 || '');
       setAadhaarConsent(Boolean(dealerRes.profile.kyc_consent_at));
       setBankHolder(dealerRes.profile.bank_holder || '');
       setBankName(dealerRes.profile.bank_name || '');
@@ -403,8 +402,8 @@ export default function AdminAccountScreen() {
                     Required Details Incomplete ({missingFields.length} remaining)
                   </Text>
                   <Text className="mt-1 text-xs text-[#6d4512]">
-                    Fill in all required fields below before adding or editing lands,
-                    layouts, or plots: {missingFields.join(' • ')}
+                    Fill in all required fields below before posting lands to
+                    clients: {missingFields.join(' • ')}
                   </Text>
                 </View>
               )}
@@ -618,12 +617,14 @@ export default function AdminAccountScreen() {
                     {editingCard === 'aadhaar' ? (
                       <View className="border-t border-[#edf0eb] pt-3">
                         <Input
-                          label="Last 4 Digits Only (Never store full 12 digits)"
-                          placeholder="4821"
+                          label="Full 12-Digit Aadhaar Number"
+                          placeholder="2345 6789 0123"
                           keyboardType="number-pad"
-                          maxLength={4}
-                          value={aadhaarLast4}
-                          onChangeText={setAadhaarLast4}
+                          maxLength={14}
+                          value={aadhaarNumber}
+                          onChangeText={(v) =>
+                            setAadhaarNumber(v.replace(/[^0-9\s-]/g, ''))
+                          }
                         />
                         <Pressable
                           onPress={() => setAadhaarConsent((v) => !v)}
@@ -652,13 +653,13 @@ export default function AdminAccountScreen() {
                           loading={submittingDoc === 'aadhaar'}
                           onPress={() =>
                             submitDoc('aadhaar', {
-                              aadhaar_last4: aadhaarLast4,
+                              aadhaar_number: aadhaarNumber,
                               consent: aadhaarConsent,
                             })
                           }
                         />
                         {renderComingSoonBanner('aadhaar', {
-                          aadhaar_last4: aadhaarLast4,
+                          aadhaar_number: aadhaarNumber,
                           consent: aadhaarConsent,
                         })}
                       </View>

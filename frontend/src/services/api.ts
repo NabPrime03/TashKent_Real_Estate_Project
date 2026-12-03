@@ -1,17 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 import { logger } from '@/utils/logger';
 
 const ACCESS_TOKEN_KEY = 'tashkent_access_token';
 const REFRESH_TOKEN_KEY = 'tashkent_refresh_token';
 
-const DEFAULT_BASE_URL =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:8000/api'
-    : 'http://localhost:8000/api';
-
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || DEFAULT_BASE_URL;
+  process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || '';
 
 export interface PaginatedResponse<T> {
   count: number;
@@ -97,6 +91,9 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error('EXPO_PUBLIC_API_URL is not configured in .env');
+  }
   const { skipAuth = false, headers, ...rest } = options;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${API_BASE_URL}${normalizedPath}`;

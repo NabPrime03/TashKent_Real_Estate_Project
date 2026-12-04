@@ -83,7 +83,7 @@ export default function BuyerRequestsScreen() {
     }
   }, []);
 
-  useSyncData(loadRequests, { intervalMs: 30_000 });
+  useSyncData(loadRequests, { intervalMs: 30_000, enabled: !modalOpen });
 
   const handleCancel = async (id: number) => {
     try {

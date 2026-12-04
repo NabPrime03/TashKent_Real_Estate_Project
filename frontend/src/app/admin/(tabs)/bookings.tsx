@@ -137,7 +137,7 @@ export default function AdminBookingsScreen() {
     }
   }, []);
 
-  useSyncData(loadBookings, { intervalMs: 30_000 });
+  useSyncData(loadBookings, { intervalMs: 30_000, enabled: !drawerBooking });
 
   const stats = useMemo(() => {
     const pendingList = bookings.filter((b) => isPendingStatus(b.status));

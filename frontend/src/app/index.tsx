@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowRight,
@@ -43,6 +43,7 @@ const DOC_BADGE_LABELS: Record<string, string> = {
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
 
   const [activeTab, setActiveTab] = useState<PublicTab>('overview');
@@ -64,9 +65,10 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (loading || !user) return;
+    if (pathname !== '/' && pathname !== '') return;
     const isAdmin = user.role === 'admin' || user.role === 'manager';
     router.replace(isAdmin ? '/admin' : '/user');
-  }, [user, loading]);
+  }, [user, loading, pathname]);
 
   useEffect(() => {
     let mounted = true;

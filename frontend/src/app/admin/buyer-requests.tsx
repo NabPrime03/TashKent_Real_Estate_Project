@@ -113,7 +113,7 @@ export default function AdminBuyerRequestsScreen() {
     }
   }, []);
 
-  useSyncData(loadData, { intervalMs: 30_000 });
+  useSyncData(loadData, { intervalMs: 30_000, enabled: !openReq });
 
   const openRequestDrawer = (item: AdminBuyerRequestItem) => {
     setOpenReq(item);

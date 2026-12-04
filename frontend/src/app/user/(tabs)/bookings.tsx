@@ -120,7 +120,10 @@ export default function UserBookingsScreen() {
     }
   }, []);
 
-  useSyncData(loadBookings, { intervalMs: 30_000 });
+  useSyncData(loadBookings, {
+    intervalMs: 30_000,
+    enabled: !docsBooking && !detailsBooking && !savedPaymentsOpen,
+  });
 
   const handlePayNow = async (booking: Booking) => {
     try {

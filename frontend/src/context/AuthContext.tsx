@@ -53,10 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const me = await authService.getMe();
-      setUser(me);
+      setUser((prev) =>
+        prev && JSON.stringify(prev) === JSON.stringify(me) ? prev : me
+      );
     } catch {
-      await authService.logout();
-      setUser(null);
+      // Ignore transient network/server errors during background sync;
+      // api.ts triggers onAuthFailure if a 401 refresh genuinely fails.
     } finally {
       setLoading(false);
     }

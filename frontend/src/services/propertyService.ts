@@ -8,10 +8,18 @@ import {
   MyDocAccessItem,
   Plot,
   Project,
+  PublicExploreProject,
 } from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
 
 export const propertyService = {
+  async getPublicExplore(): Promise<PublicExploreProject[]> {
+    return apiRequest<PublicExploreProject[]>(
+      '/properties/projects/public-explore/',
+      { skipAuth: true }
+    );
+  },
+
   async getProjects(): Promise<Project[]> {
     const res = await apiRequest<Project[] | PaginatedResponse<Project>>(
       '/properties/projects/'

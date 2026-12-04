@@ -46,7 +46,7 @@ def _is_staff_user(user):
 class ProjectViewSet(
     RequireCompleteDealerProfileForPublishMixin, viewsets.ModelViewSet
 ):
-    queryset = Project.objects.all().order_by("-id")
+    queryset = Project.objects.prefetch_related('land_documents').all().order_by("-id")
     serializer_class = ProjectSerializer
     permission_classes = [AdminOrReadOnly]
 
@@ -55,6 +55,76 @@ class ProjectViewSet(
         if _is_staff_user(self.request.user):
             return qs
         return qs.filter(status="active")
+
+    @action(
+        detail=False,
+        methods=['get'],
+        url_path='public-explore',
+        permission_classes=[permissions.AllowAny],
+    )
+    def public_explore(self, request):
+        projects = (
+            Project.objects.filter(status='active')
+            .prefetch_related('land_documents', 'layouts__plots__tour_photos')
+            .order_by('-id')
+        )
+        payload = []
+        for proj in projects:
+            all_plots = []
+            for lay in proj.layouts.all():
+                for pl in lay.plots.all():
+                    all_plots.append(pl)
+
+            total_plots = len(all_plots)
+            avail_plots = [
+                p for p in all_plots
+                if p.status == 'available' and p.available_fraction_units > 0
+            ]
+            min_10pct_prices = [
+                float(p.total_price) * 0.10
+                for p in (avail_plots or all_plots)
+                if p.total_price
+            ]
+            min_share_price = min(min_10pct_prices) if min_10pct_prices else 0.0
+
+            plot_summaries = []
+            for p in all_plots:
+                total_units = max(p.total_fraction_units or 100, 1)
+                avail_units = max(p.available_fraction_units or 0, 0)
+                avail_pct = round((avail_units / total_units) * 100)
+                total_price = float(p.total_price or 0)
+                plot_summaries.append({
+                    'id': p.id,
+                    'plot_number': p.plot_number,
+                    'facing': p.facing or '',
+                    'area_sqft': str(p.area_sqft),
+                    'total_price': str(p.total_price),
+                    'total_fraction_units': total_units,
+                    'available_fraction_units': avail_units,
+                    'available_pct': avail_pct,
+                    'share_price_1pct': round(total_price / total_units, 2),
+                    'tour_photo_count': p.tour_photos.count(),
+                    'status': p.status,
+                })
+
+            payload.append({
+                'id': proj.id,
+                'name': proj.name,
+                'description': proj.description,
+                'location': proj.location,
+                'zone': proj.zone,
+                'road_width': proj.road_width,
+                'latitude': str(proj.latitude) if proj.latitude is not None else None,
+                'longitude': str(proj.longitude) if proj.longitude is not None else None,
+                'total_area_sqft': str(proj.total_area_sqft) if proj.total_area_sqft is not None else None,
+                'price_per_sqft': str(proj.price_per_sqft) if proj.price_per_sqft is not None else None,
+                'verified_doc_keys': [d.doc_key for d in proj.land_documents.all()],
+                'total_plots': total_plots,
+                'available_plots': len(avail_plots),
+                'min_share_price': round(min_share_price, 2),
+                'plots': plot_summaries,
+            })
+        return Response(payload)
 
     @action(
         detail=True,

@@ -8,10 +8,26 @@ class LandDocumentSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'project', 'uploaded_at']
 
 class ProjectSerializer(serializers.ModelSerializer):
-    land_documents = LandDocumentSerializer(many=True, read_only=True)
+    land_documents = serializers.SerializerMethodField()
+    verified_doc_keys = serializers.SerializerMethodField()
+
     class Meta:
-        model=Project
-        fields='__all__'
+        model = Project
+        fields = '__all__'
+
+    def _is_authenticated(self):
+        req = self.context.get('request')
+        return bool(req and getattr(req, 'user', None) and req.user.is_authenticated)
+
+    def get_land_documents(self, obj):
+        if not self._is_authenticated():
+            return []
+        return LandDocumentSerializer(
+            obj.land_documents.all(), many=True, context=self.context
+        ).data
+
+    def get_verified_doc_keys(self, obj):
+        return [d.doc_key for d in obj.land_documents.all()]
 
 class LayoutSerializer(serializers.ModelSerializer):
     class Meta:
@@ -31,12 +47,35 @@ class PlotTourSpotSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'plot']
 
 class PlotSerializer(serializers.ModelSerializer):
-    unit_price=serializers.ReadOnlyField()
-    tour_photos = PlotTourPhotoSerializer(many=True, read_only=True)
-    tour_spots = PlotTourSpotSerializer(many=True, read_only=True)
+    unit_price = serializers.ReadOnlyField()
+    tour_photos = serializers.SerializerMethodField()
+    tour_spots = serializers.SerializerMethodField()
+    tour_photo_count = serializers.SerializerMethodField()
+
     class Meta:
-        model=Plot
-        fields='__all__'
+        model = Plot
+        fields = '__all__'
+
+    def _is_authenticated(self):
+        req = self.context.get('request')
+        return bool(req and getattr(req, 'user', None) and req.user.is_authenticated)
+
+    def get_tour_photos(self, obj):
+        if not self._is_authenticated():
+            return []
+        return PlotTourPhotoSerializer(
+            obj.tour_photos.all(), many=True, context=self.context
+        ).data
+
+    def get_tour_spots(self, obj):
+        if not self._is_authenticated():
+            return []
+        return PlotTourSpotSerializer(
+            obj.tour_spots.all(), many=True, context=self.context
+        ).data
+
+    def get_tour_photo_count(self, obj):
+        return obj.tour_photos.count()
 
 
 def serialize_buyer_request_docs(obj, request=None):

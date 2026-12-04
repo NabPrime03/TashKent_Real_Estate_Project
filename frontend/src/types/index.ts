@@ -117,6 +117,8 @@ export interface Project {
   name: string;
   description: string;
   location: string;
+  zone?: string;
+  road_width?: string;
   latitude: string | null;
   longitude: string | null;
   price_per_sqft?: string | null;
@@ -124,6 +126,39 @@ export interface Project {
   status: 'draft' | 'active' | 'closed';
   created_at: string;
   land_documents?: ServerLandDocument[];
+  verified_doc_keys?: LandDocKey[];
+}
+
+export interface PublicPlotSummary {
+  id: number;
+  plot_number: string;
+  facing: string;
+  area_sqft: string;
+  total_price: string;
+  total_fraction_units: number;
+  available_fraction_units: number;
+  available_pct: number;
+  share_price_1pct: number;
+  tour_photo_count: number;
+  status: 'available' | 'reserved' | 'sold' | 'blocked';
+}
+
+export interface PublicExploreProject {
+  id: number;
+  name: string;
+  description: string;
+  location: string;
+  zone: string;
+  road_width: string;
+  latitude: string | null;
+  longitude: string | null;
+  total_area_sqft: string | null;
+  price_per_sqft: string | null;
+  verified_doc_keys: LandDocKey[];
+  total_plots: number;
+  available_plots: number;
+  min_share_price: number;
+  plots: PublicPlotSummary[];
 }
 
 export type TourDirection = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se';
@@ -160,9 +195,11 @@ export interface Plot {
   id: number;
   layout: number;
   plot_number: string;
+  facing?: string;
   area_sqft: string;
   total_price: string;
   total_fraction_units: number;
+  tour_photo_count?: number;
   available_fraction_units: number;
   status: 'available' | 'reserved' | 'sold' | 'blocked';
   latitude: string | null;

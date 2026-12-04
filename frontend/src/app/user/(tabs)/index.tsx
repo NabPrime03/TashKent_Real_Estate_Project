@@ -172,7 +172,7 @@ export default function UserExploreScreen() {
           <View className="flex-col justify-between gap-4 md:flex-row md:items-end">
             <View className="max-w-[600px] gap-1.5">
               <Text className="text-[10px] font-bold tracking-[2.2px] text-[#b69d68]">
-                EXPLORE TASHKENT
+                EXPLORE MABREALITIES
               </Text>
               <Text
                 style={SERIF_STYLE}
@@ -363,7 +363,7 @@ export default function UserExploreScreen() {
           ))}
         </View>
 
-        {/* TashKent Brand Footer */}
+        {/* MabRealities Brand Footer */}
         <View className="mt-2 gap-5 rounded-2xl bg-[#15382f] p-6">
           <View className="flex-col justify-between gap-6 border-b border-white/15 pb-5 md:flex-row">
             <View className="max-w-sm gap-2">
@@ -373,7 +373,7 @@ export default function UserExploreScreen() {
                 </View>
                 <View>
                   <Text className="text-sm font-bold text-white">
-                    TashKent Real Estate
+                    MabRealities Real Estate
                   </Text>
                   <Text className="text-[10px] uppercase tracking-widest text-white/65">
                     Land &amp; Plot Registry
@@ -416,7 +416,7 @@ export default function UserExploreScreen() {
 
           <View className="flex-row flex-wrap items-center justify-between gap-3">
             <Text className="text-[11px] text-white/65">
-              © 2026 TashKent Land &amp; Plot Registry. All rights reserved.
+              © 2026 MabRealities Land &amp; Plot Registry. All rights reserved.
             </Text>
             <View className="flex-row flex-wrap gap-3">
               <Text className="text-[11px] text-white/65">✓ Registry Ready</Text>

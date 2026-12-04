@@ -161,7 +161,7 @@ export function Navbar() {
               style={SERIF_STYLE}
               className="text-[22px] font-semibold leading-6 tracking-tight text-[#15382f]"
             >
-              TashKent
+              MabRealities
             </Text>
             <Text className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#b69d68]">
               {isAdmin ? 'ADMIN REGISTRY' : 'PLOTTED LIVING & REGISTRY'}

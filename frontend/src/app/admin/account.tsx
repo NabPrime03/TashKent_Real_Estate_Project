@@ -706,7 +706,7 @@ export default function AdminAccountScreen() {
                       <View className="border-t border-[#edf0eb] pt-3">
                         <Input
                           label="Account Holder Name"
-                          placeholder="TashKent Real Estate"
+                          placeholder="MabRealities Real Estate"
                           value={bankHolder}
                           onChangeText={setBankHolder}
                         />

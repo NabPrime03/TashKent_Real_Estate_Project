@@ -127,7 +127,7 @@ export default function LandingPage() {
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
         <ActivityIndicator size="large" color="#15382f" />
         <Text className="mt-3 text-xs font-medium text-[#4A5D52]">
-          Loading TashKent Registry...
+          Loading MabRealities Registry...
         </Text>
       </View>
     );
@@ -155,7 +155,7 @@ export default function LandingPage() {
                 style={SERIF_STYLE}
                 className="text-lg font-extrabold tracking-tight text-[#15382f]"
               >
-                TashKent
+                MabRealities
               </Text>
               <Text className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#8C6D46]">
                 Land &amp; Plot Registry
@@ -809,7 +809,7 @@ export default function LandingPage() {
                       style={SERIF_STYLE}
                       className="text-lg font-extrabold text-white"
                     >
-                      TashKent
+                      MabRealities
                     </Text>
                     <Text className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#c6ad78]">
                       Land &amp; Plot Registry
@@ -873,7 +873,7 @@ export default function LandingPage() {
 
             <View className="flex-row flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-5">
               <Text className="text-[11px] text-[#D2E0D7]">
-                © {new Date().getFullYear()} TashKent Land &amp; Plot Registry.
+                © {new Date().getFullYear()} MabRealities Land &amp; Plot Registry.
                 All rights reserved.
               </Text>
               <Text className="text-[11px] font-semibold text-[#c6ad78]">

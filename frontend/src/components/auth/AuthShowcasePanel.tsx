@@ -73,7 +73,7 @@ export function AuthShowcasePanel({
     <View className="min-h-[340px] flex-1 justify-between rounded-2xl bg-[#15382f] p-6">
       <View>
         <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
-          TASHKENT REGISTRY
+          MABREALITIES REGISTRY
         </Text>
         <View className="mt-2 min-h-[38px] justify-center">
           <Text
@@ -106,7 +106,7 @@ export function AuthShowcasePanel({
 
       <View className="flex-row items-center justify-between border-t border-white/15 pt-3">
         <Text className="text-xs text-[#D2E0D7]">{footerLabel}</Text>
-        <Text className="text-xs font-bold text-[#c6ad78]">TashKent</Text>
+        <Text className="text-xs font-bold text-[#c6ad78]">MabRealities</Text>
       </View>
     </View>
   );

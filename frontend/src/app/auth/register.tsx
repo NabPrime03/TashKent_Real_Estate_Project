@@ -135,7 +135,7 @@ export default function RegisterScreen() {
             </View>
             <View>
               <Text className="text-base font-extrabold text-[#15382f]">
-                TashKent
+                MabRealities
               </Text>
               <Text className="text-[10px] font-medium uppercase tracking-widest text-[#6B7B70]">
                 Land & Plot Registry

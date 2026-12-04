@@ -26,7 +26,7 @@ export const DEFAULT_TERMS: TermsContent = {
     {
       number: '2',
       heading: 'Verified Land & Legal Documentation',
-      body: 'All lands listed on TashKent undergo verification of three mandatory documents prior to listing: (a) Ownership Record (Title Deed / RTC), (b) Encumbrance Certificate (EC), and (c) No Objection Certificate (NOC). Plots cannot be published without verified status on all three records.',
+      body: 'All lands listed on MabRealities undergo verification of three mandatory documents prior to listing: (a) Ownership Record (Title Deed / RTC), (b) Encumbrance Certificate (EC), and (c) No Objection Certificate (NOC). Plots cannot be published without verified status on all three records.',
     },
     {
       number: '3',

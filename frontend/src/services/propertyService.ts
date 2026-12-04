@@ -1,4 +1,14 @@
-import { DocAccessResponse, EnrichedLayout, EnrichedPlot, Layout, MyDocAccessItem, Plot, Project } from '@/types';
+import {
+  BuyerRequestItem,
+  CreateBuyerRequestPayload,
+  DocAccessResponse,
+  EnrichedLayout,
+  EnrichedPlot,
+  Layout,
+  MyDocAccessItem,
+  Plot,
+  Project,
+} from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
 
 export const propertyService = {
@@ -126,6 +136,49 @@ export const propertyService = {
 
   async getMyDocAccess(): Promise<MyDocAccessItem[]> {
     return apiRequest<MyDocAccessItem[]>('/properties/projects/my-doc-access/');
+  },
+
+  async getMyBuyerRequests(): Promise<BuyerRequestItem[]> {
+    const res = await apiRequest<
+      BuyerRequestItem[] | PaginatedResponse<BuyerRequestItem>
+    >('/properties/buyer-requests/');
+    return unwrapList(res);
+  },
+
+  async createBuyerRequest(
+    payload: CreateBuyerRequestPayload
+  ): Promise<BuyerRequestItem> {
+    return apiRequest<BuyerRequestItem>('/properties/buyer-requests/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async cancelBuyerRequest(id: number): Promise<BuyerRequestItem> {
+    return apiRequest<BuyerRequestItem>(
+      `/properties/buyer-requests/${id}/cancel/`,
+      { method: 'POST' }
+    );
+  },
+
+  async resendBuyerRequest(id: number): Promise<BuyerRequestItem> {
+    return apiRequest<BuyerRequestItem>(
+      `/properties/buyer-requests/${id}/resend/`,
+      { method: 'POST' }
+    );
+  },
+
+  async acknowledgeBuyerRequest(id: number): Promise<BuyerRequestItem> {
+    return apiRequest<BuyerRequestItem>(
+      `/properties/buyer-requests/${id}/acknowledge/`,
+      { method: 'POST' }
+    );
+  },
+
+  async deleteBuyerRequest(id: number): Promise<void> {
+    await apiRequest(`/properties/buyer-requests/${id}/`, {
+      method: 'DELETE',
+    });
   },
 };
 

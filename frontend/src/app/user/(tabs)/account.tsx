@@ -14,6 +14,7 @@ const SERIF_STYLE =
   Platform.OS === 'web'
     ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
     : undefined;
+import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncData } from '@/hooks/useSyncData';
 import { bookingService } from '@/services/bookingService';
@@ -186,28 +187,38 @@ export default function UserAccountScreen() {
                     </View>
                   </View>
 
-                  <Pressable
-                    onPress={() => {
-                      setUsername(user?.username || '');
-                      setFirstName(user?.first_name || '');
-                      setLastName(user?.last_name || '');
-                      setPhone(user?.phone || '');
-                      setAlternatePhone(user?.alternate_phone || '');
-                      setEmail(user?.email || '');
-                      setDob(user?.date_of_birth || '');
-                      setApartment(user?.apartment || '');
-                      setAddress(user?.address || '');
-                      setCity(user?.city || '');
-                      setStateName(user?.state || '');
-                      setPincode(user?.pincode || '');
-                      setEditing(true);
-                    }}
-                    className="self-start rounded-lg bg-[#f7f8f4] px-4 py-2.5 md:self-auto"
-                  >
-                    <Text className="text-xs font-bold text-[#15382f]">
-                      Edit Profile
-                    </Text>
-                  </Pressable>
+                  <View className="flex-row flex-wrap items-center gap-2 self-start md:self-auto">
+                    <Pressable
+                      onPress={() => router.push('/user/requests')}
+                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
+                    >
+                      <Text className="text-xs font-bold text-white">
+                        My Requests →
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setUsername(user?.username || '');
+                        setFirstName(user?.first_name || '');
+                        setLastName(user?.last_name || '');
+                        setPhone(user?.phone || '');
+                        setAlternatePhone(user?.alternate_phone || '');
+                        setEmail(user?.email || '');
+                        setDob(user?.date_of_birth || '');
+                        setApartment(user?.apartment || '');
+                        setAddress(user?.address || '');
+                        setCity(user?.city || '');
+                        setStateName(user?.state || '');
+                        setPincode(user?.pincode || '');
+                        setEditing(true);
+                      }}
+                      className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
+                    >
+                      <Text className="text-xs font-bold text-[#15382f]">
+                        Edit Profile
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               </View>
 

@@ -1,10 +1,12 @@
+from django.utils import timezone
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from verification.utils import get_missing_dealer_fields
-from .models import LandDocumentAccessLog, Layout, Plot, Project
-from .serializers import LandDocumentSerializer, LayoutSerializer, PlotSerializer, ProjectSerializer
+from .models import BuyerRequest, LandDocumentAccessLog, Layout, Plot, Project
+from .serializers import BuyerRequestSerializer, LandDocumentSerializer, LayoutSerializer, PlotSerializer, ProjectSerializer
+from notifications.utils import notify_admins
 
 
 class AdminOrReadOnly(permissions.BasePermission):
@@ -104,7 +106,7 @@ class ProjectViewSet(
         city = (user.city or request.data.get('city') or '').strip()
         purpose = (request.data.get('purpose') or '').strip()
 
-        LandDocumentAccessLog.objects.get_or_create(
+        log_obj, created_log = LandDocumentAccessLog.objects.get_or_create(
             project=project,
             user=user,
             defaults={
@@ -115,6 +117,15 @@ class ProjectViewSet(
                 'purpose': purpose,
             },
         )
+        if created_log:
+            notify_admins(
+                category='document',
+                target_page='doc-requests',
+                target_type='doc_access',
+                target_id=log_obj.id,
+                title=f'Legal Docs Requested: {project.name}',
+                message=f'{full_name} (@{user.username}) unlocked legal documents for {project.name}.',
+            )
         docs = LandDocumentSerializer(
             project.land_documents.all(), many=True, context={'request': request}
         ).data
@@ -175,3 +186,85 @@ class PlotViewSet(viewsets.ModelViewSet):
         if _is_staff_user(self.request.user):
             return qs
         return qs.filter(layout__project__status="active")
+
+
+class BuyerRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = BuyerRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ['get', 'post', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        return (
+            BuyerRequest.objects.filter(user=self.request.user)
+            .select_related('project', 'plot', 'user')
+            .prefetch_related('attached_land_docs')
+            .order_by('-created_at')
+        )
+
+    def create(self, request, *args, **kwargs):
+        user = request.user
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip()
+        phone = (user.phone or '').strip()
+        email = (user.email or '').strip()
+        city = (user.city or '').strip()
+
+        missing = []
+        if not full_name:
+            missing.append('Full Name')
+        if not phone:
+            missing.append('Phone Number')
+        if not email:
+            missing.append('Email')
+        if missing:
+            return Response(
+                {
+                    'detail': f"Please update your Account details first ({', '.join(missing)}).",
+                    'missing_fields': missing,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        ser = self.get_serializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        instance = ser.save(
+            user=user,
+            full_name=full_name,
+            phone=phone,
+            email=email,
+            city=city,
+            status='pending',
+        )
+        target_name = instance.project.name if instance.project else 'General Request'
+        notify_admins(
+            category='request',
+            target_page='requests',
+            target_type='request',
+            target_id=instance.id,
+            title=f'New Buyer Request: {instance.request_label}',
+            message=f'{full_name} (@{user.username}) asked about {target_name}.',
+        )
+        return Response(self.get_serializer(instance).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], url_path='cancel')
+    def cancel(self, request, pk=None):
+        req_obj = self.get_object()
+        if req_obj.status in ('pending', 'in_progress'):
+            req_obj.status = 'cancelled'
+            req_obj.save(update_fields=['status', 'updated_at'])
+        return Response(self.get_serializer(req_obj).data)
+
+    @action(detail=True, methods=['post'], url_path='resend')
+    def resend(self, request, pk=None):
+        req_obj = self.get_object()
+        if req_obj.status == 'cancelled':
+            req_obj.status = 'pending'
+            req_obj.save(update_fields=['status', 'updated_at'])
+        return Response(self.get_serializer(req_obj).data)
+
+    @action(detail=True, methods=['post'], url_path='acknowledge')
+    def acknowledge(self, request, pk=None):
+        req_obj = self.get_object()
+        req_obj.buyer_acknowledged = True
+        req_obj.buyer_acknowledged_at = timezone.now()
+        req_obj.save(update_fields=['buyer_acknowledged', 'buyer_acknowledged_at', 'updated_at'])
+        return Response(self.get_serializer(req_obj).data)

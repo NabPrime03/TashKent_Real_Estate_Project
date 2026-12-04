@@ -12,11 +12,13 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { WebView } from 'react-native-webview';
 import { EnrichedLayout, EnrichedPlot, ServerLandDocument } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncData } from '@/hooks/useSyncData';
 import { propertyService } from '@/services/propertyService';
 import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { BuyerRequestModal } from '@/components/buyer/BuyerRequestModal';
 import { showAlert } from '@/utils/alert';
 import { formatCurrency } from '@/utils/format';
 
@@ -45,22 +47,47 @@ function getStatusLabel(status: EnrichedPlot['status']): string {
   return 'SOLD';
 }
 
-function getBlockColors(status: EnrichedPlot['status']) {
-  if (status === 'available') {
+function getBlockColors(plot: EnrichedPlot) {
+  const total = plot.total_fraction_units || 0;
+  const avail = plot.available_fraction_units || 0;
+  const ratio =
+    plot.status === 'sold' || plot.status === 'blocked' || total <= 0
+      ? 0
+      : Math.max(0, Math.min(1, avail / total));
+
+  if (ratio <= 0) {
     return {
-      container: 'bg-[#d6e7d3]/95 border-[#9ec198]',
-      text: 'text-[#15382f]',
+      container: 'bg-[#fee2e2]/95 border-[#ef4444]',
+      text: 'text-[#991b1b]',
     };
   }
-  if (status === 'reserved') {
+  if (ratio <= 0.25) {
     return {
-      container: 'bg-[#f2dab2]/95 border-[#d7af6d]',
-      text: 'text-[#6d4512]',
+      container: 'bg-[#ffedd5]/95 border-[#f97316]',
+      text: 'text-[#9a3412]',
+    };
+  }
+  if (ratio <= 0.5) {
+    return {
+      container: 'bg-[#fef3c7]/95 border-[#eab308]',
+      text: 'text-[#854d0e]',
+    };
+  }
+  if (ratio <= 0.75) {
+    return {
+      container: 'bg-[#ecfccb]/95 border-[#84cc16]',
+      text: 'text-[#3f6212]',
+    };
+  }
+  if (ratio < 1) {
+    return {
+      container: 'bg-[#dcfce7]/95 border-[#4ade80]',
+      text: 'text-[#166534]',
     };
   }
   return {
-    container: 'bg-[#dde0df]/95 border-[#b7bcbc]',
-    text: 'text-[#4b5563]',
+    container: 'bg-[#d6e7d3]/95 border-[#22c55e]',
+    text: 'text-[#15382f]',
   };
 }
 
@@ -79,7 +106,9 @@ export default function LayoutDetailScreen() {
   const [docsSubmitting, setDocsSubmitting] = useState(false);
   const [docsMode, setDocsMode] = useState<'incomplete' | 'form' | 'list'>('form');
   const [landDocs, setLandDocs] = useState<ServerLandDocument[]>([]);
+  const [viewingDoc, setViewingDoc] = useState<ServerLandDocument | null>(null);
   const [docPurpose, setDocPurpose] = useState('');
+  const [reqModalOpen, setReqModalOpen] = useState(false);
 
   const loadLayout = useCallback(async () => {
     if (!id) return;
@@ -230,14 +259,34 @@ export default function LayoutDetailScreen() {
                 {address}
               </Text>
             </View>
-            <Pressable
-              onPress={handleOpenLegalDocs}
-              className="ml-auto rounded-xl bg-[#c6ad78] px-4 py-2"
-            >
-              <Text className="text-xs font-extrabold text-[#15382f]">
-                🛡️ Legal Documents ↗
-              </Text>
-            </Pressable>
+            <View className="ml-auto flex-row flex-wrap items-center gap-2">
+              <Pressable
+                onPress={() => {
+                  if (!user) {
+                    showAlert(
+                      'Sign In Required',
+                      'Please sign in to send a request.'
+                    );
+                    router.push('/auth/login');
+                    return;
+                  }
+                  setReqModalOpen(true);
+                }}
+                className="rounded-xl border border-white/25 bg-white/10 px-4 py-2"
+              >
+                <Text className="text-xs font-bold text-white">
+                  💬 Request / Contact Admin
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleOpenLegalDocs}
+                className="rounded-xl bg-[#c6ad78] px-4 py-2"
+              >
+                <Text className="text-xs font-extrabold text-[#15382f]">
+                  🛡️ Legal Documents ↗
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <Text
@@ -456,8 +505,16 @@ export default function LayoutDetailScreen() {
               ) : (
                 <View className="relative z-10 -mx-1.5 flex-row flex-wrap">
                   {visibleBlocks.map((p) => {
-                    const colors = getBlockColors(p.status);
+                    const colors = getBlockColors(p);
                     const tourCount = p.tour_photos?.length || 0;
+                    const totalUnits = p.total_fraction_units || 0;
+                    const availUnits = p.available_fraction_units || 0;
+                    const availArea =
+                      p.available_area_sqft !== undefined
+                        ? Number(p.available_area_sqft)
+                        : totalUnits > 0
+                          ? (Number(p.area_sqft || 0) * availUnits) / totalUnits
+                          : 0;
                     return (
                       <View
                         key={p.id}
@@ -465,7 +522,7 @@ export default function LayoutDetailScreen() {
                       >
                         <Pressable
                           onPress={() => router.push(`/user/plot/${p.id}`)}
-                          className={`min-h-[88px] justify-between rounded-xl border-2 p-3 active:opacity-85 ${colors.container}`}
+                          className={`min-h-[104px] justify-between rounded-xl border-2 p-3 active:opacity-85 ${colors.container}`}
                         >
                           <View className="flex-row items-center justify-between gap-1">
                             <Text
@@ -483,23 +540,30 @@ export default function LayoutDetailScreen() {
                             )}
                           </View>
 
-                          <Text
-                            className={`my-1 text-[10px] font-bold tracking-wider opacity-85 ${colors.text}`}
-                          >
-                            {getStatusLabel(p.status)}
-                          </Text>
+                          <View className="my-1 flex-row items-center justify-between gap-1">
+                            <Text
+                              className={`text-[10px] font-bold tracking-wider opacity-85 ${colors.text}`}
+                            >
+                              {getStatusLabel(p.status)}
+                            </Text>
+                            <Text
+                              className={`text-[10px] font-bold ${colors.text}`}
+                            >
+                              {availUnits}/{totalUnits} units
+                            </Text>
+                          </View>
 
                           <View className="flex-row items-center justify-between border-t border-black/10 pt-1">
                             <Text
                               className={`text-[10px] font-semibold opacity-90 ${colors.text}`}
                             >
-                              {Number(p.area_sqft || 0).toLocaleString('en-IN')}{' '}
-                              sf
+                              {Math.round(availArea).toLocaleString('en-IN')}{' '}
+                              sf avail
                             </Text>
                             <Text
                               className={`text-[10px] font-bold ${colors.text}`}
                             >
-                              {formatShortPrice(p.total_price)}
+                              {formatShortPrice(p.available_price ?? p.total_price)}
                             </Text>
                           </View>
                         </Pressable>
@@ -766,17 +830,11 @@ export default function LayoutDetailScreen() {
                         </Text>
                       </View>
                       <Pressable
-                        onPress={() => {
-                          if (Platform.OS === 'web') {
-                            window.open(doc.file, '_blank', 'noopener,noreferrer');
-                          } else {
-                            Linking.openURL(doc.file);
-                          }
-                        }}
+                        onPress={() => setViewingDoc(doc)}
                         className="rounded-lg bg-[#15382f] px-3.5 py-2"
                       >
                         <Text className="text-xs font-bold text-white">
-                          Open PDF ↗
+                          View Doc
                         </Text>
                       </Pressable>
                     </View>
@@ -787,6 +845,76 @@ export default function LayoutDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Document Viewer Overlay Card */}
+      <Modal
+        visible={Boolean(viewingDoc)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingDoc(null)}
+      >
+        <View className="flex-1 items-center justify-center bg-black/70 p-4">
+          <View className="h-[85%] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
+            <View className="flex-row items-center justify-between gap-3 bg-[#15382f] px-5 py-3.5">
+              <View className="flex-1">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
+                  DOCUMENT PREVIEW
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="text-sm font-bold text-white"
+                >
+                  {viewingDoc?.label}
+                  {viewingDoc?.reference_number
+                    ? ` • Ref #${viewingDoc.reference_number}`
+                    : ''}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setViewingDoc(null)}
+                className="rounded-lg bg-[#c6ad78] px-3 py-1.5"
+              >
+                <Text className="text-xs font-bold text-[#15382f]">
+                  ✕ Close
+                </Text>
+              </Pressable>
+            </View>
+
+            <View className="flex-1 bg-[#f7f8f4]">
+              {viewingDoc &&
+                (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(viewingDoc.file) ? (
+                  <Image
+                    source={{ uri: viewingDoc.file }}
+                    className="h-full w-full"
+                    resizeMode="contain"
+                  />
+                ) : Platform.OS === 'web' ? (
+                  <iframe
+                    src={`${viewingDoc.file}#toolbar=0&navpanes=0&scrollbar=1`}
+                    title={viewingDoc.label}
+                    style={{ width: '100%', height: '100%', border: 'none' }}
+                  />
+                ) : (
+                  <WebView
+                    source={{ uri: viewingDoc.file }}
+                    style={{ flex: 1 }}
+                  />
+                ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <BuyerRequestModal
+        visible={reqModalOpen}
+        onClose={() => setReqModalOpen(false)}
+        defaultProjectId={projectId}
+        onSubmitted={() =>
+          showAlert(
+            'Request Sent',
+            'Your request has been sent to the admin team. You can track it under My Requests.'
+          )
+        }
+      />
     </ScrollView>
   );
 }

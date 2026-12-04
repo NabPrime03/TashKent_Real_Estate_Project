@@ -125,6 +125,14 @@ export default function AdminDashboardScreen() {
 
                   <View className="flex-row flex-wrap gap-2.5">
                     <Pressable
+                      onPress={() => router.push('/admin/buyer-requests')}
+                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
+                    >
+                      <Text className="text-xs font-bold text-white">
+                        💬 Buyer Requests
+                      </Text>
+                    </Pressable>
+                    <Pressable
                       onPress={() => router.push('/admin/doc-requests')}
                       className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
                     >

@@ -14,8 +14,9 @@ const SERIF_STYLE =
     : undefined;
 import { router, useLocalSearchParams } from 'expo-router';
 import { EnrichedPlot, PaymentMode } from '@/types';
+import { useAuth } from '@/context/AuthContext';
 import { propertyService } from '@/services/propertyService';
-import { bookingService } from '@/services/bookingService';
+import { verificationService } from '@/services/verificationService';
 import { showAlert } from '@/utils/alert';
 import {
   calculateMonthlyEmi,
@@ -32,9 +33,10 @@ const EMI_TENURES = [6, 12, 24, 36];
 
 export default function PlotCheckoutScreen() {
   const { plotId, units } = useLocalSearchParams<{ plotId: string; units: string }>();
+  const { user } = useAuth();
   const [plot, setPlot] = useState<EnrichedPlot | null>(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [hasKyc, setHasKyc] = useState(false);
 
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('full');
   const [emiMonths, setEmiMonths] = useState(12);
@@ -46,8 +48,12 @@ export default function PlotCheckoutScreen() {
     if (!plotId) return;
     (async () => {
       try {
-        const data = await propertyService.getEnrichedPlotById(plotId);
+        const [data, verRes] = await Promise.all([
+          propertyService.getEnrichedPlotById(plotId),
+          verificationService.getBuyerStatus().catch(() => ({ records: [] })),
+        ]);
         setPlot(data);
+        setHasKyc((verRes?.records?.length || 0) > 0);
       } finally {
         setLoading(false);
       }
@@ -73,7 +79,21 @@ export default function PlotCheckoutScreen() {
   const emiDetails = calculateMonthlyEmi(payableAmount, emiMonths);
   const lockEndDate = getThreeYearLockEndDate(new Date().toISOString());
 
-  const handleConfirmPurchase = async () => {
+  const missingFields: string[] = [];
+  if (!user?.first_name?.trim()) missingFields.push('Full Name');
+  if (!user?.phone?.trim()) missingFields.push('Phone Number');
+  if (!user?.email?.trim()) missingFields.push('Email Address');
+  if (!user?.address?.trim()) missingFields.push('Residential Address');
+  const profileComplete = missingFields.length === 0;
+
+  const handleProceedToPayment = () => {
+    if (!profileComplete) {
+      showAlert(
+        'Account Details Required',
+        `Please complete your ${missingFields.join(', ')} in Account before proceeding.`
+      );
+      return;
+    }
     if (!acceptedTerms) {
       showAlert(
         'Agreement Required',
@@ -82,33 +102,15 @@ export default function PlotCheckoutScreen() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const booking = await bookingService.createBooking(plot.id, fractionUnits);
-      const payment = await bookingService.createPayment(booking.id);
-      await bookingService.confirmDemoPayment(payment.id);
-      await bookingService.saveLocalAgreement({
-        bookingId: booking.id,
-        plotId: plot.id,
-        acceptedAt: new Date().toISOString(),
-        lockYears: 3,
+    router.push({
+      pathname: '/user/plot/payment',
+      params: {
+        plotId: String(plot.id),
+        units: String(fractionUnits),
         paymentMode,
-        emiMonths: paymentMode === 'emi' ? emiMonths : undefined,
-        monthlyEmi: paymentMode === 'emi' ? emiDetails.monthlyEmi : undefined,
-      });
-
-      showAlert(
-        'Ownership Confirmed!',
-        `You now own ${sharePct.toFixed(0)}% (${formatArea(ownedArea)}) of Plot #${
-          plot.plot_number
-        }.`
-      );
-      router.replace('/user/account');
-    } catch (err: any) {
-      showAlert('Checkout Failed', err?.message || 'Unable to complete booking.');
-    } finally {
-      setSubmitting(false);
-    }
+        emiMonths: String(emiMonths),
+      },
+    });
   };
 
   return (
@@ -133,6 +135,67 @@ export default function PlotCheckoutScreen() {
           <Text className="mb-5 text-xs text-[#5C6B62]">
             Plot #{plot.plot_number} • {sharePct.toFixed(0)}% Ownership Share
           </Text>
+
+        {/* Buyer Account & KYC Check */}
+        <Card className="mb-4">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Buyer Account Details
+            </Text>
+            <View
+              className={`rounded-full px-2.5 py-0.5 ${
+                profileComplete ? 'bg-emerald-100' : 'bg-amber-100'
+              }`}
+            >
+              <Text
+                className={`text-[10px] font-bold uppercase ${
+                  profileComplete ? 'text-emerald-800' : 'text-amber-800'
+                }`}
+              >
+                {profileComplete ? 'Verified Ready' : 'Incomplete'}
+              </Text>
+            </View>
+          </View>
+
+          {profileComplete ? (
+            <View className="mt-3 gap-1.5 rounded-xl bg-[#f7f8f4] p-3">
+              <Text className="text-sm font-bold text-[#15382f]">
+                {user?.first_name} {user?.last_name || ''}
+              </Text>
+              <Text className="text-xs text-[#5C6B62]">
+                {user?.phone} • {user?.email}
+              </Text>
+              <Text className="text-xs text-[#5C6B62]">
+                {user?.address}
+                {user?.city ? `, ${user.city}` : ''}
+                {user?.pincode ? ` - ${user.pincode}` : ''}
+              </Text>
+              <Text className="mt-1 text-[11px] font-semibold text-emerald-700">
+                {hasKyc
+                  ? '✓ KYC Submitted on Account'
+                  : '• Optional: Submit PAN/Aadhaar KYC in Account'}
+              </Text>
+            </View>
+          ) : (
+            <View className="mt-3 gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+              <Text className="text-xs font-bold text-amber-900">
+                Complete your Account details before checkout:
+              </Text>
+              <Text className="text-xs text-amber-800">
+                Missing: {missingFields.join(', ')}
+              </Text>
+              <Pressable
+                onPress={() => router.push('/user/account')}
+                className="self-start rounded-lg bg-[#15382f] px-3.5 py-2"
+              >
+                <Text className="text-xs font-bold text-white">
+                  Complete Details in Account →
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </Card>
+
         {/* Order Summary */}
         <Card className="mb-4">
           <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -284,15 +347,16 @@ export default function PlotCheckoutScreen() {
 
         <Button
           title={
-            paymentMode === 'emi'
-              ? `Confirm 3-Year Agreement & Start EMI (${formatCurrency(
-                  emiDetails.monthlyEmi
-                )}/mo)`
-              : `Confirm 3-Year Agreement & Pay ${formatCurrency(payableAmount)}`
+            !profileComplete
+              ? 'Complete Buyer Account Details to Continue'
+              : paymentMode === 'emi'
+                ? `Proceed to Payment (${formatCurrency(
+                    emiDetails.monthlyEmi
+                  )}/mo)`
+                : `Proceed to Payment (${formatCurrency(payableAmount)})`
           }
-          onPress={handleConfirmPurchase}
-          loading={submitting}
-          disabled={!acceptedTerms}
+          onPress={handleProceedToPayment}
+          disabled={!acceptedTerms || !profileComplete}
         />
         </View>
       </ScrollView>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -15,6 +15,7 @@ import { adminService } from '@/services/adminService';
 import { useSyncData } from '@/hooks/useSyncData';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { PageAlertBanner } from '@/components/common/PageAlertBanner';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -27,6 +28,8 @@ export default function AdminDocRequestsScreen() {
   const [userFilter, setUserFilter] = useState<'all' | 'existing' | 'new'>('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [highlightedLogId, setHighlightedLogId] = useState<number | null>(null);
+  const listRef = useRef<FlatList<AdminDocAccessLog>>(null);
 
   const loadLogs = useCallback(async () => {
     try {
@@ -60,6 +63,7 @@ export default function AdminDocRequestsScreen() {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={filtered}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{
@@ -86,6 +90,23 @@ export default function AdminDocRequestsScreen() {
               >
                 <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
               </Pressable>
+
+              <PageAlertBanner
+                page="doc-requests"
+                onJumpToTarget={(targetId) => {
+                  if (!targetId) return;
+                  const idx = filtered.findIndex((l) => l.id === targetId);
+                  if (idx >= 0) {
+                    listRef.current?.scrollToIndex({
+                      index: idx,
+                      animated: true,
+                      viewPosition: 0.2,
+                    });
+                  }
+                  setHighlightedLogId(targetId);
+                  setTimeout(() => setHighlightedLogId(null), 1800);
+                }}
+              />
 
               <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
                 DOCUMENT ACCESS LOGS
@@ -143,7 +164,13 @@ export default function AdminDocRequestsScreen() {
             </View>
           }
           renderItem={({ item }) => (
-            <Card className="mb-3 border border-[#dce3da]">
+            <Card
+              className={
+                highlightedLogId === item.id
+                  ? 'mb-3 border-2 border-[#047857] bg-[#f0fdf4]'
+                  : 'mb-3 border border-[#dce3da]'
+              }
+            >
               <View className="flex-row flex-wrap items-start justify-between gap-2">
                 <View className="flex-1">
                   <View className="flex-row flex-wrap items-center gap-2">

@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  AdminBuyerRequestItem,
   AdminDashboardStats,
   AdminDocAccessLog,
   AdminUser,
   Booking,
+  BuyerRequestStatus,
   DocumentItem,
   LandVerificationDoc,
   Layout,
@@ -60,6 +62,53 @@ export const adminService = {
       AdminDocAccessLog[] | PaginatedResponse<AdminDocAccessLog>
     >('/admin/doc-access-logs/');
     return unwrapList(res);
+  },
+
+  async getBuyerRequests(): Promise<AdminBuyerRequestItem[]> {
+    const res = await apiRequest<
+      AdminBuyerRequestItem[] | PaginatedResponse<AdminBuyerRequestItem>
+    >('/admin/buyer-requests/');
+    return unwrapList(res);
+  },
+
+  async updateBuyerRequest(
+    id: number,
+    payload: {
+      status?: BuyerRequestStatus;
+      admin_reply?: string;
+      proposed_slot?: string;
+      attached_land_doc_ids?: number[];
+      admin_attachment?: any;
+    }
+  ): Promise<AdminBuyerRequestItem> {
+    if (payload.admin_attachment) {
+      const form = new FormData();
+      if (payload.status) form.append('status', payload.status);
+      if (payload.admin_reply !== undefined) {
+        form.append('admin_reply', payload.admin_reply);
+      }
+      if (payload.proposed_slot !== undefined) {
+        form.append('proposed_slot', payload.proposed_slot);
+      }
+      if (payload.attached_land_doc_ids !== undefined) {
+        form.append(
+          'attached_land_doc_ids',
+          JSON.stringify(payload.attached_land_doc_ids)
+        );
+      }
+      form.append('admin_attachment', payload.admin_attachment);
+      return apiRequest<AdminBuyerRequestItem>(
+        `/admin/buyer-requests/${id}/`,
+        {
+          method: 'PATCH',
+          body: form,
+        }
+      );
+    }
+    return apiRequest<AdminBuyerRequestItem>(`/admin/buyer-requests/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   },
 
   async createProject(payload: CreateProjectPayload): Promise<Project> {
@@ -321,6 +370,18 @@ export const adminService = {
 
   async approveBooking(id: number): Promise<Booking> {
     return apiRequest<Booking>(`/admin/bookings/${id}/approve/`, {
+      method: 'POST',
+    });
+  },
+
+  async approveBookingPayment(id: number): Promise<Booking> {
+    return apiRequest<Booking>(`/admin/bookings/${id}/approve_payment/`, {
+      method: 'POST',
+    });
+  },
+
+  async rejectBookingPayment(id: number): Promise<Booking> {
+    return apiRequest<Booking>(`/admin/bookings/${id}/reject_payment/`, {
       method: 'POST',
     });
   },

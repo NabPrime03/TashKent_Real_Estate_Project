@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -9,6 +9,8 @@ import {
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncData } from '@/hooks/useSyncData';
+import { notificationService } from '@/services/notificationService';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -18,6 +20,7 @@ const SERIF_STYLE =
 interface NavItem {
   label: string;
   href: string;
+  badgeKey?: string;
   match: (path: string) => boolean;
 }
 
@@ -27,6 +30,19 @@ export function Navbar() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  const loadSummary = useCallback(async () => {
+    if (!user) return;
+    try {
+      const summary = await notificationService.getSummary();
+      setCounts(summary.counts || {});
+    } catch {
+      // Ignore silent background errors
+    }
+  }, [user]);
+
+  useSyncData(loadSummary, { intervalMs: 30_000, enabled: Boolean(user) });
 
   if (!user) return null;
 
@@ -43,6 +59,7 @@ export function Navbar() {
         {
           label: 'Lands & Plots',
           href: '/admin/lands',
+          badgeKey: 'lands',
           match: (p) =>
             p.startsWith('/admin/lands') ||
             p.startsWith('/admin/create-land'),
@@ -50,12 +67,21 @@ export function Navbar() {
         {
           label: 'Bookings',
           href: '/admin/bookings',
+          badgeKey: 'bookings',
           match: (p) => p.startsWith('/admin/bookings'),
         },
         {
           label: 'Registry',
           href: '/admin/manage',
           match: (p) => p.startsWith('/admin/manage'),
+        },
+        {
+          label: 'Requests',
+          href: '/admin/buyer-requests',
+          badgeKey: 'requests',
+          match: (p) =>
+            p.startsWith('/admin/buyer-requests') ||
+            p.startsWith('/admin/doc-requests'),
         },
         {
           label: 'Account',
@@ -73,6 +99,7 @@ export function Navbar() {
         {
           label: 'Layouts',
           href: '/user/layouts',
+          badgeKey: 'layouts',
           match: (p) =>
             p.startsWith('/user/layouts') ||
             p.startsWith('/user/layout') ||
@@ -81,11 +108,19 @@ export function Navbar() {
         {
           label: 'My Bookings',
           href: '/user/bookings',
+          badgeKey: 'bookings',
           match: (p) => p.startsWith('/user/bookings'),
+        },
+        {
+          label: 'My Requests',
+          href: '/user/requests',
+          badgeKey: 'requests',
+          match: (p) => p.startsWith('/user/requests'),
         },
         {
           label: 'Account',
           href: '/user/account',
+          badgeKey: 'account',
           match: (p) => p.startsWith('/user/account'),
         },
       ];
@@ -140,11 +175,12 @@ export function Navbar() {
             <View className="flex-1 flex-row flex-wrap items-center justify-center gap-1 rounded-full border border-[#e7ebe4] bg-[#f7f8f4] px-2 py-1">
               {navItems.map((item) => {
                 const active = item.match(pathname);
+                const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
                 return (
                   <Pressable
                     key={item.href}
                     onPress={() => handleNavigate(item.href)}
-                    className={`rounded-full px-3.5 py-1.5 ${
+                    className={`flex-row items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
                       active ? 'bg-[#15382f]' : 'hover:bg-[#eaf0e8]'
                     }`}
                   >
@@ -155,6 +191,21 @@ export function Navbar() {
                     >
                       {item.label}
                     </Text>
+                    {badgeCount > 0 && (
+                      <View
+                        className={`min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 ${
+                          active ? 'bg-[#c6ad78]' : 'bg-[#15382f]'
+                        }`}
+                      >
+                        <Text
+                          className={`text-[10px] font-extrabold ${
+                            active ? 'text-[#15382f]' : 'text-white'
+                          }`}
+                        >
+                          {badgeCount}
+                        </Text>
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
@@ -220,11 +271,12 @@ export function Navbar() {
           <View className="gap-1.5">
             {navItems.map((item) => {
               const active = item.match(pathname);
+              const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
               return (
                 <Pressable
                   key={item.href}
                   onPress={() => handleNavigate(item.href)}
-                  className={`rounded-xl px-3.5 py-2.5 ${
+                  className={`flex-row items-center justify-between rounded-xl px-3.5 py-2.5 ${
                     active ? 'bg-[#15382f]' : 'border border-[#DFD8C8] bg-white'
                   }`}
                 >
@@ -235,6 +287,21 @@ export function Navbar() {
                   >
                     {item.label}
                   </Text>
+                  {badgeCount > 0 && (
+                    <View
+                      className={`rounded-full px-2 py-0.5 ${
+                        active ? 'bg-[#c6ad78]' : 'bg-[#15382f]'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10px] font-extrabold ${
+                          active ? 'text-[#15382f]' : 'text-white'
+                        }`}
+                      >
+                        {badgeCount}
+                      </Text>
+                    </View>
+                  )}
                 </Pressable>
               );
             })}

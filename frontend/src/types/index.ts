@@ -56,6 +56,62 @@ export interface AdminDocAccessLog {
   created_at: string;
 }
 
+export type BuyerRequestStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export interface AttachedRequestDoc {
+  id: string;
+  land_doc_id: number | null;
+  title: string;
+  doc_type: string;
+  file_url: string;
+  source: 'land_doc' | 'admin_upload';
+}
+
+export interface BuyerRequestItem {
+  id: number;
+  user: number;
+  username: string;
+  project: number | null;
+  project_name: string;
+  plot: number | null;
+  plot_number: string;
+  request_type: string;
+  request_label: string;
+  selected_option: string;
+  message: string;
+  metadata?: Record<string, any>;
+  full_name: string;
+  phone: string;
+  email: string;
+  city: string;
+  status: BuyerRequestStatus;
+  admin_reply: string;
+  proposed_slot?: string;
+  attached_docs?: AttachedRequestDoc[];
+  buyer_acknowledged?: boolean;
+  buyer_acknowledged_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminBuyerRequestItem extends BuyerRequestItem {
+  is_existing_buyer: boolean;
+  buyer_portfolio?: string;
+}
+
+export interface CreateBuyerRequestPayload {
+  project?: number | null;
+  plot?: number | null;
+  request_type: string;
+  request_label: string;
+  selected_option?: string;
+  message?: string;
+}
+
 export interface Project {
   id: number;
   name: string;
@@ -113,6 +169,8 @@ export interface Plot {
   longitude: string | null;
   image: string | null;
   unit_price: number;
+  available_area_sqft?: string | number;
+  available_price?: string | number;
   tour_photos?: PlotTourPhoto[];
   tour_spots?: PlotTourSpot[];
 }
@@ -129,12 +187,43 @@ export interface EnrichedLayout extends Layout {
   cover_image?: string | null;
 }
 
+export interface EmiPlanSummary {
+  total_months: number;
+  monthly_amount: string;
+  total_paid_amount: string;
+  paid_installments_count: number;
+  autopay_enabled: boolean;
+  status: 'active' | 'completed' | 'defaulted' | 'cancelled';
+  start_date: string;
+  end_date: string;
+  next_due_date: string | null;
+  overdue_count: number;
+}
+
 export interface Booking {
   id: number;
   user: number;
+  username?: string;
+  user_email?: string;
+  user_phone?: string;
   plot: number;
+  plot_number?: string;
+  layout_name?: string;
+  project_name?: string;
+  plot_area_sqft?: string;
+  total_fraction_units?: number;
   fraction_units: number;
   quoted_amount: string;
+  booking_ref?: string | null;
+  agreement_accepted_at?: string | null;
+  lock_end_date?: string | null;
+  invoice_id?: string | null;
+  payment_status?: Payment['status'] | null;
+  payment_mode?: PaymentMode;
+  payment_method?: string | null;
+  reference_number?: string | null;
+  emi_months?: number | null;
+  emi_plan?: EmiPlanSummary | null;
   status: 'pending' | 'payment_pending' | 'paid' | 'confirmed' | 'cancelled';
   created_at: string;
   updated_at: string;
@@ -146,17 +235,51 @@ export interface Payment {
   user: number;
   amount: string;
   provider: string;
+  payment_method?: string;
+  payment_mode?: PaymentMode;
+  emi_months?: number | null;
+  autopay_enabled?: boolean;
   provider_order_id: string;
   provider_payment_id: string;
+  invoice_id?: string | null;
   status: 'created' | 'pending' | 'paid' | 'failed' | 'refunded';
   created_at: string;
   updated_at: string;
+}
+
+export interface GatewayResult {
+  gateway_connected: boolean;
+  status: 'paid' | 'pending' | 'failed';
+  code: string;
+  message: string;
+  provider_order_id?: string;
+  provider_payment_id?: string;
+}
+
+export interface PaymentWithGateway extends Payment {
+  gateway?: GatewayResult;
+}
+
+export interface SavedPaymentMethod {
+  id: number;
+  method_type: 'upi' | 'card' | 'netbanking' | 'bank';
+  title: string;
+  badge: string;
+  label: string;
+  expiry: string;
+  bank_name: string;
+  is_default: boolean;
+  created_at: string;
 }
 
 export interface Ownership {
   id: number;
   user: number;
   plot: number;
+  booking?: number | null;
+  payment?: number | null;
+  booking_ref?: string | null;
+  invoice_id?: string | null;
   fraction_units: number;
   purchase_price: string;
   status: 'active' | 'transferred' | 'cancelled';
@@ -173,13 +296,30 @@ export interface DocumentItem {
   created_at: string;
 }
 
+export type NotificationCategory =
+  | 'booking'
+  | 'payment'
+  | 'request'
+  | 'document'
+  | 'property';
+
 export interface NotificationItem {
   id: number;
   user: number;
+  category?: NotificationCategory;
+  target_page?: string;
+  target_type?: string;
+  target_id?: number | null;
   title: string;
   message: string;
   is_read: boolean;
   created_at: string;
+}
+
+export interface NotificationSummary {
+  counts: Record<string, number>;
+  total_unread: number;
+  items: NotificationItem[];
 }
 
 export interface AdminUser extends User {

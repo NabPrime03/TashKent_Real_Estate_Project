@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -13,6 +13,8 @@ import { router } from 'expo-router';
 import { EnrichedLayout } from '@/types';
 import { propertyService } from '@/services/propertyService';
 import { LayoutCard } from '@/components/plot/LayoutCard';
+import { PageAlertBanner } from '@/components/common/PageAlertBanner';
+import { useSyncData } from '@/hooks/useSyncData';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -28,6 +30,12 @@ export default function UserLayoutsCatalogScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [highlightedLayoutId, setHighlightedLayoutId] = useState<number | null>(
+    null
+  );
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const gridYRef = useRef(0);
+  const cardPositionsRef = useRef<Record<number, number>>({});
 
   const loadLayouts = useCallback(async () => {
     try {
@@ -42,28 +50,7 @@ export default function UserLayoutsCatalogScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    propertyService
-      .getEnrichedLayouts()
-      .then((data) => {
-        if (active) {
-          setError(null);
-          setLayouts(data);
-        }
-      })
-      .catch((err: any) => {
-        if (active) {
-          setError(err?.message || 'Failed to load land layouts.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  useSyncData(loadLayouts, { intervalMs: 30_000 });
 
   const zones = useMemo(() => {
     const set = new Set<string>();
@@ -101,6 +88,7 @@ export default function UserLayoutsCatalogScreen() {
 
   return (
     <ScrollView
+      ref={scrollRef}
       className="flex-1 bg-[#f7f8f4] px-4 py-6"
       refreshControl={
         <RefreshControl
@@ -208,6 +196,30 @@ export default function UserLayoutsCatalogScreen() {
           )}
         </View>
 
+        {/* Alert Banner */}
+        <PageAlertBanner
+          page="layouts"
+          onJumpToTarget={(targetId) => {
+            if (!targetId) return;
+            const match = filteredLayouts.find(
+              (l) =>
+                l.id === targetId ||
+                l.project === targetId ||
+                l.project_obj?.id === targetId
+            );
+            if (!match) return;
+            const relY = cardPositionsRef.current[match.id];
+            if (relY !== undefined) {
+              scrollRef.current?.scrollTo({
+                y: Math.max(0, gridYRef.current + relY - 16),
+                animated: true,
+              });
+            }
+            setHighlightedLayoutId(match.id);
+            setTimeout(() => setHighlightedLayoutId(null), 1800);
+          }}
+        />
+
         {/* Content */}
         {loading ? (
           <View className="items-center justify-center py-20">
@@ -226,25 +238,44 @@ export default function UserLayoutsCatalogScreen() {
             </Text>
           </View>
         ) : (
-          <View className="-mx-2 flex-row flex-wrap items-start">
+          <View
+            onLayout={(e) => {
+              gridYRef.current = e.nativeEvent.layout.y;
+            }}
+            className="-mx-2 flex-row flex-wrap items-start"
+          >
             {filteredLayouts.map((item) => (
-              <View key={item.id} className="w-full px-2 md:w-1/2">
-                <LayoutCard
-                  layout={item}
-                  expandablePeek
-                  onPress={() =>
-                    router.push({
-                      pathname: '/user/layout/[id]',
-                      params: { id: String(item.id) },
-                    })
+              <View
+                key={item.id}
+                onLayout={(e) => {
+                  cardPositionsRef.current[item.id] = e.nativeEvent.layout.y;
+                }}
+                className="w-full px-2 md:w-1/2"
+              >
+                <View
+                  className={
+                    highlightedLayoutId === item.id
+                      ? 'rounded-2xl border-2 border-[#047857] bg-[#f0fdf4] p-0.5'
+                      : ''
                   }
-                  onPlotPress={(plotId) =>
-                    router.push({
-                      pathname: '/user/plot/[id]',
-                      params: { id: String(plotId) },
-                    })
-                  }
-                />
+                >
+                  <LayoutCard
+                    layout={item}
+                    expandablePeek
+                    onPress={() =>
+                      router.push({
+                        pathname: '/user/layout/[id]',
+                        params: { id: String(item.id) },
+                      })
+                    }
+                    onPlotPress={(plotId) =>
+                      router.push({
+                        pathname: '/user/plot/[id]',
+                        params: { id: String(plotId) },
+                      })
+                    }
+                  />
+                </View>
               </View>
             ))}
           </View>

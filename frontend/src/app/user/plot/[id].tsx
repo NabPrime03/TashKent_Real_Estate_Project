@@ -18,6 +18,9 @@ import { Button } from '@/components/common/Button';
 import { Plot3DViewer } from '@/components/plot/Plot3DViewer';
 import { PlotTourViewer } from '@/components/plot/PlotTourViewer';
 import { OwnershipCalculator } from '@/components/plot/OwnershipCalculator';
+import { BuyerRequestModal } from '@/components/buyer/BuyerRequestModal';
+import { useAuth } from '@/context/AuthContext';
+import { showAlert } from '@/utils/alert';
 
 const SERIF_STYLE =
   Platform.OS === 'web'
@@ -26,10 +29,12 @@ const SERIF_STYLE =
 
 export default function PlotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
   const [plot, setPlot] = useState<EnrichedPlot | null>(null);
   const [landDocs, setLandDocs] = useState<LandVerificationDoc[]>([]);
   const [selectedUnits, setSelectedUnits] = useState(100);
   const [loading, setLoading] = useState(true);
+  const [reqModalOpen, setReqModalOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -120,7 +125,27 @@ export default function PlotDetailScreen() {
                 </Text>
               </View>
             </View>
-            <Badge label={plot.status} variant={getStatusVariant(plot.status)} />
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={() => {
+                  if (!user) {
+                    showAlert(
+                      'Sign In Required',
+                      'Please sign in to send a request.'
+                    );
+                    router.push('/auth/login');
+                    return;
+                  }
+                  setReqModalOpen(true);
+                }}
+                className="rounded-xl border border-white/25 bg-white/10 px-3.5 py-1.5"
+              >
+                <Text className="text-xs font-bold text-white">
+                  💬 Request / Contact Admin
+                </Text>
+              </Pressable>
+              <Badge label={plot.status} variant={getStatusVariant(plot.status)} />
+            </View>
           </View>
 
           <View className="flex-row flex-wrap items-end justify-between gap-4">
@@ -237,6 +262,19 @@ export default function PlotDetailScreen() {
           </View>
         </Card>
       </View>
+
+      <BuyerRequestModal
+        visible={reqModalOpen}
+        onClose={() => setReqModalOpen(false)}
+        defaultProjectId={plot.project_obj?.id ?? null}
+        defaultPlotId={plot.id}
+        onSubmitted={() =>
+          showAlert(
+            'Request Sent',
+            'Your request has been sent to the admin team. You can track it under My Requests.'
+          )
+        }
+      />
     </ScrollView>
   );
 }

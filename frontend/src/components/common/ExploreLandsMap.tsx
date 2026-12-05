@@ -22,10 +22,12 @@ function buildMultiLandLeafletHtml(
     plotsText: string;
     priceText: string;
   }>,
-  selectedId: number | null
+  selectedId: number | null,
+  parentOrigin = ''
 ): string {
-  const safeMarkers = JSON.stringify(markers);
-  const safeSelected = JSON.stringify(selectedId);
+  const safeMarkers = JSON.stringify(markers).replace(/</g, '\\u003c');
+  const safeSelected = JSON.stringify(selectedId).replace(/</g, '\\u003c');
+  const safeParentOrigin = JSON.stringify(parentOrigin).replace(/</g, '\\u003c');
 
   return `<!DOCTYPE html>
 <html>
@@ -62,6 +64,7 @@ function buildMultiLandLeafletHtml(
 <body>
   <div id="map"></div>
   <script>
+    const PARENT_ORIGIN = ${safeParentOrigin};
     const markersData = ${safeMarkers};
     let activeId = ${safeSelected};
 
@@ -82,14 +85,23 @@ function buildMultiLandLeafletHtml(
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(msg);
       } else if (window.parent && window.parent !== window) {
-        window.parent.postMessage(msg, '*');
+        window.parent.postMessage(msg, PARENT_ORIGIN || '*');
       }
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function createPinIcon(item, isActive) {
       return L.divIcon({
         className: '',
-        html: '<div class="tk-pin ' + (isActive ? 'active' : '') + '">📍 ' + item.name + '</div>',
+        html: '<div class="tk-pin ' + (isActive ? 'active' : '') + '">📍 ' + escapeHtml(item.name) + '</div>',
         iconSize: [120, 28],
         iconAnchor: [60, 14]
       });
@@ -101,7 +113,7 @@ function buildMultiLandLeafletHtml(
       const m = L.marker([item.lat, item.lng], {
         icon: createPinIcon(item, item.id === activeId)
       }).addTo(map);
-      m.bindPopup('<strong>' + item.name + '</strong><br/>' + item.plotsText + ' • ' + item.priceText);
+      m.bindPopup('<strong>' + escapeHtml(item.name) + '</strong><br/>' + escapeHtml(item.plotsText) + ' • ' + escapeHtml(item.priceText));
       m.on('click', () => {
         activeId = item.id;
         Object.keys(markerRefs).forEach((k) => {
@@ -120,6 +132,8 @@ function buildMultiLandLeafletHtml(
     }
 
     window.addEventListener('message', (ev) => {
+      if (ev.source !== window.parent) return;
+      if (PARENT_ORIGIN && ev.origin !== PARENT_ORIGIN) return;
       try {
         const data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (data && data.type === 'focus_land' && markerRefs[data.id]) {
@@ -174,17 +188,29 @@ export function ExploreLandsMap({
 
   const unmappedCount = projects.length - mappedMarkers.length;
 
+  const parentOrigin =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin
+      : '';
+
   const mapHtml = useMemo(
-    () => buildMultiLandLeafletHtml(mappedMarkers, selectedLand?.id ?? null),
-    [mappedMarkers]
+    () =>
+      buildMultiLandLeafletHtml(
+        mappedMarkers,
+        selectedLand?.id ?? null,
+        parentOrigin
+      ),
+    [mappedMarkers, parentOrigin]
   );
 
   // Sync card selection -> map pan
   useEffect(() => {
     if (Platform.OS !== 'web' || !selectedLand) return;
+    const targetOrigin =
+      typeof window !== 'undefined' ? window.location.origin : '*';
     iframeRef.current?.contentWindow?.postMessage(
       JSON.stringify({ type: 'focus_land', id: selectedLand.id }),
-      '*'
+      targetOrigin
     );
   }, [selectedLand?.id]);
 
@@ -192,6 +218,8 @@ export function ExploreLandsMap({
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const handler = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow) return;
+      if (ev.origin !== window.location.origin) return;
       try {
         const data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (data?.type === 'select_land' && typeof data.id === 'number') {

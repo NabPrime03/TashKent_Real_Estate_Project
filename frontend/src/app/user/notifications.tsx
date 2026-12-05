@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { NotificationItem } from '@/types';
 import { bookingService } from '@/services/bookingService';
+import { notificationService } from '@/services/notificationService';
 import { showAlert } from '@/utils/alert';
 import { formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
@@ -36,7 +37,7 @@ export default function UserNotificationsScreen() {
 
   const handleMarkRead = async (id: number) => {
     try {
-      const updated = await bookingService.markNotificationRead(id);
+      const updated = await notificationService.markRead(id);
       setItems((prev) => prev.map((n) => (n.id === id ? updated : n)));
     } catch (err: any) {
       showAlert('Error', err?.message || 'Could not update notification.');

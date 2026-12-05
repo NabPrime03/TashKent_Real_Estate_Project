@@ -1,6 +1,6 @@
 # Client Vulnerabilities & UX Risks
 
-This document tracks client-side architectural, navigation, session-handling, and UI consistency risks identified in the Tashkent Real Estate frontend (`frontend/`), complementing [VULNERABILITIES_AND_RISKS.md](../VULNERABILITIES_AND_RISKS.md).
+This document tracks client-side security, session-handling, navigation, data-integrity, and UI consistency risks identified in the MabRealities (Tashkent Real Estate) platform (`frontend/` and related API integrations), complementing [VULNERABILITIES_AND_RISKS.md](../VULNERABILITIES_AND_RISKS.md).
 
 ---
 
@@ -8,37 +8,27 @@ This document tracks client-side architectural, navigation, session-handling, an
 
 - **Severity:** High (Navigation Disruption & Session Stability)
 - **Affected Area:**
-  - `frontend/src/app/index.tsx` (lines 23–27)
-  - `frontend/src/context/AuthContext.tsx` (lines 48–97)
-  - `frontend/src/app/_layout.tsx` (lines 24–28)
+  - `frontend/src/app/index.tsx`
+  - `frontend/src/context/AuthContext.tsx`
+  - `frontend/src/app/_layout.tsx`
 - **Status:** Resolved (`index.tsx` now guards on `pathname === '/'`, and `AuthContext.tsx` stabilizes `user` references and ignores transient background errors)
 
 ### Description
-1. The root landing route (`frontend/src/app/index.tsx`) runs an effect that redirects authenticated users to their dashboard whenever `user` or `loading` changes:
-   ```tsx
-   useEffect(() => {
-     if (loading || !user) return;
-     const isAdmin = user.role === 'admin' || user.role === 'manager';
-     router.replace(isAdmin ? '/admin' : '/user');
-   }, [user, loading]);
-   ```
-2. Meanwhile, `AuthContext` (`frontend/src/context/AuthContext.tsx`) runs `refreshUser()` on a **60-second `setInterval`** as well as on every browser `visibilitychange` (tab focus) and `AppState` `'active'` event. Each call fetches `authService.getMe()` and calls `setUser(me)`, assigning a **new object reference** to `user` even when `user.id` and `user.role` have not changed.
-3. Because `AuthProvider` wraps the root `<Stack>` in `_layout.tsx`, if `/` (`index.tsx`) remains mounted in the navigation stack in the background, every `setUser(me)` update re-triggers `index.tsx`'s `useEffect([user, loading])` and executes `router.replace('/admin')` or `router.replace('/user')`.
-4. Additionally, `refreshUser()` catches **all** errors (including transient network or 5xx errors, not just `401`) and unconditionally executes `await authService.logout(); setUser(null);`, which triggers `AdminLayout` / `UserLayout` to redirect to `/auth/login`.
+1. The root landing route (`index.tsx`) watches `[user, loading]` and redirects logged-in users to `/admin` or `/user`. Because `AuthProvider` wraps the root `<Stack>`, if `/` remained mounted in the background stack, any update to `user` re-triggered the redirect.
+2. `AuthContext` polls `authService.getMe()` every 60 seconds and on tab focus, replacing `user` with a new object reference each time and previously logging the user out on any transient error.
 
-### Observed Impact
-- While viewing a nested or secondary page, the user is unexpectedly redirected back to `/admin` or `/user` dashboard after a few seconds (when the background sync timer or tab-focus listener fires).
-- Transient network/backend hiccups during background `getMe()` polling can log the user out completely.
+### What Happens in the Workflow (Example)
+A user signs in, navigates to **Layouts** or **My Bookings**, and after a few seconds (when the background sync timer or tab-focus check runs), the app suddenly kicks them back to the main dashboard (`/admin` or `/user`) or logs them out on a brief network hiccup.
 
 ### Risks
-1. **Loss of User Context / Form State:** Navigating away mid-flow discards unsaved form inputs, filters, or scroll positions.
-2. **False Logouts on Transient Errors:** Treating non-`401` errors in `refreshUser()` as authentication failures forces unnecessary re-logins.
-3. **Unnecessary Full-Tree Re-Renders:** Replacing `user` with a new object reference every 60 seconds re-renders all `useAuth()` consumers across the app.
+1. **Loss of User Context / Form State:** Navigating away mid-flow discards unsaved inputs, filters, or scroll positions.
+2. **False Logouts on Transient Errors:** Treating temporary 5xx/network errors as `401` forces unnecessary re-logins.
+3. **Unnecessary Re-Renders:** Replacing `user` with a new object reference every 60 seconds re-renders all `useAuth()` consumers.
 
 ### Recommended Remediation
-1. **Guard `index.tsx` Redirect with Current Path / Focus:** Only perform the root redirect when the active route is actually `/` (e.g., check `usePathname() === '/'` or `useSegments().length === 0`, or use `<Redirect>` only when `/` is focused) so background stack state cannot hijack navigation on other routes.
-2. **Stabilize `user` State Updates in `AuthContext.tsx`:** Only call `setUser(me)` when user fields actually changed (or key effects on `user?.id` and `user?.role` instead of the `user` object reference).
-3. **Only Log Out on Explicit `401` / Auth Failure:** In `refreshUser()`, let the `401` refresh interceptor (`setOnAuthFailure`) handle expired sessions rather than calling `authService.logout()` in a blanket `catch` block on network/5xx errors.
+1. Only run the root redirect in `index.tsx` when `pathname === '/'` or `pathname === ''`.
+2. Keep the previous `user` object reference in `AuthContext` when `JSON.stringify(prev) === JSON.stringify(me)`.
+3. Ignore transient network/5xx errors in background `refreshUser()` and rely on `api.ts`'s `401` handler for genuine session expiration.
 
 ---
 
@@ -46,40 +36,25 @@ This document tracks client-side architectural, navigation, session-handling, an
 
 - **Severity:** Medium (UI/Brand Inconsistency & Cross-Platform Parity)
 - **Affected Area:**
-  - `frontend/src/app/_layout.tsx` (lines 10–21)
-  - `frontend/tailwind.config.js` (lines 29–32)
-  - `frontend/src/app/index.tsx` (lines 14–17)
-  - Multiple screens & components duplicating local `SERIF_STYLE` constants (e.g. `frontend/src/app/terms.tsx`, `frontend/src/app/admin/(tabs)/index.tsx`, `frontend/src/components/common/Navbar.tsx`, etc.)
+  - `frontend/src/app/_layout.tsx`
+  - `frontend/tailwind.config.js`
+  - `frontend/src/constants/theme.ts`
 - **Status:** Partially Resolved (Shared `SERIF_STYLE` in `frontend/src/constants/theme.ts` and `tailwind.config.js` aligned to `Jost` & `Cormorant Garamond` across all screens/components; native iOS/Android `expo-font` loading in `_layout.tsx` still pending)
 
 ### Description
-Font configuration and loading are fragmented across four conflicting definitions:
-1. **`_layout.tsx` (Web-only Google Fonts):** Injects a `<link>` for **`Cormorant Garamond`** and **`Jost`** only when `Platform.OS === 'web'`. Neither font is bundled or loaded for native iOS/Android (e.g., via `expo-font`).
-2. **`tailwind.config.js` (Unloaded Fonts):** Configures Tailwind/NativeWind `fontFamily` as:
-   ```js
-   fontFamily: {
-     sans: ["DM Sans", "System"],
-     serif: ["Playfair Display", "Georgia", "serif"],
-   }
-   ```
-   Neither **`DM Sans`** nor **`Playfair Display`** is loaded anywhere in the project, so `font-sans` and `font-serif` classes silently fall back to system fonts.
-3. **`index.tsx` (Different Serif Stack):** Defines `SERIF_STYLE` as `'Georgia, "Times New Roman", serif'` instead of `'Cormorant Garamond', Georgia, serif`.
-4. **Duplicated `SERIF_STYLE` Constants:** Over 20 screen and component files independently redefine `const SERIF_STYLE = Platform.OS === 'web' ? { fontFamily: "'Cormorant Garamond', Georgia, serif" } : undefined;`, leaving native platforms with `undefined` (system default font).
+Previously, `_layout.tsx` loaded `Cormorant Garamond` & `Jost` on web only, `tailwind.config.js` referenced unloaded `DM Sans` & `Playfair Display`, `index.tsx` used `Georgia`, and 20+ files duplicated local `SERIF_STYLE` constants.
 
-### Observed Impact
-- The landing page (`index.tsx`) renders headings in `Georgia` / `Times New Roman`, whereas authenticated screens and `Navbar` render headings in `Cormorant Garamond`.
-- Tailwind `font-serif` / `font-sans` utility classes do not match the Google Fonts loaded in `_layout.tsx`.
-- Native iOS and Android builds do not load `Cormorant Garamond` or `Jost` at all, falling back to default system fonts.
+### What Happens in the Workflow (Example)
+On web, headings on the landing page, login page, and dashboard appeared in different fonts. On native iOS and Android devices, custom fonts are not bundled via `expo-font`, so the app falls back to default system fonts.
 
 ### Risks
-1. **Visual & Brand Drift:** Headings, cards, and modals look noticeably different between the landing page, authenticated screens, and Tailwind-styled elements.
-2. **Maintenance Overhead:** Updating the brand typeface requires editing 20+ separate `SERIF_STYLE` constants across screens and components.
-3. **Broken Native Typography Parity:** Mobile users on iOS/Android do not receive the intended editorial typography.
+1. **Visual & Brand Drift:** Headings and cards look different across pages and platforms.
+2. **Maintenance Overhead:** Updating typography requires editing many duplicated constants.
 
 ### Recommended Remediation
-1. **Standardize on One Font Pair:** Align `tailwind.config.js` (`fontFamily.sans` and `fontFamily.serif`) with the actual chosen fonts (e.g., `Jost` and `Cormorant Garamond`, or `DM Sans` and `Playfair Display`).
-2. **Load Fonts Cross-Platform:** Bundle/load the chosen fonts in `_layout.tsx` using `expo-font` (or `@expo-google-fonts/*`) so they work consistently on **web, iOS, and Android**, not just via a web `<link>` tag.
-3. **Centralize Typography Styles:** Replace all duplicated per-file `SERIF_STYLE` constants (including `index.tsx`) with a single shared typography helper/token or Tailwind `font-serif` / `font-sans` classes.
+1. Align `tailwind.config.js` (`fontFamily.sans` and `fontFamily.serif`) with `Jost` and `Cormorant Garamond`. *(Done)*
+2. Centralize `SERIF_STYLE` in `frontend/src/constants/theme.ts` across all screens and components. *(Done)*
+3. Bundle and load `Cormorant Garamond` and `Jost` in `_layout.tsx` via `expo-font` so native iOS/Android builds match web.
 
 ---
 
@@ -87,19 +62,23 @@ Font configuration and loading are fragmented across four conflicting definition
 
 - **Severity:** Medium (Cross-Frame Spoofing / Information Leakage)
 - **Affected Area:**
-  - `frontend/src/components/common/ExploreLandsMap.tsx` (lines 85, 122–136)
-  - `frontend/src/components/admin/LocationPickerField.tsx` (lines 94, 195)
-- **Status:** Open
+  - `frontend/src/components/common/ExploreLandsMap.tsx`
+  - `frontend/src/components/admin/LocationPickerField.tsx`
+- **Status:** Resolved (`ev.source` and `ev.origin` validated on both parent and iframe listeners; explicit `parentOrigin` / `window.location.origin` passed to `postMessage`)
 
 ### Description
-The Leaflet/MapLibre HTML embedded inside WebViews and web `iframe`s posts messages to the parent window using the wildcard target `'*'` (`window.parent.postMessage(payload, '*')`), and listens for incoming messages via `window.addEventListener('message', ...)` without checking `ev.origin` or `ev.source`.
+The Leaflet/MapLibre HTML embedded inside web `iframe`s previously posted messages to the parent window using the wildcard `'*'` target and listened to `window.addEventListener('message', ...)` without checking `ev.origin` or `ev.source`.
 
-### Observed Impact
-Any script or browser extension able to post a `message` event to the window can inject fake map selection or pin-focus commands (`select_land`, `focus_land`), and outbound coordinates/selection messages are not restricted to the app's own origin.
+### What Happens in the Workflow (Example)
+When a user clicks a pin on the **Explore Lands** map or drags a pin in the Admin **Location Picker**, the map iframe and the main React page communicate via `postMessage`. Without origin/source checks, any other embedded frame or malicious browser extension on the page could send a fake `{ type: 'select_land', id: 5 }` or `{ type: 'pin', ... }` message and hijack the selection.
+
+### Risks
+1. **Spoofed Map Actions:** Untrusted frames or scripts can trigger UI state changes (`select_land`, `focus_land`, `pin`).
+2. **Broadcast Leakage:** Using `'*'` as the `postMessage` target does not restrict which parent origin can receive the message.
 
 ### Recommended Remediation
-1. Replace `'*'` with the explicit app origin where applicable on web.
-2. Validate `ev.origin` (or `ev.source`) inside `message` event listeners before parsing and acting on `ev.data`.
+1. Pass `window.location.origin` as `targetOrigin` instead of `'*'` on web.
+2. Validate `ev.source` (`iframeRef.current?.contentWindow` / `window.parent`) and `ev.origin` in every `message` listener.
 
 ---
 
@@ -107,19 +86,22 @@ Any script or browser extension able to post a `message` event to the window can
 
 - **Severity:** Medium (Session Token Exposure)
 - **Affected Area:**
-  - `frontend/src/services/api.ts` (lines 4–5, 23–39)
+  - `frontend/src/services/api.ts` (lines 4–39)
 - **Status:** Open
 
 ### Description
-Both `tashkent_access_token` and `tashkent_refresh_token` are persisted via `@react-native-async-storage/async-storage`. On web, this writes plaintext tokens into `localStorage`; on mobile (iOS/Android), `AsyncStorage` is unencrypted.
+Both `tashkent_access_token` and `tashkent_refresh_token` are saved via `@react-native-async-storage/async-storage`. On web, this stores plaintext JWTs in `localStorage`; on mobile (iOS/Android), `AsyncStorage` is unencrypted.
+
+### What Happens in the Workflow (Example)
+When a user logs in on the website, their access and 7-day refresh tokens are written directly into `localStorage`. If any third-party script or XSS bug ever executes on the page, it can read both tokens and impersonate that buyer or admin from another browser.
 
 ### Risks
-1. **Web XSS Token Theft:** Any third-party script or XSS vulnerability on the same origin can read both tokens directly from `localStorage` and impersonate the user or admin.
-2. **Unencrypted Mobile Storage:** On rooted/jailbroken devices or backups, plaintext `AsyncStorage` exposes long-lived (7-day) refresh tokens.
+1. **Web XSS Token Theft:** Any JavaScript running on the same origin can read `localStorage` and steal the session.
+2. **Unencrypted Mobile Storage:** On rooted/jailbroken devices or unencrypted backups, plaintext `AsyncStorage` exposes 7-day refresh tokens.
 
 ### Recommended Remediation
-1. On **native (iOS/Android)**, store tokens in `expo-secure-store` (Keychain / EncryptedSharedPreferences).
-2. On **web**, consider `HttpOnly`, `Secure`, `SameSite` cookies for refresh tokens, or minimize token lifetime and strictly prevent XSS across all web views.
+1. On **native (iOS/Android)**, install and use `expo-secure-store` (Keychain / EncryptedSharedPreferences).
+2. On **web**, move refresh tokens to `HttpOnly`, `Secure`, `SameSite` cookies set by Django, or keep token lifetimes short and strictly eliminate XSS vectors.
 
 ---
 
@@ -127,23 +109,31 @@ Both `tashkent_access_token` and `tashkent_refresh_token` are persisted via `@re
 
 - **Severity:** High (Data Desynchronization & Cross-Device Inconsistency)
 - **Affected Area:**
-  - `frontend/src/services/termsService.ts` (lines 3, 49–69)
-  - `frontend/src/services/adminService.ts` (lines 24, 395–414)
-  - `frontend/src/services/authService.ts` (lines 6, 58–73, 94–104)
+  - `frontend/src/services/termsService.ts`
+  - `frontend/src/services/adminService.ts` (`saveLandVerificationDocs` / `getAllLandVerificationDocs`)
+  - `frontend/src/services/authService.ts` (`USER_ADDRESS_PREFIX`, `logout()`)
 - **Status:** Open
 
 ### Description
-1. **Terms & Conditions (`termsService.ts`):** Admin edits to Terms & Conditions are saved only to `AsyncStorage` (`tashkent_custom_terms_v1`) with no backend API endpoint.
-2. **Land Verification Docs (`adminService.ts`):** `saveLandVerificationDocs` / `getAllLandVerificationDocs` persist project verification doc metadata only in `AsyncStorage` (`tashkent_land_verification_docs`).
-3. **User Address Override (`authService.ts`):** `getMe()` overwrites the server's `user.address` with `AsyncStorage.getItem('tashkent_user_address_' + user.id)` whenever a local value exists.
+1. **Terms & Conditions (`termsService.ts`):** Admin edits and newly added terms are saved only in `AsyncStorage` (`tashkent_custom_terms_v1`), with no backend database persistence.
+2. **Land Verification Docs (`adminService.ts`):** `saveLandVerificationDocs` persists verification doc metadata only in `AsyncStorage` (`tashkent_land_verification_docs`).
+3. **User Address Override (`authService.ts`):** `getMe()` overwrites the server's `user.address` with `AsyncStorage.getItem('tashkent_user_address_' + user.id)` whenever a local entry exists.
+4. **Incomplete Logout Cleanup (`authService.ts`):** `logout()` only clears JWT tokens, leaving `tashkent_local_agreements`, `tashkent_custom_terms_v1`, `tashkent_land_verification_docs`, and `tashkent_user_address_*` in `localStorage` across account switches on the same browser.
+
+### What Happens in the Workflow (Example)
+- An admin edits **Terms & Conditions** on Chrome on their laptop. When a buyer opens the site on their phone, the buyer **still sees the old default terms** because the changes were never saved to the server.
+- Conversely, if an admin edits terms and logs out, and a buyer logs in on the **same browser**, the buyer sees the locally cached data left behind in `localStorage`.
+- If a user updates their address on another device, logging into an older browser overwrites their new address with the stale cached one.
 
 ### Risks
-- Admin changes to Terms or Land Verification Docs are invisible on other devices, browsers, or after clearing browser storage.
-- A stale address cached in one browser overrides updated profile data returned by the backend.
+1. **Cross-Device Desync:** Legal terms and verification metadata do not sync across devices or browsers.
+2. **Stale Cache Overriding DB:** Local cache silently replaces authoritative server profile data.
+3. **Shared-Browser Data Overlap:** Cached entries remain in `localStorage` after logout.
 
 ### Recommended Remediation
-1. Persist custom Terms & Conditions and Land Verification Docs in the Django backend and fetch them via API.
-2. Remove the local `USER_ADDRESS_PREFIX` override in `authService.getMe()` so the backend user profile is always the source of truth.
+1. Persist Terms & Conditions and Land Verification Docs in the Django backend and fetch them via API.
+2. Remove the `USER_ADDRESS_PREFIX` override in `authService.getMe()` so the backend profile is always the source of truth.
+3. Clear user/session caches (e.g., `tashkent_local_agreements`) in `authService.logout()`.
 
 ---
 
@@ -151,17 +141,24 @@ Both `tashkent_access_token` and `tashkent_refresh_token` are persisted via `@re
 
 - **Severity:** Low (Performance & Maintainability)
 - **Affected Area:**
-  - `frontend/src/services/propertyService.ts` (lines 45–50, 79–84)
-  - `frontend/src/services/bookingService.ts` (lines 120–125) vs. `frontend/src/services/notificationService.ts` (lines 10–14)
-- **Status:** Open
+  - `frontend/src/services/propertyService.ts`
+  - `frontend/src/services/bookingService.ts` & `frontend/src/app/user/notifications.tsx`
+- **Status:** Resolved (`getEnrichedLayouts()` now fetches plots, layouts, and projects once in parallel; `user/notifications.tsx` standardized on `notificationService.markRead()`)
 
 ### Description
-1. `propertyService.getEnrichedLayouts()` calls `getLayouts()`, `getProjects()`, and `getEnrichedPlots()`, while `getEnrichedPlots()` calls `getLayouts()` and `getProjects()` a second time—resulting in **6 API requests** (2 duplicate pairs) on every screen load and every 30-second `useSyncData` poll.
-2. Two different endpoints are used for marking a notification as read: `bookingService.markNotificationRead` calls `PATCH /notifications/{id}/`, whereas `notificationService.markRead` calls `POST /notifications/{id}/mark-read/`.
+1. `propertyService.getEnrichedLayouts()` previously called `getLayouts()`, `getProjects()`, and `getEnrichedPlots()`, while `getEnrichedPlots()` called `getLayouts()` and `getProjects()` a second time—causing 6 API requests instead of 3 on every load and 30-second poll.
+2. Marking notifications read used two different endpoints (`PATCH /notifications/{id}/` in `bookingService.ts` vs `POST /notifications/{id}/mark-read/` in `notificationService.ts`).
+
+### What Happens in the Workflow (Example)
+Opening **Explore** or **Layouts** sent duplicate requests for the same projects and layouts every time the page loaded or refreshed in the background, slowing down page loads on slower connections.
+
+### Risks
+1. **Unnecessary Server & DB Load:** Doubles property API traffic during polling.
+2. **Inconsistent API Usage:** Two different code paths for marking notifications read.
 
 ### Recommended Remediation
-1. Refactor `getEnrichedLayouts()` to fetch `getPlots()`, `getLayouts()`, and `getProjects()` once in parallel and reuse the results.
-2. Standardize on a single notification mark-read method/endpoint (`notificationService.markRead`).
+1. Fetch `getLayouts()`, `getProjects()`, and `getPlots()` once in parallel in `getEnrichedLayouts()`. *(Done)*
+2. Standardize on `notificationService.markRead()`. *(Done)*
 
 ---
 
@@ -169,24 +166,23 @@ Both `tashkent_access_token` and `tashkent_refresh_token` are persisted via `@re
 
 - **Severity:** High (Cross-Site Scripting in Map Frame)
 - **Affected Area:**
-  - `frontend/src/components/common/ExploreLandsMap.tsx` (lines 27–28, 65–66, 92, 104)
-  - `frontend/src/components/plot/PlotMapViewer.tsx` (lines 25–26, 46–47, 53)
-- **Status:** Open
+  - `frontend/src/components/common/ExploreLandsMap.tsx`
+  - `frontend/src/components/plot/PlotMapViewer.tsx`
+- **Status:** Resolved (`JSON.stringify` escaped for `</script>`, `escapeHtml` applied to Leaflet pin/popup HTML in `ExploreLandsMap.tsx`, and `textContent` DOM node used for `bindPopup` in `PlotMapViewer.tsx`)
 
 ### Description
-1. Both map components embed `JSON.stringify(...)` values directly inside `<script>` blocks in raw HTML strings without escaping `</script>`. If a project name or address contains `</script>`, it can break out of the `<script>` tag.
-2. `ExploreLandsMap.tsx` also builds Leaflet pin and popup HTML by concatenating strings directly:
-   ```js
-   html: '<div class="tk-pin ...">📍 ' + item.name + '</div>'
-   m.bindPopup('<strong>' + item.name + '</strong><br/>' + item.plotsText + ' • ' + item.priceText);
-   ```
+Both map components previously embedded `JSON.stringify(...)` values directly inside `<script>` tags without escaping `</script>`, and `ExploreLandsMap.tsx` concatenated `item.name`, `item.plotsText`, and `item.priceText` directly into Leaflet HTML strings (`L.divIcon` and `bindPopup`).
 
-### Observed Impact
-If any project `name` or `location` contains HTML or `<script>`/`<img onerror=...>` markup, opening the map renders it as executable HTML/JS inside the map iframe/WebView instead of plain text.
+### What Happens in the Workflow (Example)
+If a project name or location contained HTML tags like `<img ...>` or `<script>`, opening the **Explore Lands** map or **Plot Map** would cause the browser inside the map frame to execute that text as HTML/JavaScript instead of displaying it as plain text.
+
+### Risks
+1. **Script Execution in Map Frame:** Malicious markup in project/location fields could run unintended JavaScript inside the map frame.
+2. **Broken Map Rendering:** Unescaped HTML characters can break Leaflet markers and popups.
 
 ### Recommended Remediation
-1. Escape `</` (e.g., `.replace(/</g, '\\u003c')`) when embedding `JSON.stringify(...)` inside `<script>` tags.
-2. Escape HTML entities in `item.name`, `item.plotsText`, `item.priceText`, and `label` (or build DOM nodes with `textContent`) before passing them to `L.divIcon` or `bindPopup`.
+1. Escape `<` (`\u003c`) when embedding `JSON.stringify(...)` inside `<script>` tags.
+2. Escape HTML entities or use `document.createElement` + `textContent` for map labels and popups.
 
 ---
 
@@ -194,18 +190,21 @@ If any project `name` or `location` contains HTML or `<script>`/`<img onerror=..
 
 - **Severity:** Medium (Intermittent Forced Logouts)
 - **Affected Area:**
-  - `frontend/src/services/api.ts` (lines 61–84, 130–143)
-- **Status:** Open
+  - `frontend/src/services/api.ts` (lines 61–106, 152–165)
+- **Status:** Resolved (`refreshAccessToken()` now deduplicates concurrent `401` refreshes via a shared `inFlightRefresh` promise)
 
 ### Description
-`refreshAccessToken()` has no in-flight promise lock or deduplication. When a user's 30-minute access token expires and a screen fires multiple parallel API calls (for example, `getEnrichedLayouts()` or Dashboard), each `401` response triggers its own concurrent `POST /auth/token/refresh/` request.
+`refreshAccessToken()` previously had no in-flight promise lock. When the 30-minute access token expired while a screen fired multiple parallel API requests, each `401` response triggered a separate `POST /auth/token/refresh/` request simultaneously.
 
-### Observed Impact
-- Currently (`ROTATE_REFRESH_TOKENS` disabled), this causes redundant simultaneous refresh requests whenever the access token expires mid-session.
-- If `ROTATE_REFRESH_TOKENS` is enabled (or if one concurrent refresh fails), the failing call runs `clearAuthTokens()`, unexpectedly logging the user out to `/auth/login`.
+### What Happens in the Workflow (Example)
+If a user returned to a multi-request page (like **Layouts** or **Dashboard**) after 35 minutes, all parallel requests failed with `401` at once and raced to refresh the token. If token rotation is enabled or one of the duplicate refreshes fails, `clearAuthTokens()` would unexpectedly kick the user out to the Login screen.
+
+### Risks
+1. **Redundant Auth Requests:** Multiple simultaneous refresh calls on every 30-minute expiry.
+2. **Unexpected Logouts:** Race condition can clear valid tokens if refresh rotation is enabled.
 
 ### Recommended Remediation
-1. Store a single shared in-flight `refreshPromise` in `api.ts` so concurrent `401` responses await the same refresh request instead of firing multiple `/auth/token/refresh/` calls.
+1. Store a shared `inFlightRefresh` promise in `api.ts` so concurrent `401`s await the same refresh request. *(Done)*
 
 ---
 
@@ -213,22 +212,23 @@ If any project `name` or `location` contains HTML or `<script>`/`<img onerror=..
 
 - **Severity:** Medium (UI/UX & Cross-Viewport Usability)
 - **Affected Area:**
-  - `frontend/src/components/common/Navbar.tsx` (line 49)
-  - `frontend/src/app/index.tsx` (lines 277, 291)
-  - `frontend/src/app/admin/(tabs)/bookings.tsx` (lines 545, 560, 574)
-  - `frontend/src/app/user/(tabs)/bookings.tsx` (lines 282, 297, 311)
-  - `frontend/src/app/admin/account.tsx` (line 297), `frontend/src/app/user/layout/[id].tsx` (line 579), `frontend/src/app/user/plot/payment.tsx` (line 666), `frontend/src/components/common/ExploreLandsMap.tsx` (line 222)
+  - `frontend/src/components/common/Navbar.tsx`
+  - All Buyer & Admin pages (`frontend/src/app/user/**`, `frontend/src/app/admin/**`, `frontend/src/app/index.tsx`, `frontend/src/app/terms.tsx`)
 - **Status:** Resolved (`Navbar.tsx` breakpoint updated to `width < 1024`, all Buyer/Admin/Terms pages standardized to `max-w-[1440px]` with `px-4 sm:px-6 lg:px-8`, and rigid `min-w-[...]` KPI/summary/filter grids replaced with responsive breakpoints)
 
 ### Description
-1. **Mismatched Breakpoints:** `Navbar.tsx` switches between compact mobile menu and full desktop bar at `width < 820` via `useWindowDimensions()`, whereas page layouts switch to multi-column desktop mode at Tailwind's `lg:` (`1024px`) breakpoint. Between `820px` and `1023px`, the full desktop navbar (6–7 nav pills + user badge + Logout) crowds into one row while the page body below remains stacked in mobile layout.
-2. **Rigid `min-w-[...]` Card Strips:** KPI/summary strips use hardcoded pixel minimum widths (`min-w-[200px]` in `admin/(tabs)/bookings.tsx`, `min-w-[170px]` in `user/(tabs)/bookings.tsx`, `min-w-[125px]` in `index.tsx`) inside `flex-row flex-wrap`, causing uneven wrapping (e.g., 2 cards on top and 1 stretched full-width card below on ~375px–430px screens).
-3. **Mixed Sizing Systems:** Mixing JS-based `useWindowDimensions()` checks with NativeWind `sm:`/`md:`/`lg:` classes and fixed-pixel sidebars (`lg:w-[320px]`, `lg:w-[340px]`, `lg:w-[420px]`, `lg:w-[440px]`) leads to inconsistent spacing and cramped layouts on tablet and small mobile viewports.
+`Navbar.tsx` previously switched to compact mode at `width < 820` while page layouts used `lg:` (`1024px`), pages used inconsistent container widths (`max-w-3xl`, `max-w-4xl`, `max-w-6xl`, `1024px`, `1120px`), and KPI/summary strips used rigid `min-w-[...]` widths.
+
+### What Happens in the Workflow (Example)
+On tablets (`820px–1023px`), the desktop navbar crowded into one row while the page below was in mobile layout; on phones (`360px–430px`), 3-card summary strips wrapped unevenly (2 on top, 1 stretched full-width below); and on wide monitors (`1440px+`), pages had large empty side margins.
+
+### Risks
+1. **Cramped Tablet Navigation:** Overlapping or wrapping navbar pills between `820px` and `1023px`.
+2. **Uneven Mobile Grids:** Stretched cards and squeezed search inputs on small screens.
 
 ### Recommended Remediation
-1. Align `Navbar.tsx`'s compact breakpoint with the page layout breakpoints (e.g., `< 1024` / `lg`).
-2. Replace `min-w-[...]` flex-wrap hacks with consistent responsive grid/column classes (`w-full sm:w-1/2 lg:w-1/3` or `flex-col md:flex-row`) so cards align evenly on all screen sizes.
-3. Test and tune padding, typography scale, and map/modal heights across mobile (`360px–430px`), tablet (`768px–1023px`), and desktop (`1024px+`) viewports.
+1. Align `Navbar.tsx`'s compact breakpoint to `width < 1024`. *(Done)*
+2. Standardize page containers to `max-w-[1440px]` with `px-4 sm:px-6 lg:px-8` and responsive grid/flex classes. *(Done)*
 
 ---
 
@@ -241,9 +241,15 @@ If any project `name` or `location` contains HTML or `<script>`/`<img onerror=..
 - **Status:** Resolved (`http_method_names = ['get', 'post', 'head', 'options']` added to `BookingViewSet`)
 
 ### Description
-`BookingViewSet` inherited from `rest_framework.viewsets.ModelViewSet` without restricting `http_method_names` or overriding `perform_destroy`.
-1. Sending `DELETE /api/bookings/{id}/` deleted the booking record without restoring `plot.available_fraction_units`, permanently stranding those shares.
-2. Sending `PATCH /api/bookings/{id}/` allowed modifying `fraction_units` or `plot` (neither was in `BookingSerializer.read_only_fields` because they are required on `POST`) without re-checking `plot.available_fraction_units` or recalculating `quoted_amount`.
+`BookingViewSet` inherited from `ModelViewSet` without restricting `http_method_names` or overriding `perform_destroy`, leaving `PUT`, `PATCH`, and `DELETE` enabled on `/api/bookings/`.
 
-### Fix Applied
-Restricted `BookingViewSet` in `server/bookings/views.py` to `http_method_names = ['get', 'post', 'head', 'options']`, disabling `PUT`, `PATCH`, and `DELETE` on buyer booking endpoints (cancellations remain handled by the admin cancel action, which safely restores plot availability).
+### What Happens in the Workflow (Example)
+- **Delete (`DELETE /api/bookings/{id}/`):** If a buyer's booking for 25% of Plot 1 is deleted directly, the booking disappears from **My Bookings** and **Admin Bookings**, but Plot 1 still only shows **75% available**—permanently stranding that 25%.
+- **Edit (`PATCH /api/bookings/{id}/`):** Because `fraction_units` and `plot` were not read-only on updates, a `PATCH` request could change a 1% booking (₹50,000) to 100% ownership without checking availability or updating `quoted_amount`.
+
+### Risks
+1. **Stranded Plot Inventory:** Deleted bookings never restore `plot.available_fraction_units`.
+2. **Price–Ownership Mismatch:** Modifying `fraction_units` or `plot` on an existing booking without recalculation or locking.
+
+### Recommended Remediation
+1. Restrict `BookingViewSet` to `http_method_names = ['get', 'post', 'head', 'options']` so cancellations only happen through the admin cancel flow (which safely restores plot availability). *(Done)*

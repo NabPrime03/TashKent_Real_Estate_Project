@@ -77,13 +77,21 @@ export const propertyService = {
   },
 
   async getEnrichedLayouts(): Promise<EnrichedLayout[]> {
-    const [layouts, projects, plots] = await Promise.all([
+    const [layouts, projects, rawPlots] = await Promise.all([
       propertyService.getLayouts(),
       propertyService.getProjects(),
-      propertyService.getEnrichedPlots(),
+      propertyService.getPlots(),
     ]);
 
+    const layoutMap = new Map(layouts.map((l) => [l.id, l]));
     const projectMap = new Map(projects.map((p) => [p.id, p]));
+    const plots: EnrichedPlot[] = rawPlots.map((plot) => {
+      const layout_obj = layoutMap.get(plot.layout);
+      const project_obj = layout_obj
+        ? projectMap.get(layout_obj.project)
+        : undefined;
+      return { ...plot, layout_obj, project_obj };
+    });
 
     return layouts.map((layout) => {
       const project_obj = projectMap.get(layout.project);

@@ -117,13 +117,6 @@ export const bookingService = {
     return unwrapList(res);
   },
 
-  async markNotificationRead(id: number): Promise<NotificationItem> {
-    return apiRequest<NotificationItem>(`/notifications/${id}/`, {
-      method: 'PATCH',
-      body: JSON.stringify({ is_read: true }),
-    });
-  },
-
   async saveLocalAgreement(record: LocalAgreementRecord): Promise<void> {
     const list = await bookingService.getLocalAgreements();
     const filtered = list.filter((item) => item.bookingId !== record.bookingId);

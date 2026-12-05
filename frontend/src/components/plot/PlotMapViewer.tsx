@@ -19,8 +19,8 @@ function buildLeafletHtml(params: {
   label: string;
 }): string {
   const { lat, lng, query, label } = params;
-  const safeQuery = JSON.stringify(query);
-  const safeLabel = JSON.stringify(label);
+  const safeQuery = JSON.stringify(query).replace(/</g, '\\u003c');
+  const safeLabel = JSON.stringify(label).replace(/</g, '\\u003c');
   const initialLat = lat ?? 41.2995;
   const initialLng = lng ?? 69.2401;
   const needsGeocode = lat === null || lng === null;
@@ -47,7 +47,9 @@ function buildLeafletHtml(params: {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
-    const marker = L.marker([${initialLat}, ${initialLng}]).addTo(map).bindPopup(label).openPopup();
+    const popupEl = document.createElement('span');
+    popupEl.textContent = label;
+    const marker = L.marker([${initialLat}, ${initialLng}]).addTo(map).bindPopup(popupEl).openPopup();
 
     if (needsGeocode && query) {
       fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query))

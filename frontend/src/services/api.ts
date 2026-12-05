@@ -58,29 +58,52 @@ function extractErrorMessage(body: unknown, status: number): string {
   return `Request failed (${status})`;
 }
 
-async function refreshAccessToken(): Promise<string | null> {
-  const refresh = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
-  if (!refresh) return null;
+let inFlightRefresh: Promise<string | null> | null = null;
 
-  const res = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
+async function refreshAccessToken(): Promise<string | null> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  inFlightRefresh = (async () => {
+    try {
+      const refresh = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+      if (!refresh) return null;
+
+      const res = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh }),
+      });
+
+      if (!res.ok) {
+        logger.warn(
+          'Auth',
+          `Token refresh failed (${res.status}), clearing tokens`
+        );
+        await clearAuthTokens();
+        return null;
+      }
+
+      const data = (await res.json()) as { access?: string };
+      if (data.access) {
+        logger.info('Auth', 'Access token refreshed');
+        await AsyncStorage.setItem(ACCESS_TOKEN_KEY, data.access);
+        return data.access;
+      }
+      return null;
+    } catch (err: any) {
+      logger.warn(
+        'Auth',
+        `Token refresh network error: ${err?.message || 'Unknown error'}`
+      );
+      return null;
+    }
+  })().finally(() => {
+    inFlightRefresh = null;
   });
 
-  if (!res.ok) {
-    logger.warn('Auth', `Token refresh failed (${res.status}), clearing tokens`);
-    await clearAuthTokens();
-    return null;
-  }
-
-  const data = (await res.json()) as { access?: string };
-  if (data.access) {
-    logger.info('Auth', 'Access token refreshed');
-    await AsyncStorage.setItem(ACCESS_TOKEN_KEY, data.access);
-    return data.access;
-  }
-  return null;
+  return inFlightRefresh;
 }
 
 interface RequestOptions extends RequestInit {

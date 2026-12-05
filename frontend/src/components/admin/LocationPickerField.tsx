@@ -34,7 +34,13 @@ import { SERIF_STYLE } from '@/constants/theme';
 const DEFAULT_LAT = 12.9716;
 const DEFAULT_LNG = 77.5946;
 
-function buildLeafletHtml(lat: number, lng: number, initialLayer: MapLayer): string {
+function buildLeafletHtml(
+  lat: number,
+  lng: number,
+  initialLayer: MapLayer,
+  parentOrigin = ''
+): string {
+  const safeParentOrigin = JSON.stringify(parentOrigin).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -47,6 +53,7 @@ function buildLeafletHtml(lat: number, lng: number, initialLayer: MapLayer): str
 <body>
   <div id="map"></div>
   <script>
+    const PARENT_ORIGIN = ${safeParentOrigin};
     const map = L.map('map').setView([${lat}, ${lng}], 14);
     const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -88,7 +95,7 @@ function buildLeafletHtml(lat: number, lng: number, initialLayer: MapLayer): str
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(payload);
       } else if (window.parent) {
-        window.parent.postMessage(payload, '*');
+        window.parent.postMessage(payload, PARENT_ORIGIN || '*');
       }
     }
 
@@ -106,6 +113,8 @@ function buildLeafletHtml(lat: number, lng: number, initialLayer: MapLayer): str
     });
 
     window.addEventListener('message', function (ev) {
+      if (ev.source !== window.parent) return;
+      if (PARENT_ORIGIN && ev.origin !== PARENT_ORIGIN) return;
       try {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg && msg.type === 'setView' && Number.isFinite(msg.lat) && Number.isFinite(msg.lng)) {
@@ -121,7 +130,13 @@ function buildLeafletHtml(lat: number, lng: number, initialLayer: MapLayer): str
 </html>`;
 }
 
-function buildMapLibreHtml(lat: number, lng: number, initialLayer: MapLayer): string {
+function buildMapLibreHtml(
+  lat: number,
+  lng: number,
+  initialLayer: MapLayer,
+  parentOrigin = ''
+): string {
+  const safeParentOrigin = JSON.stringify(parentOrigin).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -134,6 +149,7 @@ function buildMapLibreHtml(lat: number, lng: number, initialLayer: MapLayer): st
 <body>
   <div id="map"></div>
   <script>
+    const PARENT_ORIGIN = ${safeParentOrigin};
     const map = new maplibregl.Map({
       container: 'map',
       style: {
@@ -189,7 +205,7 @@ function buildMapLibreHtml(lat: number, lng: number, initialLayer: MapLayer): st
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(payload);
       } else if (window.parent) {
-        window.parent.postMessage(payload, '*');
+        window.parent.postMessage(payload, PARENT_ORIGIN || '*');
       }
     }
 
@@ -207,6 +223,8 @@ function buildMapLibreHtml(lat: number, lng: number, initialLayer: MapLayer): st
     });
 
     window.addEventListener('message', function (ev) {
+      if (ev.source !== window.parent) return;
+      if (PARENT_ORIGIN && ev.origin !== PARENT_ORIGIN) return;
       try {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg && msg.type === 'setView' && Number.isFinite(msg.lat) && Number.isFinite(msg.lng)) {
@@ -337,7 +355,9 @@ export function LocationPickerField({
     setMapLayer(layer);
     const msg = JSON.stringify({ type: 'setLayer', layer });
     if (Platform.OS === 'web') {
-      iframeRef.current?.contentWindow?.postMessage(msg, '*');
+      const targetOrigin =
+        typeof window !== 'undefined' ? window.location.origin : '*';
+      iframeRef.current?.contentWindow?.postMessage(msg, targetOrigin);
     } else {
       webviewRef.current?.postMessage(msg);
     }
@@ -346,7 +366,9 @@ export function LocationPickerField({
   const pushMapView = (lat: number, lng: number) => {
     const msg = JSON.stringify({ type: 'setView', lat, lng });
     if (Platform.OS === 'web') {
-      iframeRef.current?.contentWindow?.postMessage(msg, '*');
+      const targetOrigin =
+        typeof window !== 'undefined' ? window.location.origin : '*';
+      iframeRef.current?.contentWindow?.postMessage(msg, targetOrigin);
     } else {
       webviewRef.current?.postMessage(msg);
     }
@@ -384,6 +406,8 @@ export function LocationPickerField({
   useEffect(() => {
     if (Platform.OS !== 'web' || !mapOpen) return;
     const listener = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow) return;
+      if (ev.origin !== window.location.origin) return;
       if (typeof ev.data === 'string') {
         handleMapPinMessage(ev.data);
       }
@@ -480,12 +504,27 @@ export function LocationPickerField({
     setMapOpen(false);
   };
 
+  const parentOrigin =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin
+      : '';
+
   const mapHtml = useMemo(
     () =>
       mapEngine === 'maplibre'
-        ? buildMapLibreHtml(initialMapCoords.lat, initialMapCoords.lng, mapLayer)
-        : buildLeafletHtml(initialMapCoords.lat, initialMapCoords.lng, mapLayer),
-    [initialMapCoords, mapEngine]
+        ? buildMapLibreHtml(
+            initialMapCoords.lat,
+            initialMapCoords.lng,
+            mapLayer,
+            parentOrigin
+          )
+        : buildLeafletHtml(
+            initialMapCoords.lat,
+            initialMapCoords.lng,
+            mapLayer,
+            parentOrigin
+          ),
+    [initialMapCoords, mapEngine, parentOrigin]
   );
 
   const hasCoords =

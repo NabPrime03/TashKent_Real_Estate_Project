@@ -17,10 +17,7 @@ import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { PageAlertBanner } from '@/components/common/PageAlertBanner';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function AdminDocRequestsScreen() {
   const [logs, setLogs] = useState<AdminDocAccessLog[]>([]);
@@ -59,17 +56,18 @@ export default function AdminDocRequestsScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           ref={listRef}
           data={filtered}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 48,
-            maxWidth: 1024,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -88,7 +86,7 @@ export default function AdminDocRequestsScreen() {
                 onPress={() => router.back()}
                 className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
               >
-                <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
+                <Text className="text-xs font-bold text-[#1d4d40]">← Back</Text>
               </Pressable>
 
               <PageAlertBanner
@@ -113,7 +111,7 @@ export default function AdminDocRequestsScreen() {
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-semibold text-[#15382f]"
+                className="mt-1 text-3xl font-semibold text-[#1d4d40]"
               >
                 Land Document Requests
               </Text>
@@ -128,7 +126,7 @@ export default function AdminDocRequestsScreen() {
                   onChangeText={setSearch}
                   placeholder="Search by name, phone, email, or land..."
                   placeholderTextColor="#8B968E"
-                  className="min-w-[200px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
+                  className="w-full rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#1d4d40] md:flex-1"
                 />
                 <View className="flex-row gap-1.5">
                   {(
@@ -145,13 +143,13 @@ export default function AdminDocRequestsScreen() {
                         onPress={() => setUserFilter(f.key)}
                         className={`rounded-lg border px-3 py-1.5 ${
                           active
-                            ? 'border-[#15382f] bg-[#15382f]'
+                            ? 'border-[#1d4d40] bg-[#1d4d40]'
                             : 'border-[#dce3da] bg-white'
                         }`}
                       >
                         <Text
                           className={`text-xs font-bold ${
-                            active ? 'text-white' : 'text-[#15382f]'
+                            active ? 'text-white' : 'text-[#1d4d40]'
                           }`}
                         >
                           {f.label}
@@ -174,7 +172,7 @@ export default function AdminDocRequestsScreen() {
               <View className="flex-row flex-wrap items-start justify-between gap-2">
                 <View className="flex-1">
                   <View className="flex-row flex-wrap items-center gap-2">
-                    <Text className="text-base font-bold text-[#15382f]">
+                    <Text className="text-base font-bold text-[#1d4d40]">
                       {item.full_name}
                     </Text>
                     <Text className="text-xs text-[#5C6B62]">
@@ -195,7 +193,7 @@ export default function AdminDocRequestsScreen() {
                     {item.city ? ` • 📍 ${item.city}` : ''}
                   </Text>
                   {!!item.purpose && (
-                    <Text className="mt-1 text-xs text-[#15382f]">
+                    <Text className="mt-1 text-xs text-[#1d4d40]">
                       Note: {item.purpose}
                     </Text>
                   )}
@@ -208,7 +206,7 @@ export default function AdminDocRequestsScreen() {
           )}
           ListEmptyComponent={
             <View className="mt-12 items-center px-6">
-              <Text className="text-base font-bold text-[#15382f]">
+              <Text className="text-base font-bold text-[#1d4d40]">
                 No document requests yet
               </Text>
               <Text className="mt-1 text-center text-xs text-[#5C6B62]">

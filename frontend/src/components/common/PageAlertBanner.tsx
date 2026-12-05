@@ -50,7 +50,7 @@ export function PageAlertBanner({
   };
 
   return (
-    <View className="mb-4 flex-row flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c6ad78] bg-[#15382f] px-4 py-3 shadow-sm">
+    <View className="mb-4 flex-row flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c6ad78] bg-[#1d4d40] px-4 py-3 shadow-sm">
       <View className="min-w-[200px] flex-1">
         <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
           ✨ NEW ALERT ({alerts.length})
@@ -70,7 +70,7 @@ export function PageAlertBanner({
           onPress={handleView}
           className="rounded-xl bg-[#c6ad78] px-3.5 py-2"
         >
-          <Text className="text-xs font-extrabold text-[#15382f]">
+          <Text className="text-xs font-extrabold text-[#1d4d40]">
             View →
           </Text>
         </Pressable>

@@ -14,7 +14,9 @@ import { showAlert } from '@/utils/alert';
 import { logger } from '@/utils/logger';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { AuthShowcasePanel } from '@/components/auth/AuthShowcasePanel';
+import { SERIF_STYLE } from '@/constants/theme';
 import handshakeAnim from '@/assets/animations/deal_handshake.json';
 
 const LOGIN_PHRASES = [
@@ -23,11 +25,6 @@ const LOGIN_PHRASES = [
   'Track Your Ownership Shares.',
   'Transparent Land Registry.',
 ];
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
@@ -78,26 +75,9 @@ export default function LoginScreen() {
         <View className="mx-auto w-full max-w-5xl flex-row items-center justify-between px-5 py-4">
           <Pressable
             onPress={() => router.push('/')}
-            className="flex-row items-center gap-2.5"
+            className="active:opacity-80"
           >
-            <View className="h-9 w-9 items-center justify-center rounded-[2px] bg-[#15382f]">
-              <View className="items-center justify-center gap-[2px]">
-                <View className="h-2.5 w-2.5 rotate-45 border-[1.5px] border-[#f7f8f4]" />
-                <View className="h-[1.5px] w-3.5 bg-[#f7f8f4]/85" />
-                <View className="h-[1.5px] w-3.5 bg-[#f7f8f4]/70" />
-              </View>
-            </View>
-            <View>
-              <Text
-                style={SERIF_STYLE}
-                className="text-[22px] font-semibold leading-6 tracking-tight text-[#15382f]"
-              >
-                MabRealities
-              </Text>
-              <Text className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#b69d68]">
-                PLOTTED LIVING & REGISTRY
-              </Text>
-            </View>
+            <BrandLogo />
           </Pressable>
         </View>
       </View>
@@ -119,7 +99,7 @@ export default function LoginScreen() {
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="mt-1 text-3xl font-semibold text-[#15382f]"
+              className="mt-1 text-3xl font-semibold text-[#1d4d40]"
             >
               Welcome Back
             </Text>
@@ -146,7 +126,7 @@ export default function LoginScreen() {
               title="Sign In"
               onPress={handleLogin}
               loading={submitting}
-              className="mt-2 bg-[#15382f]"
+              className="mt-2 bg-[#1d4d40]"
             />
 
             <View className="mt-5 flex-row justify-center border-t border-[#F0ECE1] pt-4">
@@ -154,7 +134,7 @@ export default function LoginScreen() {
                 Don&apos;t have an account?{' '}
               </Text>
               <Pressable onPress={() => router.push('/auth/register')}>
-                <Text className="text-xs font-bold text-[#15382f] underline">
+                <Text className="text-xs font-bold text-[#1d4d40] underline">
                   Create an Account
                 </Text>
               </Pressable>

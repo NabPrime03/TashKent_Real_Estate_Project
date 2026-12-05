@@ -35,10 +35,7 @@ import {
 import { LottieBox } from '@/components/common/LottieBox';
 import { SavedPaymentsModal } from '@/components/common/SavedPaymentsModal';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 type MethodType = 'upi' | 'card' | 'netbanking' | 'bank';
 type FlowPhase = 'select' | 'processing' | 'success' | 'pending' | 'failed';
@@ -127,7 +124,7 @@ export default function PlotPaymentScreen() {
   if (loading || !plot) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }
@@ -304,16 +301,19 @@ export default function PlotPaymentScreen() {
 
   return (
     <View className="flex-1 bg-[#f7f8f4]">
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
-        <View className="mx-auto w-full max-w-5xl">
+      <ScrollView
+        className="flex-1 px-4 sm:px-6 lg:px-8"
+        contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
+      >
+        <View className="mx-auto w-full max-w-[1440px]">
           {/* STEP 3: SELECT PAYMENT METHOD */}
           {phase === 'select' && (
             <View className="gap-4">
               <Pressable
                 onPress={() => router.back()}
-                className="self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
+                className="self-start rounded-full border border-[#dce3da] bg-white px-4 py-2"
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   ← Back to Agreement
                 </Text>
               </Pressable>
@@ -322,15 +322,15 @@ export default function PlotPaymentScreen() {
                 {/* Left Column: Saved Payment Methods + Payment Options */}
                 <View className="flex-1 gap-3">
                   <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-xl font-bold text-[#15382f]">
+                    <Text className="text-xl font-bold text-[#1d4d40]">
                       Saved Payment Methods
                     </Text>
                     <Pressable
                       onPress={() => setManageSavedOpen(true)}
                       className="flex-row items-center gap-1.5 rounded-full border border-[#dce3da] bg-white px-3 py-1.5"
                     >
-                      <CreditCard size={14} color="#15382f" strokeWidth={2} />
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <CreditCard size={14} color="#1d4d40" strokeWidth={2} />
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         Manage ({savedMethods.length})
                       </Text>
                     </Pressable>
@@ -347,25 +347,25 @@ export default function PlotPaymentScreen() {
                         }}
                         className={`flex-row flex-wrap items-center justify-between gap-3 rounded-xl p-4 ${
                           active
-                            ? 'border-2 border-[#15382f] bg-[#eaf0e8]/55'
-                            : 'border border-[#e2e7df] bg-white'
+                            ? 'border-2 border-[#1d4d40] bg-[#eaf0e8]/55'
+                            : 'border border-[#dce3da] bg-white'
                         }`}
                       >
                         <View className="flex-row items-start gap-3">
                           <View
                             className={`mt-0.5 h-4 w-4 rounded-full bg-white ${
                               active
-                                ? 'border-4 border-[#15382f]'
+                                ? 'border-4 border-[#1d4d40]'
                                 : 'border border-slate-400'
                             }`}
                           />
                           <View>
-                            <Text className="text-sm font-bold text-[#15382f]">
+                            <Text className="text-sm font-bold text-[#1d4d40]">
                               {m.title}
                             </Text>
                             <View className="mt-1 flex-row items-center gap-2">
                               <View className="rounded border border-slate-200 bg-white px-1.5 py-0.5">
-                                <Text className="text-[10px] font-extrabold text-[#15382f]">
+                                <Text className="text-[10px] font-extrabold text-[#1d4d40]">
                                   {m.badge || m.method_type.toUpperCase()}
                                 </Text>
                               </View>
@@ -388,7 +388,7 @@ export default function PlotPaymentScreen() {
                               secureTextEntry
                               maxLength={4}
                               keyboardType="number-pad"
-                              className="w-12 py-0.5 text-xs font-bold text-[#15382f]"
+                              className="w-12 py-0.5 text-xs font-bold text-[#1d4d40]"
                             />
                           </View>
                         )}
@@ -401,8 +401,8 @@ export default function PlotPaymentScreen() {
                   <View
                     className={`overflow-hidden rounded-xl bg-white ${
                       activeType === 'upi'
-                        ? 'border-2 border-[#15382f]'
-                        : 'border border-[#e2e7df]'
+                        ? 'border-2 border-[#1d4d40]'
+                        : 'border border-[#dce3da]'
                     }`}
                   >
                     <Pressable
@@ -415,22 +415,22 @@ export default function PlotPaymentScreen() {
                       <View
                         className={`h-4 w-4 rounded-full bg-white ${
                           activeType === 'upi'
-                            ? 'border-4 border-[#15382f]'
+                            ? 'border-4 border-[#1d4d40]'
                             : 'border border-slate-400'
                         }`}
                       />
-                      <Text className="text-sm font-semibold text-[#15382f]">
+                      <Text className="text-sm font-semibold text-[#1d4d40]">
                         UPI (GPay, PhonePe, Paytm)
                       </Text>
                     </Pressable>
                     {activeType === 'upi' && (
-                      <View className="gap-3 border-t border-[#e2e7df] px-4 pb-4 pt-3">
+                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
                         <TextInput
                           value={upiId}
                           onChangeText={setUpiId}
                           placeholder="UPI ID (e.g. rajat1@okaxis)"
                           autoCapitalize="none"
-                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#15382f]"
+                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#1d4d40]"
                         />
                         <Pressable
                           onPress={() => setSaveMethod((v) => !v)}
@@ -439,7 +439,7 @@ export default function PlotPaymentScreen() {
                           <View
                             className={`h-4 w-4 items-center justify-center rounded border ${
                               saveMethod
-                                ? 'border-[#15382f] bg-[#15382f]'
+                                ? 'border-[#1d4d40] bg-[#1d4d40]'
                                 : 'border-slate-400 bg-white'
                             }`}
                           >
@@ -461,8 +461,8 @@ export default function PlotPaymentScreen() {
                   <View
                     className={`overflow-hidden rounded-xl bg-white ${
                       activeType === 'card'
-                        ? 'border-2 border-[#15382f]'
-                        : 'border border-[#e2e7df]'
+                        ? 'border-2 border-[#1d4d40]'
+                        : 'border border-[#dce3da]'
                     }`}
                   >
                     <Pressable
@@ -475,20 +475,20 @@ export default function PlotPaymentScreen() {
                       <View
                         className={`h-4 w-4 rounded-full bg-white ${
                           activeType === 'card'
-                            ? 'border-4 border-[#15382f]'
+                            ? 'border-4 border-[#1d4d40]'
                             : 'border border-slate-400'
                         }`}
                       />
-                      <Text className="text-sm font-semibold text-[#15382f]">
+                      <Text className="text-sm font-semibold text-[#1d4d40]">
                         Credit / Debit Card
                       </Text>
                     </Pressable>
                     {activeType === 'card' && (
-                      <View className="gap-3 border-t border-[#e2e7df] px-4 pb-4 pt-3">
+                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
                         {pendingNewCard && (
-                          <View className="flex-row items-center justify-between rounded-lg border border-[#15382f]/30 bg-[#f7f8f4] px-3 py-2.5">
+                          <View className="flex-row items-center justify-between rounded-lg border border-[#1d4d40]/30 bg-[#f7f8f4] px-3 py-2.5">
                             <View>
-                              <Text className="text-xs font-bold text-[#15382f]">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
                                 Card ending in ...{pendingNewCard.last4}
                               </Text>
                               <Text className="text-[11px] text-[#5C6B62]">
@@ -496,7 +496,7 @@ export default function PlotPaymentScreen() {
                               </Text>
                             </View>
                             <Pressable onPress={() => setAddCardOpen(true)}>
-                              <Text className="text-xs font-bold text-[#15382f] underline">
+                              <Text className="text-xs font-bold text-[#1d4d40] underline">
                                 Edit
                               </Text>
                             </Pressable>
@@ -504,9 +504,9 @@ export default function PlotPaymentScreen() {
                         )}
                         <Pressable
                           onPress={() => setAddCardOpen(true)}
-                          className="items-center rounded-lg border border-dashed border-[#15382f]/40 bg-[#f7f8f4] px-3 py-2.5"
+                          className="items-center rounded-lg border border-dashed border-[#1d4d40]/40 bg-[#f7f8f4] px-3 py-2.5"
                         >
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             {pendingNewCard
                               ? '+ Add Another Card'
                               : '+ Add New Card'}
@@ -520,8 +520,8 @@ export default function PlotPaymentScreen() {
                   <View
                     className={`overflow-hidden rounded-xl bg-white ${
                       activeType === 'netbanking'
-                        ? 'border-2 border-[#15382f]'
-                        : 'border border-[#e2e7df]'
+                        ? 'border-2 border-[#1d4d40]'
+                        : 'border border-[#dce3da]'
                     }`}
                   >
                     <Pressable
@@ -534,16 +534,16 @@ export default function PlotPaymentScreen() {
                       <View
                         className={`h-4 w-4 rounded-full bg-white ${
                           activeType === 'netbanking'
-                            ? 'border-4 border-[#15382f]'
+                            ? 'border-4 border-[#1d4d40]'
                             : 'border border-slate-400'
                         }`}
                       />
-                      <Text className="text-sm font-semibold text-[#15382f]">
+                      <Text className="text-sm font-semibold text-[#1d4d40]">
                         Net Banking
                       </Text>
                     </Pressable>
                     {activeType === 'netbanking' && (
-                      <View className="gap-3 border-t border-[#e2e7df] px-4 pb-4 pt-3">
+                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
                         <View className="flex-row flex-wrap gap-2">
                           {BANK_OPTIONS.map((bank) => {
                             const active = netBank === bank;
@@ -553,13 +553,13 @@ export default function PlotPaymentScreen() {
                                 onPress={() => setNetBank(bank)}
                                 className={`rounded-lg border px-3 py-2 ${
                                   active
-                                    ? 'border-[#15382f] bg-[#15382f]'
+                                    ? 'border-[#1d4d40] bg-[#1d4d40]'
                                     : 'border-[#dce3da] bg-[#f7f8f4]'
                                 }`}
                               >
                                 <Text
                                   className={`text-xs font-semibold ${
-                                    active ? 'text-white' : 'text-[#15382f]'
+                                    active ? 'text-white' : 'text-[#1d4d40]'
                                   }`}
                                 >
                                   {bank}
@@ -575,7 +575,7 @@ export default function PlotPaymentScreen() {
                           <View
                             className={`h-4 w-4 items-center justify-center rounded border ${
                               saveMethod
-                                ? 'border-[#15382f] bg-[#15382f]'
+                                ? 'border-[#1d4d40] bg-[#1d4d40]'
                                 : 'border-slate-400 bg-white'
                             }`}
                           >
@@ -597,8 +597,8 @@ export default function PlotPaymentScreen() {
                   <View
                     className={`overflow-hidden rounded-xl bg-white ${
                       activeType === 'bank'
-                        ? 'border-2 border-[#15382f]'
-                        : 'border border-[#e2e7df]'
+                        ? 'border-2 border-[#1d4d40]'
+                        : 'border border-[#dce3da]'
                     }`}
                   >
                     <Pressable
@@ -611,21 +611,21 @@ export default function PlotPaymentScreen() {
                       <View
                         className={`h-4 w-4 rounded-full bg-white ${
                           activeType === 'bank'
-                            ? 'border-4 border-[#15382f]'
+                            ? 'border-4 border-[#1d4d40]'
                             : 'border border-slate-400'
                         }`}
                       />
-                      <Text className="text-sm font-semibold text-[#15382f]">
+                      <Text className="text-sm font-semibold text-[#1d4d40]">
                         Bank Transfer (NEFT / RTGS)
                       </Text>
                     </Pressable>
                     {activeType === 'bank' && (
-                      <View className="border-t border-[#e2e7df] px-4 pb-4 pt-3">
+                      <View className="border-t border-[#dce3da] px-4 pb-4 pt-3">
                         <TextInput
                           value={bankRef}
                           onChangeText={setBankRef}
                           placeholder="UTR / Reference Number (e.g. UTR9823712389)"
-                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#15382f]"
+                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#1d4d40]"
                         />
                       </View>
                     )}
@@ -638,7 +638,7 @@ export default function PlotPaymentScreen() {
                       className="flex-row items-center justify-between rounded-xl border border-[#dce3da] bg-white p-4"
                     >
                       <View className="flex-1 pr-3">
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           Enable AutoPay (UPI AutoPay / e-Mandate)
                         </Text>
                         <Text className="mt-0.5 text-xs text-[#5C6B62]">
@@ -648,7 +648,7 @@ export default function PlotPaymentScreen() {
                       <View
                         className={`h-5 w-5 items-center justify-center rounded border ${
                           autoPayEnabled
-                            ? 'border-[#15382f] bg-[#15382f]'
+                            ? 'border-[#1d4d40] bg-[#1d4d40]'
                             : 'border-slate-400 bg-white'
                         }`}
                       >
@@ -663,19 +663,19 @@ export default function PlotPaymentScreen() {
                 </View>
 
                 {/* Right Column: Sticky Order Summary */}
-                <View className="w-full rounded-2xl border border-[#e2e7df] bg-white p-5 lg:w-[340px]">
-                  <Text className="text-base font-bold text-[#15382f]">
+                <View className="w-full rounded-2xl border border-[#dce3da] bg-white p-5 lg:w-[340px]">
+                  <Text className="text-base font-bold text-[#1d4d40]">
                     Order Summary
                   </Text>
 
                   <View className="mt-4 flex-row items-center gap-3 border-b border-[#f0f3ee] pb-4">
-                    <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#15382f]">
+                    <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#1d4d40]">
                       <Text className="text-xs font-bold text-[#c6ad78]">
                         P{plot.plot_number.match(/\d+/)?.[0] || plot.id}
                       </Text>
                     </View>
                     <View className="flex-1">
-                      <Text className="text-sm font-bold text-[#15382f]">
+                      <Text className="text-sm font-bold text-[#1d4d40]">
                         Plot #{plot.plot_number} •{' '}
                         {plot.project_obj?.name || 'Land'}
                       </Text>
@@ -692,7 +692,7 @@ export default function PlotPaymentScreen() {
                           ? `First EMI (${emiMonths} mo)`
                           : 'Share Subtotal'}
                       </Text>
-                      <Text className="text-xs font-semibold text-[#15382f]">
+                      <Text className="text-xs font-semibold text-[#1d4d40]">
                         {formatCurrency(dueNowAmount)}
                       </Text>
                     </View>
@@ -700,7 +700,7 @@ export default function PlotPaymentScreen() {
                       <Text className="text-xs text-[#5C6B62]">
                         Platform Fee
                       </Text>
-                      <Text className="text-xs font-semibold text-[#15382f]">
+                      <Text className="text-xs font-semibold text-[#1d4d40]">
                         ₹0
                       </Text>
                     </View>
@@ -715,10 +715,10 @@ export default function PlotPaymentScreen() {
                   </View>
 
                   <View className="mt-4 flex-row items-center justify-between border-t border-[#f0f3ee] pt-4">
-                    <Text className="text-sm font-bold text-[#15382f]">
+                    <Text className="text-sm font-bold text-[#1d4d40]">
                       Total
                     </Text>
-                    <Text className="text-xl font-extrabold text-[#15382f]">
+                    <Text className="text-xl font-extrabold text-[#1d4d40]">
                       {formatCurrency(dueNowAmount)}
                       {paymentMode === 'emi' ? '/mo' : ''}
                     </Text>
@@ -726,7 +726,7 @@ export default function PlotPaymentScreen() {
 
                   <Pressable
                     onPress={handlePayNow}
-                    className="mt-4 flex-row items-center justify-center gap-2 rounded-xl bg-[#15382f] px-4 py-3.5 active:opacity-90"
+                    className="mt-4 flex-row items-center justify-center gap-2 rounded-xl bg-[#1d4d40] px-4 py-3.5 active:opacity-90"
                   >
                     <Lock size={15} color="#ffffff" strokeWidth={2} />
                     <Text className="text-sm font-bold text-white">
@@ -748,9 +748,9 @@ export default function PlotPaymentScreen() {
 
           {/* STEP 4A: PROCESSING */}
           {phase === 'processing' && (
-            <View className="mx-auto w-full max-w-xl items-center rounded-2xl border border-[#e2e7df] bg-white p-8">
+            <View className="mx-auto w-full max-w-xl items-center rounded-2xl border border-[#dce3da] bg-white p-8">
               <LottieBox animationData={paymentLoadingAnim} loop size={170} />
-              <Text className="mt-2 text-xl font-bold text-[#15382f]">
+              <Text className="mt-2 text-xl font-bold text-[#1d4d40]">
                 Processing Your Payment...
               </Text>
               <Text className="mt-1.5 text-center text-xs text-[#5C6B62]">
@@ -773,7 +773,7 @@ export default function PlotPaymentScreen() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 text-2xl font-semibold text-[#15382f]"
+                  className="mt-1 text-2xl font-semibold text-[#1d4d40]"
                 >
                   Awaiting Confirmation
                 </Text>
@@ -790,13 +790,13 @@ export default function PlotPaymentScreen() {
                   <Text className="text-xs text-[#5C6B62]">
                     Booking Reference
                   </Text>
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     {createdBooking?.booking_ref || `BK-${createdBooking?.id}`}
                   </Text>
                 </View>
                 <View className="flex-row justify-between">
                   <Text className="text-xs text-[#5C6B62]">Payment Method</Text>
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     {chosenLabel}
                   </Text>
                 </View>
@@ -811,7 +811,7 @@ export default function PlotPaymentScreen() {
               <View className="mt-5 flex-row flex-wrap justify-center gap-3">
                 <Pressable
                   onPress={() => router.replace('/user/bookings')}
-                  className="rounded-xl bg-[#15382f] px-5 py-3"
+                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
                 >
                   <Text className="text-xs font-bold text-white">
                     Go to My Bookings →
@@ -819,9 +819,9 @@ export default function PlotPaymentScreen() {
                 </Pressable>
                 <Pressable
                   onPress={() => router.replace('/user/layouts')}
-                  className="rounded-xl border border-[#e2e7df] px-4 py-3"
+                  className="rounded-xl border border-[#dce3da] px-4 py-3"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     Browse Plots
                   </Text>
                 </Pressable>
@@ -844,7 +844,7 @@ export default function PlotPaymentScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="text-2xl font-semibold text-[#15382f]"
+                    className="text-2xl font-semibold text-[#1d4d40]"
                   >
                     Ownership Confirmed!
                   </Text>
@@ -852,7 +852,7 @@ export default function PlotPaymentScreen() {
               </View>
 
               <View className="mt-4 gap-2 rounded-xl bg-[#f7f8f4] p-4">
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   {createdBooking?.booking_ref} • {createdPayment?.invoice_id}
                 </Text>
                 <Text className="text-xs text-[#5C6B62]">
@@ -864,7 +864,7 @@ export default function PlotPaymentScreen() {
               <View className="mt-5 flex-row flex-wrap gap-3">
                 <Pressable
                   onPress={() => router.replace('/user/bookings')}
-                  className="rounded-xl bg-[#15382f] px-5 py-3"
+                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
                 >
                   <Text className="text-xs font-bold text-white">
                     Go to My Bookings →
@@ -887,7 +887,7 @@ export default function PlotPaymentScreen() {
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-2xl font-semibold text-[#15382f]"
+                className="mt-1 text-2xl font-semibold text-[#1d4d40]"
               >
                 Transaction Declined
               </Text>
@@ -897,7 +897,7 @@ export default function PlotPaymentScreen() {
               <View className="mt-5 flex-row gap-3">
                 <Pressable
                   onPress={() => setPhase('select')}
-                  className="rounded-xl bg-[#15382f] px-5 py-3"
+                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
                 >
                   <Text className="text-xs font-bold text-white">
                     ← Choose Another Method
@@ -921,7 +921,7 @@ export default function PlotPaymentScreen() {
             <Text className="text-xs font-bold uppercase tracking-wider text-amber-700">
               GATEWAY NOTICE
             </Text>
-            <Text className="mt-1 text-lg font-bold text-[#15382f]">
+            <Text className="mt-1 text-lg font-bold text-[#1d4d40]">
               No Payment Gateway Connected
             </Text>
             <Text className="mt-2 text-xs leading-5 text-[#5C6B62]">
@@ -929,7 +929,7 @@ export default function PlotPaymentScreen() {
             </Text>
             <Pressable
               onPress={() => setGatewayNotice(null)}
-              className="mt-4 items-center rounded-xl bg-[#15382f] py-2.5"
+              className="mt-4 items-center rounded-xl bg-[#1d4d40] py-2.5"
             >
               <Text className="text-xs font-bold text-white">Okay</Text>
             </Pressable>
@@ -945,19 +945,19 @@ export default function PlotPaymentScreen() {
         onRequestClose={() => setAddCardOpen(false)}
       >
         <View className="flex-1 items-center justify-center bg-black/45 p-4">
-          <View className="w-full max-w-md rounded-2xl border border-[#e2e7df] bg-white p-6">
+          <View className="w-full max-w-md rounded-2xl border border-[#dce3da] bg-white p-6">
             <View className="flex-row items-start justify-between gap-3">
               <View>
                 <Text className="text-xs font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                   NEW CARD
                 </Text>
-                <Text className="mt-0.5 text-lg font-bold text-[#15382f]">
+                <Text className="mt-0.5 text-lg font-bold text-[#1d4d40]">
                   Add Credit / Debit Card
                 </Text>
               </View>
               <Pressable
                 onPress={() => setAddCardOpen(false)}
-                className="rounded-full border border-[#e2e7df] px-3 py-1"
+                className="rounded-full border border-[#dce3da] px-3 py-1"
               >
                 <Text className="text-xs font-semibold text-[#5C6B62]">
                   Close
@@ -967,7 +967,7 @@ export default function PlotPaymentScreen() {
 
             <View className="mt-4 gap-3">
               <View>
-                <Text className="text-xs font-semibold text-[#15382f]">
+                <Text className="text-xs font-semibold text-[#1d4d40]">
                   Card Number
                 </Text>
                 <TextInput
@@ -976,13 +976,13 @@ export default function PlotPaymentScreen() {
                   placeholder="4532 1100 2200 8899"
                   keyboardType="number-pad"
                   maxLength={19}
-                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#15382f]"
+                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
                 />
               </View>
 
               <View className="flex-row gap-2.5">
                 <View className="flex-1">
-                  <Text className="text-xs font-semibold text-[#15382f]">
+                  <Text className="text-xs font-semibold text-[#1d4d40]">
                     Expiry (MM/YY)
                   </Text>
                   <TextInput
@@ -990,11 +990,11 @@ export default function PlotPaymentScreen() {
                     onChangeText={setCardExpiry}
                     placeholder="08/29"
                     maxLength={5}
-                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#15382f]"
+                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-xs font-semibold text-[#15382f]">
+                  <Text className="text-xs font-semibold text-[#1d4d40]">
                     CVV
                   </Text>
                   <TextInput
@@ -1004,20 +1004,20 @@ export default function PlotPaymentScreen() {
                     secureTextEntry
                     keyboardType="number-pad"
                     maxLength={4}
-                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#15382f]"
+                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
                   />
                 </View>
               </View>
 
               <View>
-                <Text className="text-xs font-semibold text-[#15382f]">
+                <Text className="text-xs font-semibold text-[#1d4d40]">
                   Name on Card
                 </Text>
                 <TextInput
                   value={cardHolder}
                   onChangeText={setCardHolder}
                   placeholder="Rajat Sharma"
-                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#15382f]"
+                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
                 />
               </View>
 
@@ -1028,7 +1028,7 @@ export default function PlotPaymentScreen() {
                 <View
                   className={`h-4 w-4 items-center justify-center rounded border ${
                     saveMethod
-                      ? 'border-[#15382f] bg-[#15382f]'
+                      ? 'border-[#1d4d40] bg-[#1d4d40]'
                       : 'border-slate-400 bg-white'
                   }`}
                 >
@@ -1043,7 +1043,7 @@ export default function PlotPaymentScreen() {
 
               <Pressable
                 onPress={handleUseNewCard}
-                className="mt-2 items-center rounded-xl bg-[#15382f] py-3"
+                className="mt-2 items-center rounded-xl bg-[#1d4d40] py-3"
               >
                 <Text className="text-xs font-bold text-white">
                   Use This Card

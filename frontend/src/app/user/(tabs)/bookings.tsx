@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   Text,
@@ -39,12 +38,8 @@ import { Badge, getStatusVariant } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { PageAlertBanner } from '@/components/common/PageAlertBanner';
 import { SavedPaymentsModal } from '@/components/common/SavedPaymentsModal';
+import { SERIF_STYLE } from '@/constants/theme';
 import { useSyncData } from '@/hooks/useSyncData';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
 
 type BookingFilter = 'all' | 'paid' | 'pending';
 
@@ -180,17 +175,18 @@ export default function UserBookingsScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           ref={listRef}
           data={filteredBookings}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 48,
-            maxWidth: 1024,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -204,7 +200,7 @@ export default function UserBookingsScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="mt-1 text-4xl font-semibold text-[#15382f]"
+                    className="mt-1 text-4xl font-semibold text-[#1d4d40]"
                   >
                     My Bookings
                   </Text>
@@ -216,15 +212,15 @@ export default function UserBookingsScreen() {
                 <View className="flex-row flex-wrap items-center gap-2">
                   <Pressable
                     onPress={() => setSavedPaymentsOpen(true)}
-                    className="flex-row items-center gap-1.5 rounded-full border border-[#dce3da] bg-white px-3.5 py-1.5 active:opacity-80"
+                    className="flex-row items-center gap-1.5 rounded-full border border-[#dce3da] bg-white px-3.5 py-1.5 hover:bg-[#eaf0e8] active:opacity-80"
                   >
-                    <CreditCard size={14} color="#15382f" strokeWidth={2} />
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <CreditCard size={14} color="#1d4d40" strokeWidth={2} />
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       Saved Payments
                     </Text>
                   </Pressable>
 
-                  <View className="flex-row items-center gap-1 rounded-full border border-[#e2e7df] bg-white p-1">
+                  <View className="flex-row items-center gap-1 rounded-full border border-[#dce3da] bg-white p-1">
                   {(
                     [
                       { key: 'all', label: `All (${bookings.length})` },
@@ -241,7 +237,7 @@ export default function UserBookingsScreen() {
                         key={tab.key}
                         onPress={() => setFilter(tab.key)}
                         className={`rounded-full px-3.5 py-1.5 ${
-                          active ? 'bg-[#15382f]' : ''
+                          active ? 'bg-[#1d4d40]' : 'hover:bg-[#eaf0e8]'
                         }`}
                       >
                         <Text
@@ -278,23 +274,23 @@ export default function UserBookingsScreen() {
 
               {/* Emerald & Gold Summary Strip */}
               {bookings.length > 0 && (
-                <View className="flex-row flex-wrap gap-3">
-                  <View className="min-w-[170px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+                <View className="flex-col gap-3 sm:flex-row">
+                  <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                     <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#eaf0e8]">
-                      <Map size={20} color="#15382f" strokeWidth={1.8} />
+                      <Map size={20} color="#1d4d40" strokeWidth={1.8} />
                     </View>
                     <View>
                       <Text className="text-xs font-medium text-[#5C6B62]">
                         Active Plots
                       </Text>
-                      <Text className="text-lg font-bold text-[#15382f]">
+                      <Text className="text-lg font-bold text-[#1d4d40]">
                         {summary.activePlots}{' '}
                         {summary.activePlots === 1 ? 'Plot' : 'Plots'}
                       </Text>
                     </View>
                   </View>
 
-                  <View className="min-w-[170px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+                  <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                     <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#faf3e4]">
                       <Maximize2 size={20} color="#9a7b3e" strokeWidth={1.8} />
                     </View>
@@ -302,13 +298,13 @@ export default function UserBookingsScreen() {
                       <Text className="text-xs font-medium text-[#5C6B62]">
                         Owned Area
                       </Text>
-                      <Text className="text-lg font-bold text-[#15382f]">
+                      <Text className="text-lg font-bold text-[#1d4d40]">
                         {formatArea(summary.ownedSqft)}
                       </Text>
                     </View>
                   </View>
 
-                  <View className="min-w-[170px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+                  <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                     <View className="h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
                       <CheckCircle2
                         size={20}
@@ -370,13 +366,16 @@ export default function UserBookingsScreen() {
                   {/* Top Row */}
                   <View className="flex-row flex-wrap items-start justify-between gap-3">
                     <View className="flex-row items-center gap-3">
-                      <View className="h-12 w-12 items-center justify-center rounded-xl bg-[#15382f]">
+                      <View className="h-12 w-12 items-center justify-center rounded-xl bg-[#1d4d40]">
                         <Text className="text-base font-bold text-[#c6ad78]">
                           {getPlotShortCode(item.plot_number, item.plot)}
                         </Text>
                       </View>
                       <View>
-                        <Text className="text-xl font-bold text-[#15382f]">
+                        <Text
+                          style={SERIF_STYLE}
+                          className="text-xl font-bold text-[#1d4d40]"
+                        >
                           {projectTitle}
                         </Text>
                         {!!item.layout_name && (
@@ -409,7 +408,7 @@ export default function UserBookingsScreen() {
                     <View className="flex-row flex-wrap items-center gap-4">
                       <View className="flex-row items-center gap-1.5">
                         <PieChart size={16} color="#b69d68" strokeWidth={1.8} />
-                        <Text className="text-sm font-semibold text-[#15382f]">
+                        <Text className="text-sm font-semibold text-[#1d4d40]">
                           {sharePct.toFixed(0)}% Share ({formatArea(ownedArea)})
                         </Text>
                       </View>
@@ -420,7 +419,7 @@ export default function UserBookingsScreen() {
                         </Text>
                       </View>
                     </View>
-                    <Text className="text-lg font-bold text-[#15382f]">
+                    <Text className="text-lg font-bold text-[#1d4d40]">
                       {formatCurrency(item.quoted_amount)}
                     </Text>
                   </View>
@@ -452,7 +451,7 @@ export default function UserBookingsScreen() {
                           12;
                         return (
                           <View className="rounded-md bg-[#eaf0e8] px-2.5 py-1">
-                            <Text className="text-xs font-semibold text-[#15382f]">
+                            <Text className="text-xs font-semibold text-[#1d4d40]">
                               {mode === 'emi'
                                 ? `EMI Plan (${months} mo)`
                                 : 'Full Payment'}
@@ -475,8 +474,8 @@ export default function UserBookingsScreen() {
                         onPress={() => setDetailsBooking(item)}
                         className="flex-row items-center gap-1.5 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 active:opacity-80"
                       >
-                        <Info size={14} color="#15382f" strokeWidth={2} />
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Info size={14} color="#1d4d40" strokeWidth={2} />
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           View Details
                         </Text>
                       </Pressable>
@@ -498,14 +497,14 @@ export default function UserBookingsScreen() {
                             color="#b69d68"
                             strokeWidth={2}
                           />
-                          <Text className="text-sm font-bold text-[#15382f]">
+                          <Text className="text-sm font-bold text-[#1d4d40]">
                             View Docs
                           </Text>
                         </Pressable>
                       ) : null}
                       <Pressable
                         onPress={() => router.push(`/user/plot/${item.plot}`)}
-                        className="flex-row items-center gap-1 rounded-lg bg-[#15382f] px-4 py-2 active:opacity-85"
+                        className="flex-row items-center gap-1 rounded-lg bg-[#1d4d40] px-4 py-2 active:opacity-85"
                       >
                         <Text className="text-sm font-bold text-white">
                           View Plot
@@ -520,7 +519,7 @@ export default function UserBookingsScreen() {
           }}
           ListEmptyComponent={
             <View className="mt-12 items-center rounded-2xl border border-[#e2e7df] bg-white px-6 py-12">
-              <Text className="text-base font-bold text-[#15382f]">
+              <Text className="text-base font-bold text-[#1d4d40]">
                 {filter === 'pending'
                   ? 'No pending bookings'
                   : filter === 'paid'
@@ -551,7 +550,7 @@ export default function UserBookingsScreen() {
                 <Text className="text-xs font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                   BOOKING PROOFS & DOCUMENTS
                 </Text>
-                <Text className="mt-1 text-xl font-bold text-[#15382f]">
+                <Text className="mt-1 text-xl font-bold text-[#1d4d40]">
                   {docsBooking?.plot_number || `Plot #${docsBooking?.plot}`} •{' '}
                   {docsBooking?.booking_ref || `BK-${docsBooking?.id}`}
                 </Text>
@@ -569,7 +568,7 @@ export default function UserBookingsScreen() {
             <View className="mt-4 gap-2.5">
               <View className="flex-row items-center justify-between rounded-xl bg-[#f7f8f4] p-3.5">
                 <View className="flex-1 pr-2">
-                  <Text className="text-sm font-bold text-[#15382f]">
+                  <Text className="text-sm font-bold text-[#1d4d40]">
                     Payment Invoice
                   </Text>
                   <Text className="text-xs text-[#5C6B62]">
@@ -585,7 +584,7 @@ export default function UserBookingsScreen() {
 
               <View className="flex-row items-center justify-between rounded-xl bg-[#f7f8f4] p-3.5">
                 <View className="flex-1 pr-2">
-                  <Text className="text-sm font-bold text-[#15382f]">
+                  <Text className="text-sm font-bold text-[#1d4d40]">
                     3-Year Lock-In Agreement
                   </Text>
                   <Text className="text-xs text-[#5C6B62]">
@@ -597,7 +596,7 @@ export default function UserBookingsScreen() {
 
               <View className="flex-row items-center justify-between rounded-xl bg-[#f7f8f4] p-3.5">
                 <View className="flex-1 pr-2">
-                  <Text className="text-sm font-bold text-[#15382f]">
+                  <Text className="text-sm font-bold text-[#1d4d40]">
                     Ownership / Allotment Proof
                   </Text>
                   <Text className="text-xs text-[#5C6B62]">
@@ -683,7 +682,7 @@ export default function UserBookingsScreen() {
               return (
                 <View className="w-full max-w-xl overflow-hidden rounded-3xl border border-[#dce3da] bg-white">
                   {/* Deep Emerald Modal Header */}
-                  <View className="bg-[#15382f] px-6 py-5">
+                  <View className="bg-[#1d4d40] px-6 py-5">
                     <View className="flex-row flex-wrap items-start justify-between gap-3">
                       <View className="flex-1">
                         <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
@@ -763,7 +762,7 @@ export default function UserBookingsScreen() {
                           <Text className="text-xs text-[#5C6B62]">
                             Payment Progress
                           </Text>
-                          <Text className="mt-0.5 text-sm font-bold text-[#15382f]">
+                          <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
                             {mode === 'emi'
                               ? `EMI Plan • ${emiMonths} Months (${formatCurrency(
                                   monthlyEmiAmount
@@ -772,7 +771,7 @@ export default function UserBookingsScreen() {
                           </Text>
                         </View>
                         <View className="rounded-full bg-[#eaf0e8] px-3 py-1">
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             {mode === 'emi'
                               ? `${paidInstallments} / ${emiMonths} Installments`
                               : `${progressPct}% Paid`}
@@ -802,7 +801,7 @@ export default function UserBookingsScreen() {
                         </Text>
                         <Text className="text-xs text-[#5C6B62]">
                           Remaining:{' '}
-                          <Text className="text-sm font-bold text-[#15382f]">
+                          <Text className="text-sm font-bold text-[#1d4d40]">
                             {formatCurrency(remainingAmount)}
                           </Text>
                         </Text>
@@ -810,12 +809,12 @@ export default function UserBookingsScreen() {
                     </View>
 
                     {/* 2x2 Metrics */}
-                    <View className="flex-row flex-wrap gap-3">
-                      <View className="min-w-[200px] flex-1 flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5">
+                    <View className="flex-row flex-wrap justify-between gap-3">
+                      <View className="w-full flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5 sm:w-[48%]">
                         <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#eaf0e8]">
                           <PieChart
                             size={16}
-                            color="#15382f"
+                            color="#1d4d40"
                             strokeWidth={2}
                           />
                         </View>
@@ -823,13 +822,13 @@ export default function UserBookingsScreen() {
                           <Text className="text-xs text-[#5C6B62]">
                             Ownership Share
                           </Text>
-                          <Text className="mt-0.5 text-sm font-bold text-[#15382f]">
+                          <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
                             {sharePct.toFixed(0)}% ({formatArea(ownedArea)})
                           </Text>
                         </View>
                       </View>
 
-                      <View className="min-w-[200px] flex-1 flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5">
+                      <View className="w-full flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5 sm:w-[48%]">
                         <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#faf3e4]">
                           <Calendar
                             size={16}
@@ -841,14 +840,14 @@ export default function UserBookingsScreen() {
                           <Text className="text-xs text-[#5C6B62]">
                             Booking Date &amp; Elapsed
                           </Text>
-                          <Text className="mt-0.5 text-sm font-bold text-[#15382f]">
+                          <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
                             {formatDate(b.created_at)} •{' '}
                             {formatElapsedTime(b.created_at)}
                           </Text>
                         </View>
                       </View>
 
-                      <View className="min-w-[200px] flex-1 flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5">
+                      <View className="w-full flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5 sm:w-[48%]">
                         <View className="h-9 w-9 items-center justify-center rounded-lg bg-emerald-50">
                           <Lock size={16} color="#047857" strokeWidth={2} />
                         </View>
@@ -856,17 +855,17 @@ export default function UserBookingsScreen() {
                           <Text className="text-xs text-[#5C6B62]">
                             3-Year Lock-In Covenant
                           </Text>
-                          <Text className="mt-0.5 text-sm font-bold text-[#15382f]">
+                          <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
                             Ends {lockEnd}
                           </Text>
                         </View>
                       </View>
 
-                      <View className="min-w-[200px] flex-1 flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5">
+                      <View className="w-full flex-row items-start gap-3 rounded-xl border border-[#e7ebe4] bg-white p-3.5 sm:w-[48%]">
                         <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#f0f3ee]">
                           <CreditCard
                             size={16}
-                            color="#15382f"
+                            color="#1d4d40"
                             strokeWidth={2}
                           />
                         </View>
@@ -874,7 +873,7 @@ export default function UserBookingsScreen() {
                           <Text className="text-xs text-[#5C6B62]">
                             Payment Plan
                           </Text>
-                          <Text className="mt-0.5 text-sm font-bold text-[#15382f]">
+                          <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
                             {mode === 'emi'
                               ? `EMI (${emiMonths} mo)${
                                   dbPlan?.autopay_enabled ? ' • AutoPay' : ''
@@ -896,8 +895,8 @@ export default function UserBookingsScreen() {
                             Paid Until {emiEndDate}
                           </Text>
                         </View>
-                        <View className="flex-row flex-wrap gap-2">
-                          <View className="min-w-[140px] flex-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
+                        <View className="flex-col gap-2 sm:flex-row">
+                          <View className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 sm:flex-1">
                             <Text className="text-xs text-[#5C6B62]">
                               Next EMI Date
                             </Text>
@@ -905,11 +904,11 @@ export default function UserBookingsScreen() {
                               {nextPayDate}
                             </Text>
                           </View>
-                          <View className="min-w-[140px] flex-1 rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                          <View className="w-full rounded-xl bg-[#f7f8f4] px-3 py-2.5 sm:flex-1">
                             <Text className="text-xs text-[#5C6B62]">
                               Monthly Amount
                             </Text>
-                            <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                            <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                               {formatCurrency(monthlyEmiAmount)}/mo
                             </Text>
                           </View>
@@ -923,7 +922,7 @@ export default function UserBookingsScreen() {
                         onPress={() => setDetailsBooking(null)}
                         className="rounded-xl border border-[#dce3da] px-4 py-2"
                       >
-                        <Text className="text-xs font-bold text-[#15382f]">
+                        <Text className="text-xs font-bold text-[#1d4d40]">
                           Close
                         </Text>
                       </Pressable>
@@ -932,7 +931,7 @@ export default function UserBookingsScreen() {
                           setDetailsBooking(null);
                           router.push(`/user/plot/${b.plot}`);
                         }}
-                        className="rounded-xl bg-[#15382f] px-4 py-2"
+                        className="rounded-xl bg-[#1d4d40] px-4 py-2"
                       >
                         <Text className="text-xs font-bold text-white">
                           View Plot →

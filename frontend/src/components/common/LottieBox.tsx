@@ -33,7 +33,7 @@ export function LottieBox({
         style={{ width: size, height: size }}
         className="items-center justify-center"
       >
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }

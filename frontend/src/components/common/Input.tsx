@@ -41,7 +41,7 @@ export function Input({
             accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
             className="absolute right-2 rounded-md px-2 py-1"
           >
-            <Text className="text-[11px] font-bold text-[#15382f]">
+            <Text className="text-[11px] font-bold text-[#1d4d40]">
               {showPassword ? 'Hide' : 'Show'}
             </Text>
           </Pressable>

@@ -25,12 +25,8 @@ import { BuyerRequestItem, BuyerRequestStatus } from '@/types';
 import { BuyerRequestModal } from '@/components/buyer/BuyerRequestModal';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { SERIF_STYLE } from '@/constants/theme';
 import { showAlert } from '@/utils/alert';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
 
 function getRequestStatusBadge(status: BuyerRequestStatus) {
   if (status === 'completed') {
@@ -140,16 +136,17 @@ export default function BuyerRequestsScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 48,
-            maxWidth: 1024,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -164,35 +161,28 @@ export default function BuyerRequestsScreen() {
           }
           ListHeaderComponent={
             <View className="mb-5 gap-4">
-              <Pressable
-                onPress={() => router.back()}
-                className="self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
-              >
-                <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
-              </Pressable>
-
-              {/* Hero Banner */}
-              <View className="flex-col justify-between gap-4 rounded-2xl bg-[#15382f] p-6 sm:flex-row sm:items-center">
+              {/* Editorial Header (matching My Bookings & Layouts) */}
+              <View className="flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <View className="flex-1">
-                  <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                  <Text className="text-xs font-bold uppercase tracking-[2px] text-[#b69d68]">
                     BUYER SUPPORT &amp; INQUIRIES
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="mt-1 text-3xl font-semibold text-white"
+                    className="mt-1 text-4xl font-semibold text-[#1d4d40]"
                   >
                     My Requests
                   </Text>
-                  <Text className="mt-1 text-xs text-[#D2E0D7]">
+                  <Text className="mt-1 text-sm text-[#5C6B62]">
                     Track pending and completed requests, or send a new inquiry
                     to the admin team.
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => setModalOpen(true)}
-                  className="self-start rounded-xl bg-[#c6ad78] px-5 py-3 sm:self-auto"
+                  className="w-full items-center justify-center rounded-xl bg-[#1d4d40] px-5 py-2.5 hover:opacity-95 active:opacity-85 sm:w-auto"
                 >
-                  <Text className="text-xs font-extrabold text-[#15382f]">
+                  <Text className="text-xs font-bold text-white">
                     + New Request
                   </Text>
                 </Pressable>
@@ -208,14 +198,14 @@ export default function BuyerRequestsScreen() {
                 ].map((s) => (
                   <View
                     key={s.label}
-                    className="min-w-[130px] flex-1 rounded-xl border border-[#e7ebe4] bg-white p-4"
+                    className="w-[47%] rounded-xl border border-[#e7ebe4] bg-white p-4 sm:w-auto sm:flex-1"
                   >
                     <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {s.label}
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-1 text-2xl font-bold text-[#15382f]"
+                      className="mt-1 text-2xl font-bold text-[#1d4d40]"
                     >
                       {s.value}
                     </Text>
@@ -224,13 +214,13 @@ export default function BuyerRequestsScreen() {
               </View>
 
               {/* Search & Filter Bar */}
-              <View className="flex-row flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce3da] bg-white p-3.5">
+              <View className="flex-col gap-2 rounded-2xl border border-[#dce3da] bg-white p-3.5 md:flex-row md:items-center md:justify-between">
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
                   placeholder="Search by land, request type, or note..."
                   placeholderTextColor="#8B968E"
-                  className="min-w-[180px] flex-1 rounded-xl border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-2 text-xs text-[#15382f]"
+                  className="w-full rounded-xl border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-2 text-xs text-[#1d4d40] md:flex-1"
                 />
                 <View className="flex-row flex-wrap gap-1.5">
                   {(
@@ -246,15 +236,15 @@ export default function BuyerRequestsScreen() {
                       <Pressable
                         key={f.key}
                         onPress={() => setStatusFilter(f.key)}
-                        className={`rounded-lg px-3 py-1.5 ${
+                        className={`rounded-lg px-3 py-1.5 active:opacity-85 ${
                           active
-                            ? 'bg-[#15382f]'
-                            : 'border border-[#dce3da] bg-[#f7f8f4]'
+                            ? 'bg-[#1d4d40]'
+                            : 'border border-[#dce3da] bg-[#f7f8f4] hover:bg-[#eaf0e8]'
                         }`}
                       >
                         <Text
                           className={`text-xs font-bold ${
-                            active ? 'text-white' : 'text-[#15382f]'
+                            active ? 'text-white' : 'text-[#1d4d40]'
                           }`}
                         >
                           {f.label}
@@ -281,12 +271,12 @@ export default function BuyerRequestsScreen() {
               <Card className="mb-3 border border-[#dce3da]">
                 <View className="flex-row flex-wrap items-center justify-between gap-2">
                   <View className="flex-row flex-wrap items-center gap-2">
-                    <View className="rounded-lg bg-[#15382f] px-2.5 py-1">
+                    <View className="rounded-lg bg-[#1d4d40] px-2.5 py-1">
                       <Text className="text-xs font-bold text-white">
                         {item.request_label}
                       </Text>
                     </View>
-                    <Text className="text-sm font-bold text-[#15382f]">
+                    <Text className="text-sm font-bold text-[#1d4d40]">
                       {targetLabel}
                     </Text>
                   </View>
@@ -299,7 +289,7 @@ export default function BuyerRequestsScreen() {
                 </View>
 
                 {!!item.selected_option && (
-                  <Text className="mt-2 text-xs font-semibold text-[#15382f]">
+                  <Text className="mt-2 text-xs font-semibold text-[#1d4d40]">
                     {item.selected_option}
                   </Text>
                 )}
@@ -327,7 +317,7 @@ export default function BuyerRequestsScreen() {
                         className="flex-row items-center justify-between gap-2 px-3.5 py-2.5"
                       >
                         <View className="flex-1 flex-row flex-wrap items-center gap-2">
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             💬 {summaryParts.join(' • ')}
                           </Text>
                           <View
@@ -389,10 +379,10 @@ export default function BuyerRequestsScreen() {
                                   >
                                     <View className="flex-1 flex-row items-center gap-2">
                                       <View className="h-7 w-7 items-center justify-center rounded-lg bg-[#eaf0e8]">
-                                        <FileText size={14} color="#15382f" />
+                                        <FileText size={14} color="#1d4d40" />
                                       </View>
                                       <View className="flex-1">
-                                        <Text className="text-xs font-bold text-[#15382f]">
+                                        <Text className="text-xs font-bold text-[#1d4d40]">
                                           {doc.title}
                                         </Text>
                                         <Text className="text-[10px] text-[#5C6B62]">
@@ -405,10 +395,10 @@ export default function BuyerRequestsScreen() {
                                         onPress={() =>
                                           openDocumentUrl(doc.file_url)
                                         }
-                                        className="flex-row items-center gap-1 rounded-lg border border-[#15382f] bg-white px-2.5 py-1"
+                                        className="flex-row items-center gap-1 rounded-lg border border-[#1d4d40] bg-white px-2.5 py-1"
                                       >
-                                        <Eye size={12} color="#15382f" />
-                                        <Text className="text-[11px] font-bold text-[#15382f]">
+                                        <Eye size={12} color="#1d4d40" />
+                                        <Text className="text-[11px] font-bold text-[#1d4d40]">
                                           View
                                         </Text>
                                       </Pressable>
@@ -416,7 +406,7 @@ export default function BuyerRequestsScreen() {
                                         onPress={() =>
                                           openDocumentUrl(doc.file_url)
                                         }
-                                        className="flex-row items-center gap-1 rounded-lg bg-[#15382f] px-2.5 py-1"
+                                        className="flex-row items-center gap-1 rounded-lg bg-[#1d4d40] px-2.5 py-1"
                                       >
                                         <Download size={12} color="#ffffff" />
                                         <Text className="text-[11px] font-bold text-white">
@@ -438,7 +428,7 @@ export default function BuyerRequestsScreen() {
                             ) : (
                               <Pressable
                                 onPress={() => handleAcknowledge(item.id)}
-                                className="rounded-lg bg-[#15382f] px-3 py-1.5"
+                                className="rounded-lg bg-[#1d4d40] px-3 py-1.5"
                               >
                                 <Text className="text-xs font-bold text-white">
                                   ✓ Mark as Received
@@ -466,7 +456,7 @@ export default function BuyerRequestsScreen() {
                   {isCancelled && (
                     <Pressable
                       onPress={() => handleResend(item.id)}
-                      className="rounded-lg bg-[#15382f] px-3 py-1.5"
+                      className="rounded-lg bg-[#1d4d40] px-3 py-1.5"
                     >
                       <Text className="text-xs font-bold text-white">
                         ↻ Resend Request
@@ -487,7 +477,7 @@ export default function BuyerRequestsScreen() {
           }}
           ListEmptyComponent={
             <View className="mt-10 items-center px-6">
-              <Text className="text-base font-bold text-[#15382f]">
+              <Text className="text-base font-bold text-[#1d4d40]">
                 No requests yet
               </Text>
               <Text className="mt-1 text-center text-xs text-[#5C6B62]">

@@ -22,10 +22,7 @@ import { BuyerRequestModal } from '@/components/buyer/BuyerRequestModal';
 import { useAuth } from '@/context/AuthContext';
 import { showAlert } from '@/utils/alert';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function PlotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,7 +53,7 @@ export default function PlotDetailScreen() {
   if (loading || !plot) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }
@@ -98,9 +95,9 @@ export default function PlotDetailScreen() {
       className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
-      <View className="mx-auto w-full max-w-6xl gap-5">
+      <View className="mx-auto w-full max-w-[1440px] gap-5">
         {/* Emerald Hero Header */}
-        <View className="gap-4 rounded-2xl bg-[#15382f] p-5">
+        <View className="gap-4 rounded-2xl bg-[#1d4d40] p-5">
           <View className="flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex-row flex-wrap items-center gap-2">
               <Pressable

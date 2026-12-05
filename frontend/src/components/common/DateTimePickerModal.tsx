@@ -114,7 +114,7 @@ export function DateTimePickerModal({
           className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#dce3da] bg-white"
         >
           {/* Header */}
-          <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+          <View className="flex-row items-center justify-between bg-[#1d4d40] px-5 py-4">
             <View>
               <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                 {title}
@@ -138,16 +138,16 @@ export function DateTimePickerModal({
                 onPress={() => shiftMonth(-1)}
                 className="rounded-lg border border-[#dce3da] p-1.5"
               >
-                <ChevronLeft size={16} color="#15382f" />
+                <ChevronLeft size={16} color="#1d4d40" />
               </Pressable>
-              <Text className="text-sm font-bold text-[#15382f]">
+              <Text className="text-sm font-bold text-[#1d4d40]">
                 {monthTitle}
               </Text>
               <Pressable
                 onPress={() => shiftMonth(1)}
                 className="rounded-lg border border-[#dce3da] p-1.5"
               >
-                <ChevronRight size={16} color="#15382f" />
+                <ChevronRight size={16} color="#1d4d40" />
               </Pressable>
             </View>
 
@@ -178,12 +178,12 @@ export function DateTimePickerModal({
                     <Pressable
                       onPress={() => setSelDay(day)}
                       className={`h-8 w-8 items-center justify-center rounded-xl ${
-                        selected ? 'bg-[#15382f]' : 'bg-transparent'
+                        selected ? 'bg-[#1d4d40]' : 'bg-transparent'
                       }`}
                     >
                       <Text
                         className={`text-xs font-bold ${
-                          selected ? 'text-white' : 'text-[#15382f]'
+                          selected ? 'text-white' : 'text-[#1d4d40]'
                         }`}
                       >
                         {day}
@@ -197,7 +197,7 @@ export function DateTimePickerModal({
             {/* 12-Hour Time Selector */}
             <View className="gap-2.5 border-t border-[#f0ece1] pt-3">
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   Time (12-Hr)
                 </Text>
                 <View className="flex-row items-center gap-1.5">
@@ -205,7 +205,7 @@ export function DateTimePickerModal({
                     onPress={() => setH12((prev) => (prev % 12) + 1)}
                     className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {String(h12).padStart(2, '0')} hr
                     </Text>
                   </Pressable>
@@ -219,7 +219,7 @@ export function DateTimePickerModal({
                     }}
                     className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {minStr}
                     </Text>
                   </Pressable>
@@ -229,7 +229,7 @@ export function DateTimePickerModal({
                         key={period}
                         onPress={() => setAmpm(period)}
                         className={`px-2.5 py-1 ${
-                          ampm === period ? 'bg-[#15382f]' : 'bg-transparent'
+                          ampm === period ? 'bg-[#1d4d40]' : 'bg-transparent'
                         }`}
                       >
                         <Text
@@ -261,13 +261,13 @@ export function DateTimePickerModal({
                       }}
                       className={`rounded-lg border px-2.5 py-1 ${
                         active
-                          ? 'border-[#15382f] bg-[#eaf0e8]'
+                          ? 'border-[#1d4d40] bg-[#eaf0e8]'
                           : 'border-[#dce3da] bg-white'
                       }`}
                     >
                       <Text
                         className={`text-[11px] font-semibold ${
-                          active ? 'text-[#15382f]' : 'text-[#5C6B62]'
+                          active ? 'text-[#1d4d40]' : 'text-[#5C6B62]'
                         }`}
                       >
                         {qt.label}
@@ -288,7 +288,7 @@ export function DateTimePickerModal({
               </Pressable>
               <Pressable
                 onPress={() => onConfirm(formattedPreview)}
-                className="flex-1 items-center rounded-xl bg-[#15382f] py-2.5"
+                className="flex-1 items-center rounded-xl bg-[#1d4d40] py-2.5"
               >
                 <Text className="text-xs font-bold text-white">
                   Update Time

@@ -7,8 +7,8 @@ module.exports = {
     extend: {
       colors: {
         forest: {
-          DEFAULT: "#15382f",
-          dark: "#102b26",
+          DEFAULT: "#1d4d40",
+          dark: "#15382f",
           mid: "#173b31",
           ink: "#18342e",
           soft: "#315b48",
@@ -27,8 +27,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ["DM Sans", "System"],
-        serif: ["Playfair Display", "Georgia", "serif"],
+        sans: ["Jost", "System"],
+        serif: ["Cormorant Garamond", "Georgia", "serif"],
       },
     },
   },

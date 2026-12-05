@@ -25,10 +25,7 @@ import {
   PlotTourStudio,
 } from '@/components/admin/PlotTourStudio';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 interface DraftPlot {
   localId: string;
@@ -417,15 +414,15 @@ export default function CreateLandScreen() {
                   return next;
                 })
               }
-              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-bold text-[#15382f]"
+              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-bold text-[#1d4d40]"
             >
               −
             </button>
-            <span className="px-2 font-bold text-[#15382f]">{Math.round(layoutZoom * 100)}%</span>
+            <span className="px-2 font-bold text-[#1d4d40]">{Math.round(layoutZoom * 100)}%</span>
             <button
               type="button"
               onClick={() => setLayoutZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))}
-              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-bold text-[#15382f]"
+              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-bold text-[#1d4d40]"
             >
               +
             </button>
@@ -442,7 +439,7 @@ export default function CreateLandScreen() {
             <button
               type="button"
               onClick={() => setLayoutExpanded((v) => !v)}
-              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-semibold text-[#15382f]"
+              className="rounded border border-[#dce3da] bg-white px-2.5 py-1 font-semibold text-[#1d4d40]"
             >
               {layoutExpanded ? 'Collapse' : 'Expand'}
             </button>
@@ -503,15 +500,16 @@ export default function CreateLandScreen() {
       className="flex-1 bg-[#f7f8f4]"
     >
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+        className="flex-1 px-4 sm:px-6 lg:px-8"
+        contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-4xl">
+        <View className="mx-auto w-full max-w-[1440px]">
           <Pressable
             onPress={() => router.back()}
             className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2.5"
           >
-            <Text className="text-sm font-semibold text-[#15382f]">← Back</Text>
+            <Text className="text-sm font-semibold text-[#1d4d40]">← Back</Text>
           </Pressable>
 
           <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3">
@@ -521,7 +519,7 @@ export default function CreateLandScreen() {
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-4xl font-semibold text-[#15382f]"
+                className="mt-1 text-4xl font-semibold text-[#1d4d40]"
               >
                 {step === 1
                   ? 'Step 1: Land, Legal Docs & Layout'
@@ -533,7 +531,7 @@ export default function CreateLandScreen() {
               <Pressable
                 onPress={() => setStep(1)}
                 className={`rounded-lg px-4 py-2 ${
-                  step === 1 ? 'bg-[#15382f]' : 'bg-transparent'
+                  step === 1 ? 'bg-[#1d4d40]' : 'bg-transparent'
                 }`}
               >
                 <Text
@@ -547,7 +545,7 @@ export default function CreateLandScreen() {
               <Pressable
                 onPress={handleNextToPlots}
                 className={`rounded-lg px-4 py-2 ${
-                  step === 2 ? 'bg-[#15382f]' : 'bg-transparent'
+                  step === 2 ? 'bg-[#1d4d40]' : 'bg-transparent'
                 }`}
               >
                 <Text
@@ -563,7 +561,7 @@ export default function CreateLandScreen() {
 
           {step === 1 ? (
             <View>
-              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#1d4d40]">
                 1. Land Details & Location
               </Text>
               <Card className="mb-5">
@@ -630,26 +628,26 @@ export default function CreateLandScreen() {
                 />
               </Card>
 
-              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#1d4d40]">
                 2. Legal Documents Verification
               </Text>
               <View className="mb-5">
                 <DocumentChecklist docs={docs} onUpdateDoc={handleUpdateDoc} />
               </View>
 
-              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#15382f]">
+              <Text className="mb-2.5 text-sm font-semibold uppercase tracking-wider text-[#1d4d40]">
                 3. Upload Layout Picture
               </Text>
               <Card className="mb-5 space-y-3">
                 <View className="flex-row flex-wrap items-center justify-between gap-2">
                   <View className="flex-1">
-                    <Text className="text-base font-medium text-[#15382f]">Layout Masterplan Image</Text>
+                    <Text className="text-base font-medium text-[#1d4d40]">Layout Masterplan Image</Text>
                     <Text className="text-sm text-[#5C6B62]">
                       Shown on Step 2 and to buyers on the Layout page.
                     </Text>
                   </View>
                   {Platform.OS === 'web' && (
-                    <label className="cursor-pointer rounded-xl bg-[#15382f] px-4 py-2.5 text-sm font-bold text-white">
+                    <label className="cursor-pointer rounded-xl bg-[#1d4d40] px-4 py-2.5 text-sm font-bold text-white">
                       {layoutImageUrl ? 'Change Layout Image' : 'Upload Layout Image'}
                       <input
                         type="file"
@@ -669,9 +667,9 @@ export default function CreateLandScreen() {
             <View>
               <Card className="mb-4 space-y-2">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-base font-bold text-[#15382f]">Uploaded Layout Preview</Text>
+                  <Text className="text-base font-bold text-[#1d4d40]">Uploaded Layout Preview</Text>
                   <Pressable onPress={() => setStep(1)}>
-                    <Text className="text-sm font-extrabold text-[#15382f] underline">
+                    <Text className="text-sm font-extrabold text-[#1d4d40] underline">
                       ← Edit Land / Layout Image
                     </Text>
                   </Pressable>
@@ -693,7 +691,7 @@ export default function CreateLandScreen() {
                   />
                   <Pressable
                     onPress={handleGeneratePlots}
-                    className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#15382f] px-5"
+                    className="mb-0.5 h-11 items-center justify-center rounded-xl bg-[#1d4d40] px-5"
                   >
                     <Text className="text-sm font-extrabold text-white">OK</Text>
                   </Pressable>
@@ -789,9 +787,9 @@ export default function CreateLandScreen() {
 
                     <Pressable
                       onPress={() => setEditingTourPlotId(p.localId)}
-                      className="mt-1 items-center rounded-xl border border-[#15382f] bg-[#f7f8f4] py-3"
+                      className="mt-1 items-center rounded-xl border border-[#1d4d40] bg-[#f7f8f4] py-3"
                     >
-                      <Text className="text-sm font-extrabold text-[#15382f]">
+                      <Text className="text-sm font-extrabold text-[#1d4d40]">
                         {photoCount > 0
                           ? '🧭 Edit 360° Tour & Photos'
                           : '🧭 + Upload 360° View & Photos'}
@@ -806,9 +804,9 @@ export default function CreateLandScreen() {
               <View className="mt-3 flex-row gap-3">
                 <Pressable
                   onPress={() => setStep(1)}
-                  className="items-center justify-center rounded-xl border border-[#15382f] bg-white px-5 py-3.5"
+                  className="items-center justify-center rounded-xl border border-[#1d4d40] bg-white px-5 py-3.5"
                 >
-                  <Text className="text-sm font-extrabold text-[#15382f]">← Back to Step 1</Text>
+                  <Text className="text-sm font-extrabold text-[#1d4d40]">← Back to Step 1</Text>
                 </Pressable>
                 <View className="flex-1">
                   <Button

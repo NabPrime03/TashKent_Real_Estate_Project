@@ -32,10 +32,7 @@ type EditCardKey =
   | 'nominee'
   | null;
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 const VERIFY_KEYS = ['address', 'pan', 'aadhaar', 'bank_account', 'nominee'];
 
@@ -168,7 +165,7 @@ export default function AdminAccountScreen() {
         onPress={() => toggleEdit(key)}
         className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
       >
-        <Text className="text-[11px] font-bold text-[#15382f]">
+        <Text className="text-[11px] font-bold text-[#1d4d40]">
           {isEditing ? 'Cancel' : 'Update'}
         </Text>
       </Pressable>
@@ -274,8 +271,8 @@ export default function AdminAccountScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f7f8f4]"
-      contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+      className="flex-1 bg-[#f7f8f4] px-4 sm:px-6 lg:px-8"
+      contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -286,19 +283,19 @@ export default function AdminAccountScreen() {
         />
       }
     >
-      <View className="mx-auto w-full max-w-6xl">
+      <View className="mx-auto w-full max-w-[1440px]">
         {loading ? (
           <View className="items-center py-20">
-            <ActivityIndicator size="large" color="#15382f" />
+            <ActivityIndicator size="large" color="#1d4d40" />
           </View>
         ) : (
           <View className="flex-col items-start gap-5 lg:flex-row">
             {/* Left Profile Rail */}
             <View className="w-full gap-4 lg:w-[340px]">
-              <View className="gap-4 rounded-2xl bg-[#15382f] p-5 shadow-sm">
+              <View className="gap-4 rounded-2xl bg-[#1d4d40] p-5 shadow-sm">
                 <View className="flex-row items-center gap-3.5">
                   <View className="h-12 w-12 items-center justify-center rounded-2xl bg-[#c6ad78]">
-                    <Text className="text-lg font-extrabold text-[#15382f]">
+                    <Text className="text-lg font-extrabold text-[#1d4d40]">
                       {initials}
                     </Text>
                   </View>
@@ -326,7 +323,7 @@ export default function AdminAccountScreen() {
                       {stats.done} of {stats.total} Checks Complete
                     </Text>
                     <View className="rounded-full bg-[#c6ad78] px-2.5 py-0.5">
-                      <Text className="text-xs font-extrabold text-[#15382f]">
+                      <Text className="text-xs font-extrabold text-[#1d4d40]">
                         {stats.pct}%
                       </Text>
                     </View>
@@ -384,10 +381,10 @@ export default function AdminAccountScreen() {
                   }}
                   className="flex-row items-center justify-between rounded-xl border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-2.5 active:opacity-85"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     📜 Platform Terms &amp; Clauses
                   </Text>
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     Edit →
                   </Text>
                 </Pressable>
@@ -408,57 +405,6 @@ export default function AdminAccountScreen() {
                 </View>
               )}
 
-              {editingCard === 'contact' && (
-                <View className="gap-3 rounded-2xl border border-[#15382f]/40 bg-white p-5 shadow-sm">
-                  <Text className="text-sm font-bold text-[#15382f]">
-                    Update Contact Information
-                  </Text>
-                  <View className="flex-col gap-0 sm:flex-row sm:gap-3">
-                    <Input
-                      label="First Name"
-                      value={firstName}
-                      onChangeText={setFirstName}
-                      containerClassName="flex-1"
-                    />
-                    <Input
-                      label="Last Name"
-                      value={lastName}
-                      onChangeText={setLastName}
-                      containerClassName="flex-1"
-                    />
-                  </View>
-                  <View className="flex-col gap-0 sm:flex-row sm:gap-3">
-                    <Input
-                      label="Email"
-                      value={email}
-                      onChangeText={setEmail}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      containerClassName="flex-1"
-                    />
-                    <Input
-                      label="Phone Number"
-                      value={phone}
-                      onChangeText={setPhone}
-                      keyboardType="phone-pad"
-                      containerClassName="flex-1"
-                    />
-                  </View>
-                  <View className="flex-row gap-2">
-                    <Button
-                      title="Save Changes"
-                      loading={savingProfile}
-                      onPress={handleSaveProfile}
-                    />
-                    <Button
-                      title="Cancel"
-                      variant="outline"
-                      onPress={() => setEditingCard(null)}
-                    />
-                  </View>
-                </View>
-              )}
-
               <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <View>
                   <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
@@ -466,7 +412,7 @@ export default function AdminAccountScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="text-2xl font-semibold text-[#15382f]"
+                    className="text-2xl font-semibold text-[#1d4d40]"
                   >
                     Dealer Verification Records
                   </Text>
@@ -484,7 +430,7 @@ export default function AdminAccountScreen() {
                   <View
                     className={`gap-3 rounded-2xl border bg-white p-4 shadow-sm ${
                       editingCard === 'address'
-                        ? 'border-[#15382f]'
+                        ? 'border-[#1d4d40]'
                         : 'border-[#dce3da]'
                     }`}
                   >
@@ -498,7 +444,7 @@ export default function AdminAccountScreen() {
                         </View>
                         <Text
                           style={SERIF_STYLE}
-                          className="mt-0.5 text-xl font-bold text-[#15382f]"
+                          className="mt-0.5 text-xl font-bold text-[#1d4d40]"
                         >
                           Registered Address
                         </Text>
@@ -506,27 +452,11 @@ export default function AdminAccountScreen() {
                       {renderCornerButton('address')}
                     </View>
 
-                    {editingCard === 'address' ? (
-                      <View className="border-t border-[#edf0eb] pt-3">
-                        <Input
-                          label="Office Address (Saved in Database)"
-                          placeholder="Full registered office address"
-                          value={address}
-                          onChangeText={setAddress}
-                        />
-                        <Button
-                          title="Verify & Save Address"
-                          loading={submittingDoc === 'address'}
-                          onPress={() => submitDoc('address', { address })}
-                        />
-                      </View>
-                    ) : (
-                      <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
-                        <Text className="text-xs font-medium text-[#52645c]">
-                          {dealerProfile?.address || 'Not added yet'}
-                        </Text>
-                      </View>
-                    )}
+                    <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                      <Text className="text-xs font-medium text-[#52645c]">
+                        {dealerProfile?.address || 'Not added yet'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -535,7 +465,7 @@ export default function AdminAccountScreen() {
                   <View
                     className={`gap-3 rounded-2xl border bg-white p-4 shadow-sm ${
                       editingCard === 'pan'
-                        ? 'border-[#15382f]'
+                        ? 'border-[#1d4d40]'
                         : 'border-[#dce3da]'
                     }`}
                   >
@@ -549,7 +479,7 @@ export default function AdminAccountScreen() {
                         </View>
                         <Text
                           style={SERIF_STYLE}
-                          className="mt-0.5 text-xl font-bold text-[#15382f]"
+                          className="mt-0.5 text-xl font-bold text-[#1d4d40]"
                         >
                           PAN Card
                         </Text>
@@ -557,33 +487,11 @@ export default function AdminAccountScreen() {
                       {renderCornerButton('pan')}
                     </View>
 
-                    {editingCard === 'pan' ? (
-                      <View className="border-t border-[#edf0eb] pt-3">
-                        <Input
-                          label="PAN Number"
-                          placeholder="ABCDE1234F"
-                          autoCapitalize="characters"
-                          value={panNumber}
-                          onChangeText={setPanNumber}
-                        />
-                        <Button
-                          title="Verify & Save PAN"
-                          loading={submittingDoc === 'pan'}
-                          onPress={() =>
-                            submitDoc('pan', { pan_number: panNumber })
-                          }
-                        />
-                        {renderComingSoonBanner('pan', {
-                          pan_number: panNumber,
-                        })}
-                      </View>
-                    ) : (
-                      <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
-                        <Text className="text-xs font-medium text-[#52645c]">
-                          {dealerProfile?.pan_masked || 'Not added yet'}
-                        </Text>
-                      </View>
-                    )}
+                    <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                      <Text className="text-xs font-medium text-[#52645c]">
+                        {dealerProfile?.pan_masked || 'Not added yet'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -592,7 +500,7 @@ export default function AdminAccountScreen() {
                   <View
                     className={`gap-3 rounded-2xl border bg-white p-4 shadow-sm ${
                       editingCard === 'aadhaar'
-                        ? 'border-[#15382f]'
+                        ? 'border-[#1d4d40]'
                         : 'border-[#dce3da]'
                     }`}
                   >
@@ -606,7 +514,7 @@ export default function AdminAccountScreen() {
                         </View>
                         <Text
                           style={SERIF_STYLE}
-                          className="mt-0.5 text-xl font-bold text-[#15382f]"
+                          className="mt-0.5 text-xl font-bold text-[#1d4d40]"
                         >
                           Aadhaar e-KYC
                         </Text>
@@ -614,64 +522,13 @@ export default function AdminAccountScreen() {
                       {renderCornerButton('aadhaar')}
                     </View>
 
-                    {editingCard === 'aadhaar' ? (
-                      <View className="border-t border-[#edf0eb] pt-3">
-                        <Input
-                          label="Full 12-Digit Aadhaar Number"
-                          placeholder="2345 6789 0123"
-                          keyboardType="number-pad"
-                          maxLength={14}
-                          value={aadhaarNumber}
-                          onChangeText={(v) =>
-                            setAadhaarNumber(v.replace(/[^0-9\s-]/g, ''))
-                          }
-                        />
-                        <Pressable
-                          onPress={() => setAadhaarConsent((v) => !v)}
-                          className="mb-3 flex-row items-center gap-2"
-                        >
-                          <View
-                            className={`h-4 w-4 items-center justify-center rounded border ${
-                              aadhaarConsent
-                                ? 'border-[#15382f] bg-[#15382f]'
-                                : 'border-[#dce3da] bg-white'
-                            }`}
-                          >
-                            {aadhaarConsent ? (
-                              <Text className="text-[10px] font-bold text-white">
-                                ✓
-                              </Text>
-                            ) : null}
-                          </View>
-                          <Text className="flex-1 text-xs text-[#5C6B62]">
-                            I consent to UIDAI-compliant e-KYC verification and
-                            audit retention logging.
-                          </Text>
-                        </Pressable>
-                        <Button
-                          title="Verify & Save Aadhaar"
-                          loading={submittingDoc === 'aadhaar'}
-                          onPress={() =>
-                            submitDoc('aadhaar', {
-                              aadhaar_number: aadhaarNumber,
-                              consent: aadhaarConsent,
-                            })
-                          }
-                        />
-                        {renderComingSoonBanner('aadhaar', {
-                          aadhaar_number: aadhaarNumber,
-                          consent: aadhaarConsent,
-                        })}
-                      </View>
-                    ) : (
-                      <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
-                        <Text className="text-xs font-medium text-[#52645c]">
-                          {dealerProfile?.aadhaar_last4
-                            ? `XXXX-XXXX-${dealerProfile.aadhaar_last4}`
-                            : 'Not added yet'}
-                        </Text>
-                      </View>
-                    )}
+                    <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                      <Text className="text-xs font-medium text-[#52645c]">
+                        {dealerProfile?.aadhaar_last4
+                          ? `XXXX-XXXX-${dealerProfile.aadhaar_last4}`
+                          : 'Not added yet'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -680,7 +537,7 @@ export default function AdminAccountScreen() {
                   <View
                     className={`gap-3 rounded-2xl border bg-white p-4 shadow-sm ${
                       editingCard === 'bank_account'
-                        ? 'border-[#15382f]'
+                        ? 'border-[#1d4d40]'
                         : 'border-[#dce3da]'
                     }`}
                   >
@@ -694,7 +551,7 @@ export default function AdminAccountScreen() {
                         </View>
                         <Text
                           style={SERIF_STYLE}
-                          className="mt-0.5 text-xl font-bold text-[#15382f]"
+                          className="mt-0.5 text-xl font-bold text-[#1d4d40]"
                         >
                           Bank Account
                         </Text>
@@ -702,62 +559,13 @@ export default function AdminAccountScreen() {
                       {renderCornerButton('bank_account')}
                     </View>
 
-                    {editingCard === 'bank_account' ? (
-                      <View className="border-t border-[#edf0eb] pt-3">
-                        <Input
-                          label="Account Holder Name"
-                          placeholder="MabRealities Real Estate"
-                          value={bankHolder}
-                          onChangeText={setBankHolder}
-                        />
-                        <Input
-                          label="Bank Name"
-                          placeholder="HDFC Bank"
-                          value={bankName}
-                          onChangeText={setBankName}
-                        />
-                        <Input
-                          label="Account Number"
-                          placeholder="Enter account number"
-                          keyboardType="number-pad"
-                          value={accountNumber}
-                          onChangeText={setAccountNumber}
-                        />
-                        <Input
-                          label="IFSC Code"
-                          placeholder="HDFC0000123"
-                          autoCapitalize="characters"
-                          value={bankIfsc}
-                          onChangeText={setBankIfsc}
-                        />
-                        <Button
-                          title="Verify & Save Bank Account"
-                          loading={submittingDoc === 'bank_account'}
-                          onPress={() =>
-                            submitDoc('bank_account', {
-                              bank_holder: bankHolder,
-                              bank_name: bankName,
-                              account_number: accountNumber,
-                              bank_ifsc: bankIfsc,
-                            })
-                          }
-                        />
-                        {renderComingSoonBanner('bank_account', {
-                          bank_holder: bankHolder,
-                          bank_name: bankName,
-                          account_number: accountNumber,
-                          bank_ifsc: bankIfsc,
-                        })}
-                      </View>
-                    ) : (
-                      <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
-                        <Text className="text-xs font-medium text-[#52645c]">
-                          {dealerProfile?.bank_account_last4
-                            ? `${dealerProfile.bank_holder} · ${dealerProfile.bank_name} · ****${dealerProfile.bank_account_last4} (${dealerProfile.bank_ifsc})`
-                            : 'Not added yet'}
-                        </Text>
-                      </View>
-                    )}
+                    <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                      <Text className="text-xs font-medium text-[#52645c]">
+                        {dealerProfile?.bank_account_last4
+                          ? `${dealerProfile.bank_holder} · ${dealerProfile.bank_name} · ****${dealerProfile.bank_account_last4} (${dealerProfile.bank_ifsc})`
+                          : 'Not added yet'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -766,7 +574,7 @@ export default function AdminAccountScreen() {
                   <View
                     className={`gap-3 rounded-2xl border bg-white p-4 shadow-sm ${
                       editingCard === 'nominee'
-                        ? 'border-[#15382f]'
+                        ? 'border-[#1d4d40]'
                         : 'border-[#dce3da]'
                     }`}
                   >
@@ -780,7 +588,7 @@ export default function AdminAccountScreen() {
                         </View>
                         <Text
                           style={SERIF_STYLE}
-                          className="mt-0.5 text-xl font-bold text-[#15382f]"
+                          className="mt-0.5 text-xl font-bold text-[#1d4d40]"
                         >
                           Nominee Details
                         </Text>
@@ -788,58 +596,292 @@ export default function AdminAccountScreen() {
                       {renderCornerButton('nominee')}
                     </View>
 
-                    {editingCard === 'nominee' ? (
-                      <View className="border-t border-[#edf0eb] pt-3">
-                        <Input
-                          label="Nominee Full Name"
-                          placeholder="Full name"
-                          value={nomineeName}
-                          onChangeText={setNomineeName}
-                        />
-                        <Input
-                          label="Relationship"
-                          placeholder="Spouse / Partner / Director"
-                          value={nomineeRel}
-                          onChangeText={setNomineeRel}
-                        />
-                        <Input
-                          label="Nominee Phone (Optional)"
-                          placeholder="+91 9876543210"
-                          keyboardType="phone-pad"
-                          value={nomineePhone}
-                          onChangeText={setNomineePhone}
-                        />
-                        <Button
-                          title="Save Nominee Details"
-                          loading={submittingDoc === 'nominee'}
-                          onPress={() =>
-                            submitDoc('nominee', {
-                              nominee_name: nomineeName,
-                              nominee_relationship: nomineeRel,
-                              nominee_phone: nomineePhone,
-                            })
-                          }
-                        />
-                      </View>
-                    ) : (
-                      <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
-                        <Text className="text-xs font-medium text-[#52645c]">
-                          {dealerProfile?.nominee_name
-                            ? `${dealerProfile.nominee_name} (${dealerProfile.nominee_relationship})${
-                                dealerProfile.nominee_phone
-                                  ? ` · ${dealerProfile.nominee_phone}`
-                                  : ''
-                              }`
-                            : 'Not added yet'}
-                        </Text>
-                      </View>
-                    )}
+                    <View className="rounded-xl bg-[#f7f8f4] px-3 py-2.5">
+                      <Text className="text-xs font-medium text-[#52645c]">
+                        {dealerProfile?.nominee_name
+                          ? `${dealerProfile.nominee_name} (${dealerProfile.nominee_relationship})${
+                              dealerProfile.nominee_phone
+                                ? ` · ${dealerProfile.nominee_phone}`
+                                : ''
+                            }`
+                          : 'Not added yet'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
               </View>
             </View>
           </View>
         )}
+
+        {/* Update Popup Modal */}
+        <Modal
+          visible={editingCard !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setEditingCard(null)}
+        >
+          <View className="flex-1 items-center justify-center bg-black/50 p-4">
+            <View className="max-h-[90%] w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
+              <View className="flex-row items-center justify-between bg-[#1d4d40] px-5 py-4">
+                <View>
+                  <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
+                    UPDATE DETAILS
+                  </Text>
+                  <Text
+                    style={SERIF_STYLE}
+                    className="mt-0.5 text-xl font-semibold text-white"
+                  >
+                    {editingCard === 'contact'
+                      ? 'Contact Information'
+                      : editingCard === 'address'
+                        ? 'Registered Address'
+                        : editingCard === 'pan'
+                          ? 'PAN Card'
+                          : editingCard === 'aadhaar'
+                            ? 'Aadhaar e-KYC'
+                            : editingCard === 'bank_account'
+                              ? 'Bank Account'
+                              : 'Nominee Details'}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setEditingCard(null)}
+                  className="rounded-lg border border-white/25 px-3 py-1.5 hover:bg-white/10 active:opacity-80"
+                >
+                  <Text className="text-xs font-bold text-white">✕ Close</Text>
+                </Pressable>
+              </View>
+
+              <ScrollView
+                contentContainerStyle={{ padding: 20 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {editingCard === 'contact' && (
+                  <View className="gap-1">
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="First Name"
+                        value={firstName}
+                        onChangeText={setFirstName}
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="Last Name"
+                        value={lastName}
+                        onChangeText={setLastName}
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <View className="flex-col gap-0 sm:flex-row sm:gap-3">
+                      <Input
+                        label="Email"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        containerClassName="flex-1"
+                      />
+                      <Input
+                        label="Phone Number"
+                        value={phone}
+                        onChangeText={setPhone}
+                        keyboardType="phone-pad"
+                        containerClassName="flex-1"
+                      />
+                    </View>
+                    <View className="mt-2 flex-row gap-2">
+                      <Button
+                        title="Save Changes"
+                        loading={savingProfile}
+                        onPress={handleSaveProfile}
+                        className="flex-1"
+                      />
+                      <Button
+                        title="Cancel"
+                        variant="outline"
+                        onPress={() => setEditingCard(null)}
+                      />
+                    </View>
+                  </View>
+                )}
+
+                {editingCard === 'address' && (
+                  <View className="gap-1">
+                    <Input
+                      label="Office Address (Saved in Database)"
+                      placeholder="Full registered office address"
+                      value={address}
+                      onChangeText={setAddress}
+                    />
+                    <Button
+                      title="Verify & Save Address"
+                      loading={submittingDoc === 'address'}
+                      onPress={() => submitDoc('address', { address })}
+                    />
+                  </View>
+                )}
+
+                {editingCard === 'pan' && (
+                  <View className="gap-1">
+                    <Input
+                      label="PAN Number"
+                      placeholder="ABCDE1234F"
+                      autoCapitalize="characters"
+                      value={panNumber}
+                      onChangeText={setPanNumber}
+                    />
+                    <Button
+                      title="Verify & Save PAN"
+                      loading={submittingDoc === 'pan'}
+                      onPress={() =>
+                        submitDoc('pan', { pan_number: panNumber })
+                      }
+                    />
+                    {renderComingSoonBanner('pan', {
+                      pan_number: panNumber,
+                    })}
+                  </View>
+                )}
+
+                {editingCard === 'aadhaar' && (
+                  <View className="gap-1">
+                    <Input
+                      label="Full 12-Digit Aadhaar Number"
+                      placeholder="2345 6789 0123"
+                      keyboardType="number-pad"
+                      maxLength={14}
+                      value={aadhaarNumber}
+                      onChangeText={(v) =>
+                        setAadhaarNumber(v.replace(/[^0-9\s-]/g, ''))
+                      }
+                    />
+                    <Pressable
+                      onPress={() => setAadhaarConsent((v) => !v)}
+                      className="mb-3 flex-row items-center gap-2"
+                    >
+                      <View
+                        className={`h-4 w-4 items-center justify-center rounded border ${
+                          aadhaarConsent
+                            ? 'border-[#1d4d40] bg-[#1d4d40]'
+                            : 'border-[#dce3da] bg-white'
+                        }`}
+                      >
+                        {aadhaarConsent ? (
+                          <Text className="text-[10px] font-bold text-white">
+                            ✓
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text className="flex-1 text-xs text-[#5C6B62]">
+                        I consent to UIDAI-compliant e-KYC verification and
+                        audit retention logging.
+                      </Text>
+                    </Pressable>
+                    <Button
+                      title="Verify & Save Aadhaar"
+                      loading={submittingDoc === 'aadhaar'}
+                      onPress={() =>
+                        submitDoc('aadhaar', {
+                          aadhaar_number: aadhaarNumber,
+                          consent: aadhaarConsent,
+                        })
+                      }
+                    />
+                    {renderComingSoonBanner('aadhaar', {
+                      aadhaar_number: aadhaarNumber,
+                      consent: aadhaarConsent,
+                    })}
+                  </View>
+                )}
+
+                {editingCard === 'bank_account' && (
+                  <View className="gap-1">
+                    <Input
+                      label="Account Holder Name"
+                      placeholder="MabRealities Real Estate"
+                      value={bankHolder}
+                      onChangeText={setBankHolder}
+                    />
+                    <Input
+                      label="Bank Name"
+                      placeholder="HDFC Bank"
+                      value={bankName}
+                      onChangeText={setBankName}
+                    />
+                    <Input
+                      label="Account Number"
+                      placeholder="Enter account number"
+                      keyboardType="number-pad"
+                      value={accountNumber}
+                      onChangeText={setAccountNumber}
+                    />
+                    <Input
+                      label="IFSC Code"
+                      placeholder="HDFC0000123"
+                      autoCapitalize="characters"
+                      value={bankIfsc}
+                      onChangeText={setBankIfsc}
+                    />
+                    <Button
+                      title="Verify & Save Bank Account"
+                      loading={submittingDoc === 'bank_account'}
+                      onPress={() =>
+                        submitDoc('bank_account', {
+                          bank_holder: bankHolder,
+                          bank_name: bankName,
+                          account_number: accountNumber,
+                          bank_ifsc: bankIfsc,
+                        })
+                      }
+                    />
+                    {renderComingSoonBanner('bank_account', {
+                      bank_holder: bankHolder,
+                      bank_name: bankName,
+                      account_number: accountNumber,
+                      bank_ifsc: bankIfsc,
+                    })}
+                  </View>
+                )}
+
+                {editingCard === 'nominee' && (
+                  <View className="gap-1">
+                    <Input
+                      label="Nominee Full Name"
+                      placeholder="Full name"
+                      value={nomineeName}
+                      onChangeText={setNomineeName}
+                    />
+                    <Input
+                      label="Relationship"
+                      placeholder="Spouse / Partner / Director"
+                      value={nomineeRel}
+                      onChangeText={setNomineeRel}
+                    />
+                    <Input
+                      label="Nominee Phone (Optional)"
+                      placeholder="+91 9876543210"
+                      keyboardType="phone-pad"
+                      value={nomineePhone}
+                      onChangeText={setNomineePhone}
+                    />
+                    <Button
+                      title="Save Nominee Details"
+                      loading={submittingDoc === 'nominee'}
+                      onPress={() =>
+                        submitDoc('nominee', {
+                          nominee_name: nomineeName,
+                          nominee_relationship: nomineeRel,
+                          nominee_phone: nomineePhone,
+                        })
+                      }
+                    />
+                  </View>
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
 
         {/* Terms Edit Modal */}
         <Modal
@@ -853,7 +895,7 @@ export default function AdminAccountScreen() {
               <View className="mb-4 flex-row items-center justify-between border-b border-[#EFEAE0] pb-3">
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#15382f]"
+                  className="text-2xl font-bold text-[#1d4d40]"
                 >
                   {terms.title}
                 </Text>
@@ -865,7 +907,7 @@ export default function AdminAccountScreen() {
                     }}
                     className="rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {termsEditing ? 'Preview' : 'Edit Terms'}
                     </Text>
                   </Pressable>
@@ -897,7 +939,32 @@ export default function AdminAccountScreen() {
                       multiline
                     />
                     {draftTerms.sections.map((sec, idx) => (
-                      <Card key={sec.number} className="mb-3">
+                      <Card key={`${sec.number}-${idx}`} className="mb-3">
+                        <View className="mb-2 flex-row items-center justify-between">
+                          <Text className="text-[10px] font-bold uppercase tracking-wider text-[#b69d68]">
+                            Term {sec.number}
+                          </Text>
+                          {draftTerms.sections.length > 1 && (
+                            <Pressable
+                              onPress={() =>
+                                setDraftTerms((prev) => ({
+                                  ...prev,
+                                  sections: prev.sections
+                                    .filter((_, i) => i !== idx)
+                                    .map((s, i) => ({
+                                      ...s,
+                                      number: String(i + 1),
+                                    })),
+                                }))
+                              }
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 hover:bg-rose-100 active:opacity-80"
+                            >
+                              <Text className="text-[10px] font-bold text-rose-700">
+                                Remove
+                              </Text>
+                            </Pressable>
+                          )}
+                        </View>
                         <Input
                           label={`Section ${sec.number} Heading`}
                           value={sec.heading}
@@ -925,12 +992,44 @@ export default function AdminAccountScreen() {
                         />
                       </Card>
                     ))}
+                    <Pressable
+                      onPress={() =>
+                        setDraftTerms((prev) => ({
+                          ...prev,
+                          sections: [
+                            ...prev.sections,
+                            {
+                              number: String(prev.sections.length + 1),
+                              heading: '',
+                              body: '',
+                            },
+                          ],
+                        }))
+                      }
+                      className="mb-3 items-center justify-center rounded-xl border border-dashed border-[#1d4d40] bg-white py-2.5 hover:bg-[#eaf0e8] active:opacity-80"
+                    >
+                      <Text className="text-xs font-bold text-[#1d4d40]">
+                        + Add Term
+                      </Text>
+                    </Pressable>
                     <View className="mt-2 flex-row gap-3">
                       <Button
                         title="Save Terms"
                         onPress={async () => {
-                          await termsService.saveTerms(draftTerms);
-                          setTerms(draftTerms);
+                          const cleaned = {
+                            ...draftTerms,
+                            sections: draftTerms.sections
+                              .filter(
+                                (s) => s.heading.trim() || s.body.trim()
+                              )
+                              .map((s, i) => ({
+                                ...s,
+                                number: String(i + 1),
+                              })),
+                          };
+                          await termsService.saveTerms(cleaned);
+                          setTerms(cleaned);
+                          setDraftTerms(cleaned);
                           setTermsEditing(false);
                           showAlert('Saved', 'Terms & Conditions updated.');
                         }}
@@ -955,7 +1054,7 @@ export default function AdminAccountScreen() {
                     </Text>
                     {terms.sections.map((sec) => (
                       <View key={sec.number} className="mb-4">
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           {sec.number}. {sec.heading}
                         </Text>
                         <Text className="mt-1 text-xs leading-5 text-[#5C6B62]">

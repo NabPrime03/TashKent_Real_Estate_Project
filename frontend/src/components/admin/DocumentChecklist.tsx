@@ -62,7 +62,7 @@ export function DocumentChecklist({
                   : '📄 No document file uploaded'}
               </Text>
               {Platform.OS === 'web' && (
-                <label className="cursor-pointer rounded-lg bg-[#15382f] px-4 py-2 text-xs font-semibold text-white">
+                <label className="cursor-pointer rounded-lg bg-[#1d4d40] px-4 py-2 text-xs font-semibold text-white">
                   {isUploaded ? 'Change File' : 'Upload Doc'}
                   <input
                     type="file"
@@ -83,7 +83,7 @@ export function DocumentChecklist({
               onChangeText={(val) =>
                 onUpdateDoc(doc.key, { referenceNumber: val })
               }
-              className="rounded-xl border border-[#DFD8C8] bg-white px-3.5 py-2.5 text-sm font-bold text-black"
+              className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-sm font-bold text-black"
             />
           </View>
         );

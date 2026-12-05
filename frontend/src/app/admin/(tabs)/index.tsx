@@ -18,10 +18,7 @@ import { formatCurrency, formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function AdminDashboardScreen() {
   const { user } = useAuth();
@@ -70,7 +67,7 @@ export default function AdminDashboardScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : error && !stats ? (
         <View className="flex-1 items-center justify-center px-6">
@@ -82,14 +79,15 @@ export default function AdminDashboardScreen() {
               setLoading(true);
               loadDashboard();
             }}
-            className="mt-4 rounded-lg bg-[#15382f] px-5 py-2.5"
+            className="mt-4 rounded-lg bg-[#1d4d40] px-5 py-2.5"
           >
             <Text className="text-xs font-bold text-[#f7f8f4]">Retry</Text>
           </Pressable>
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+          className="flex-1 px-4 sm:px-6 lg:px-8"
+          contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -100,106 +98,105 @@ export default function AdminDashboardScreen() {
             />
           }
         >
-          <View className="mx-auto w-full max-w-6xl">
-            {/* Editorial Hero Banner + Overlapping 4-Column Strip */}
-            <View className="mb-7">
-              <View className="rounded-xl bg-[#15382f] p-7 pb-12">
-                <View className="flex-col justify-between gap-5 md:flex-row md:items-center">
+          <View className="mx-auto w-full max-w-[1440px]">
+            {/* Hero Banner (matching Explore) with Integrated 4-Card Stats */}
+            <View className="mb-6 gap-5">
+              <View className="gap-5 rounded-2xl bg-[#1d4d40] p-5 sm:p-7">
+                <View className="flex-col justify-between gap-5 lg:flex-row lg:items-center">
                   <View className="flex-1">
                     <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
                       01 · ADMINISTRATION CONTROL
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-2 text-3xl font-semibold text-[#f7f8f4] md:text-4xl"
+                      className="mt-1.5 text-3xl font-medium text-white sm:text-4xl"
                     >
                       Welcome back,{' '}
                       <Text className="italic text-[#c6ad78]">{adminName}</Text>
                     </Text>
-                    <Text className="mt-2 text-xs text-[#D2E0D7]">
+                    <Text className="mt-1.5 text-xs text-[#c4d0c9]">
                       {user?.email}
                       {user?.phone ? ` • ${user.phone}` : ''}
                       {user?.address ? ` • ${user.address}` : ''}
                     </Text>
                   </View>
 
-                  <View className="flex-row flex-wrap gap-2.5">
+                  <View className="w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+                    <Pressable
+                      onPress={() => router.push('/admin/create-land')}
+                      className="w-full items-center justify-center rounded-lg bg-[#c6ad78] px-5 py-2.5 hover:opacity-95 active:opacity-85 sm:w-auto"
+                    >
+                      <Text className="text-xs font-bold text-[#1d4d40]">
+                        + Create Land &amp; Plots
+                      </Text>
+                    </Pressable>
                     <Pressable
                       onPress={() => router.push('/admin/buyer-requests')}
-                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
+                      className="w-full items-center justify-center rounded-lg border border-white/25 px-4 py-2.5 hover:bg-white/10 active:opacity-85 sm:w-auto"
                     >
-                      <Text className="text-xs font-bold text-white">
+                      <Text className="text-xs font-semibold text-white">
                         💬 Buyer Requests
                       </Text>
                     </Pressable>
                     <Pressable
                       onPress={() => router.push('/admin/doc-requests')}
-                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
+                      className="w-full items-center justify-center rounded-lg border border-white/25 px-4 py-2.5 hover:bg-white/10 active:opacity-85 sm:w-auto"
                     >
-                      <Text className="text-xs font-bold text-white">
+                      <Text className="text-xs font-semibold text-white">
                         📄 Doc Requests
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => router.push('/admin/create-land')}
-                      className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
-                    >
-                      <Text className="text-xs font-bold text-[#15382f]">
-                        + Create Land & Plots
                       </Text>
                     </Pressable>
                   </View>
                 </View>
-              </View>
 
-              {/* Overlapping 4-Column Quick Strip */}
-              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#e7ebe4] bg-white">
-                {[
-                  {
-                    title: 'ACTIVE LANDS',
-                    sub: `${stats?.properties.active_projects ?? 0} of ${
-                      stats?.properties.projects ?? 0
-                    } Projects`,
-                  },
-                  {
-                    title: 'AVAILABLE PLOTS',
-                    sub: `${stats?.properties.available_plots ?? 0} of ${
-                      stats?.properties.plots ?? 0
-                    } Plots`,
-                  },
-                  {
-                    title: 'ACTIVE OWNERSHIPS',
-                    sub: `${stats?.ownership.active ?? 0} Active Shares`,
-                  },
-                  {
-                    title: 'REGISTERED BUYERS',
-                    sub: `${stats?.users.customers ?? 0} Customers (${
-                      stats?.users.active ?? 0
-                    } Active)`,
-                  },
-                ].map((item, idx) => (
-                  <View
-                    key={item.title}
-                    className={`min-w-[150px] flex-1 px-4 py-3 ${
-                      idx < 3
-                        ? 'border-b border-[#EAE5DA] sm:border-b-0 sm:border-r'
-                        : ''
-                    }`}
-                  >
-                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
-                      {item.title}
-                    </Text>
-                    <Text className="mt-0.5 text-xs font-semibold text-[#15382f]">
-                      {item.sub}
-                    </Text>
-                  </View>
-                ))}
+                {/* 4-Card Quick Strip inside Green Hero */}
+                <View className="flex-row flex-wrap gap-3">
+                  {[
+                    {
+                      title: 'ACTIVE LANDS',
+                      sub: `${stats?.properties.active_projects ?? 0} of ${
+                        stats?.properties.projects ?? 0
+                      } Projects`,
+                    },
+                    {
+                      title: 'AVAILABLE PLOTS',
+                      sub: `${stats?.properties.available_plots ?? 0} of ${
+                        stats?.properties.plots ?? 0
+                      } Plots`,
+                    },
+                    {
+                      title: 'ACTIVE OWNERSHIPS',
+                      sub: `${stats?.ownership.active ?? 0} Active Shares`,
+                    },
+                    {
+                      title: 'REGISTERED BUYERS',
+                      sub: `${stats?.users.customers ?? 0} Customers (${
+                        stats?.users.active ?? 0
+                      } Active)`,
+                    },
+                  ].map((item) => (
+                    <View
+                      key={item.title}
+                      className="w-[47%] rounded-xl border border-white/15 bg-white/10 p-4 sm:w-auto sm:flex-1"
+                    >
+                      <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#c6ad78]">
+                        {item.title}
+                      </Text>
+                      <Text
+                        style={SERIF_STYLE}
+                        className="mt-1 text-lg font-bold text-white"
+                      >
+                        {item.sub}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
 
               {!loadingCompliance && !isComplete && (
                 <Pressable
                   onPress={() => router.push('/admin/account' as any)}
-                  className="mx-3 mt-4 flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2c28d] bg-[#fdf3e3] p-4"
+                  className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2c28d] bg-[#fdf3e3] p-4"
                 >
                   <View className="flex-1">
                     <Text className="text-xs font-extrabold uppercase tracking-wider text-[#9a6521]">
@@ -210,7 +207,7 @@ export default function AdminDashboardScreen() {
                       {missingFields.join(' • ')}
                     </Text>
                   </View>
-                  <View className="rounded-lg bg-[#15382f] px-3.5 py-2">
+                  <View className="rounded-lg bg-[#1d4d40] px-3.5 py-2">
                     <Text className="text-xs font-bold text-white">
                       Complete Account →
                     </Text>
@@ -230,7 +227,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
+                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
                       >
                         {stats.properties.projects}
                       </Text>
@@ -248,11 +245,11 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
+                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
                       >
                         {stats.properties.plots}
                       </Text>
-                      <Text className="mt-1 text-[11px] font-semibold text-[#15382f]">
+                      <Text className="mt-1 text-[11px] font-semibold text-[#1d4d40]">
                         {stats.properties.available_plots} available
                       </Text>
                     </Card>
@@ -265,7 +262,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
+                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
                       >
                         {stats.bookings.total}
                       </Text>
@@ -282,7 +279,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#15382f]"
+                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
                       >
                         {formatCurrency(stats.payments.paid_amount)}
                       </Text>
@@ -301,7 +298,7 @@ export default function AdminDashboardScreen() {
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#15382f]"
+                      className="mt-1 text-xl font-bold text-[#1d4d40]"
                     >
                       Plot Distribution
                     </Text>
@@ -311,7 +308,7 @@ export default function AdminDashboardScreen() {
                       {availPct > 0 && (
                         <View
                           style={{ width: `${availPct}%` }}
-                          className="h-full bg-[#15382f]"
+                          className="h-full bg-[#1d4d40]"
                         />
                       )}
                       {reservedPct > 0 && (
@@ -333,7 +330,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Available
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#15382f]">
+                        <Text className="text-sm font-extrabold text-[#1d4d40]">
                           {stats.properties.available_plots}
                         </Text>
                       </View>
@@ -370,7 +367,7 @@ export default function AdminDashboardScreen() {
                     </Text>
                     <Text
                       style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#15382f]"
+                      className="mt-1 text-xl font-bold text-[#1d4d40]"
                     >
                       Bookings & Payments
                     </Text>
@@ -380,7 +377,7 @@ export default function AdminDashboardScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Confirmed
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#15382f]">
+                        <Text className="text-sm font-extrabold text-[#1d4d40]">
                           {stats.bookings.confirmed}
                         </Text>
                       </View>
@@ -431,7 +428,7 @@ export default function AdminDashboardScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="text-xl font-bold text-[#15382f]"
+                    className="text-xl font-bold text-[#1d4d40]"
                   >
                     Recent Bookings
                   </Text>
@@ -440,7 +437,7 @@ export default function AdminDashboardScreen() {
                   onPress={() => router.push('/admin/bookings')}
                   className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-3 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     View All →
                   </Text>
                 </Pressable>
@@ -459,7 +456,7 @@ export default function AdminDashboardScreen() {
                     }`}
                   >
                     <View>
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         Booking #{b.id} • Plot #{b.plot} ({b.fraction_units} units)
                       </Text>
                       <Text className="text-[11px] text-[#5C6B62]">
@@ -467,7 +464,7 @@ export default function AdminDashboardScreen() {
                       </Text>
                     </View>
                     <View className="flex-row items-center gap-2.5">
-                      <Text className="text-xs font-extrabold text-[#15382f]">
+                      <Text className="text-xs font-extrabold text-[#1d4d40]">
                         {formatCurrency(b.quoted_amount)}
                       </Text>
                       <Badge

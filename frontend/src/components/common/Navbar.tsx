@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Platform,
   Pressable,
   Text,
   useWindowDimensions,
@@ -11,11 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncData } from '@/hooks/useSyncData';
 import { notificationService } from '@/services/notificationService';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 interface NavItem {
   label: string;
@@ -46,7 +41,7 @@ export function Navbar() {
 
   if (!user) return null;
 
-  const isCompact = width < 820;
+  const isCompact = width < 1024;
   const isAdmin = user.role === 'admin' || user.role === 'manager';
 
   const navItems: NavItem[] = isAdmin
@@ -145,28 +140,15 @@ export function Navbar() {
       style={{ paddingTop: Math.max(insets.top, 0) }}
       className="border-b border-[#e8ece7] bg-white"
     >
-      <View className="mx-auto w-full max-w-[1180px] flex-row items-center justify-between gap-3 px-4 py-3.5">
+      <View className="mx-auto w-full max-w-[1440px] flex-row items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Brand */}
         <Pressable
           onPress={() => handleNavigate(isAdmin ? '/admin' : '/user')}
-          className="flex-row items-center gap-2.5"
+          className="active:opacity-80"
         >
-          <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#15382f]">
-            <Text className="text-xs font-extrabold tracking-wider text-white">
-              TK
-            </Text>
-          </View>
-          <View>
-            <Text
-              style={SERIF_STYLE}
-              className="text-[22px] font-semibold leading-6 tracking-tight text-[#15382f]"
-            >
-              MabRealities
-            </Text>
-            <Text className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#b69d68]">
-              {isAdmin ? 'ADMIN REGISTRY' : 'PLOTTED LIVING & REGISTRY'}
-            </Text>
-          </View>
+          <BrandLogo
+            subtitle={isAdmin ? 'ADMIN REGISTRY' : 'PLOTTED LIVING & REGISTRY'}
+          />
         </Pressable>
 
         {!isCompact ? (
@@ -181,7 +163,7 @@ export function Navbar() {
                     key={item.href}
                     onPress={() => handleNavigate(item.href)}
                     className={`flex-row items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
-                      active ? 'bg-[#15382f]' : 'hover:bg-[#eaf0e8]'
+                      active ? 'bg-[#1d4d40]' : 'hover:bg-[#eaf0e8]'
                     }`}
                   >
                     <Text
@@ -194,12 +176,12 @@ export function Navbar() {
                     {badgeCount > 0 && (
                       <View
                         className={`min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 ${
-                          active ? 'bg-[#c6ad78]' : 'bg-[#15382f]'
+                          active ? 'bg-[#c6ad78]' : 'bg-[#1d4d40]'
                         }`}
                       >
                         <Text
                           className={`text-[10px] font-extrabold ${
-                            active ? 'text-[#15382f]' : 'text-white'
+                            active ? 'text-[#1d4d40]' : 'text-white'
                           }`}
                         >
                           {badgeCount}
@@ -214,14 +196,14 @@ export function Navbar() {
             {/* Desktop User Badge & Logout */}
             <View className="flex-row items-center gap-2.5">
               <View className="flex-row items-center gap-2 rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5">
-                <View className="rounded bg-[#15382f] px-2 py-0.5">
+                <View className="rounded bg-[#1d4d40] px-2 py-0.5">
                   <Text className="text-[9px] font-extrabold uppercase tracking-wider text-[#f7f8f4]">
                     {isAdmin ? 'ADMIN' : 'BUYER'}
                   </Text>
                 </View>
                 <Text
                   numberOfLines={1}
-                  className="max-w-[130px] text-xs font-semibold text-[#15382f]"
+                  className="max-w-[130px] text-xs font-semibold text-[#1d4d40]"
                 >
                   {displayName}
                 </Text>
@@ -240,7 +222,7 @@ export function Navbar() {
         ) : (
           /* Mobile / Tablet Hamburger Trigger */
           <View className="flex-row items-center gap-2">
-            <View className="rounded-full bg-[#15382f] px-2.5 py-1">
+            <View className="rounded-full bg-[#1d4d40] px-2.5 py-1">
               <Text className="text-[10px] font-extrabold uppercase text-[#f7f8f4]">
                 {isAdmin ? 'ADMIN' : 'BUYER'}
               </Text>
@@ -248,9 +230,9 @@ export function Navbar() {
             <Pressable
               onPress={() => setMenuOpen((v) => !v)}
               accessibilityLabel="Toggle navigation menu"
-              className="rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5"
+              className="rounded-xl border border-[#dce3da] bg-white px-3 py-1.5"
             >
-              <Text className="text-sm font-bold text-[#15382f]">
+              <Text className="text-sm font-bold text-[#1d4d40]">
                 {menuOpen ? '✕' : '☰'}
               </Text>
             </Pressable>
@@ -260,12 +242,12 @@ export function Navbar() {
 
       {/* Mobile / Tablet Dropdown Menu */}
       {isCompact && menuOpen && (
-        <View className="border-t border-[#e7ebe4] bg-[#F5F4EE] px-4 py-3">
-          <View className="mb-2.5 flex-row items-center justify-between rounded-xl border border-[#DFD8C8] bg-white px-3 py-2">
-            <Text className="text-xs font-semibold text-[#15382f]">
+        <View className="border-t border-[#e7ebe4] bg-[#f7f8f4] px-4 py-3">
+          <View className="mb-2.5 flex-row items-center justify-between rounded-xl border border-[#dce3da] bg-white px-3 py-2">
+            <Text className="text-xs font-semibold text-[#1d4d40]">
               {displayName}
             </Text>
-            <Text className="text-[11px] text-[#6B7B70]">{user.email}</Text>
+            <Text className="text-[11px] text-[#5C6B62]">{user.email}</Text>
           </View>
 
           <View className="gap-1.5">
@@ -277,12 +259,12 @@ export function Navbar() {
                   key={item.href}
                   onPress={() => handleNavigate(item.href)}
                   className={`flex-row items-center justify-between rounded-xl px-3.5 py-2.5 ${
-                    active ? 'bg-[#15382f]' : 'border border-[#DFD8C8] bg-white'
+                    active ? 'bg-[#1d4d40]' : 'border border-[#dce3da] bg-white'
                   }`}
                 >
                   <Text
                     className={`text-xs font-bold ${
-                      active ? 'text-[#f7f8f4]' : 'text-[#15382f]'
+                      active ? 'text-[#f7f8f4]' : 'text-[#1d4d40]'
                     }`}
                   >
                     {item.label}
@@ -290,12 +272,12 @@ export function Navbar() {
                   {badgeCount > 0 && (
                     <View
                       className={`rounded-full px-2 py-0.5 ${
-                        active ? 'bg-[#c6ad78]' : 'bg-[#15382f]'
+                        active ? 'bg-[#c6ad78]' : 'bg-[#1d4d40]'
                       }`}
                     >
                       <Text
                         className={`text-[10px] font-extrabold ${
-                          active ? 'text-[#15382f]' : 'text-white'
+                          active ? 'text-[#1d4d40]' : 'text-white'
                         }`}
                       >
                         {badgeCount}

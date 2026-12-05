@@ -29,10 +29,7 @@ interface LocationPickerFieldProps {
 type MapEngine = 'leaflet' | 'maplibre';
 type MapLayer = 'street' | 'satellite' | 'hybrid';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 const DEFAULT_LAT = 12.9716;
 const DEFAULT_LNG = 77.5946;
@@ -183,7 +180,7 @@ function buildMapLibreHtml(lat: number, lng: number, initialLayer: MapLayer): st
     }
 
     map.addControl(new maplibregl.NavigationControl());
-    const marker = new maplibregl.Marker({ draggable: true, color: '#15382f' })
+    const marker = new maplibregl.Marker({ draggable: true, color: '#1d4d40' })
       .setLngLat([${lng}, ${lat}])
       .addTo(map);
 
@@ -518,7 +515,7 @@ export function LocationPickerField({
         />
         <Pressable
           onPress={() => openMapModal('addr')}
-          className="rounded-xl bg-[#15382f] px-4 py-3"
+          className="rounded-xl bg-[#1d4d40] px-4 py-3"
         >
           <Text className="text-sm font-semibold text-white">📍 Open Map</Text>
         </Pressable>
@@ -541,7 +538,7 @@ export function LocationPickerField({
               >
                 <Text
                   numberOfLines={1}
-                  className="text-sm font-bold text-[#15382f]"
+                  className="text-sm font-bold text-[#1d4d40]"
                 >
                   📍 {item.display_name}
                 </Text>
@@ -564,7 +561,7 @@ export function LocationPickerField({
             <Pressable
               onPress={() => setCoordMode('latlng')}
               className={`rounded-md px-3 py-1.5 ${
-                coordMode === 'latlng' ? 'bg-[#15382f]' : 'bg-transparent'
+                coordMode === 'latlng' ? 'bg-[#1d4d40]' : 'bg-transparent'
               }`}
             >
               <Text
@@ -578,7 +575,7 @@ export function LocationPickerField({
             <Pressable
               onPress={() => setCoordMode('plus')}
               className={`rounded-md px-3 py-1.5 ${
-                coordMode === 'plus' ? 'bg-[#15382f]' : 'bg-transparent'
+                coordMode === 'plus' ? 'bg-[#1d4d40]' : 'bg-transparent'
               }`}
             >
               <Text
@@ -660,7 +657,7 @@ export function LocationPickerField({
       >
         <View className="flex-1 items-center justify-center bg-black/60 p-3 sm:p-5">
           <View className="h-[88%] max-h-[780px] w-full max-w-5xl overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
-            <View className="flex-row flex-wrap items-center justify-between gap-3 bg-[#15382f] px-6 py-4">
+            <View className="flex-row flex-wrap items-center justify-between gap-3 bg-[#1d4d40] px-6 py-4">
               <View className="flex-row items-center gap-3.5">
                 <View className="h-11 w-11 items-center justify-center rounded-xl border border-[#c6ad78]/40 bg-white/10">
                   <Text className="text-xl">📍</Text>
@@ -697,7 +694,7 @@ export function LocationPickerField({
                     >
                       <Text
                         className={`text-xs font-bold ${
-                          mapLayer === v.key ? 'text-[#15382f]' : 'text-white'
+                          mapLayer === v.key ? 'text-[#1d4d40]' : 'text-white'
                         }`}
                       >
                         {v.label}
@@ -715,7 +712,7 @@ export function LocationPickerField({
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        mapEngine === 'leaflet' ? 'text-[#15382f]' : 'text-white'
+                        mapEngine === 'leaflet' ? 'text-[#1d4d40]' : 'text-white'
                       }`}
                     >
                       Leaflet
@@ -729,7 +726,7 @@ export function LocationPickerField({
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        mapEngine === 'maplibre' ? 'text-[#15382f]' : 'text-white'
+                        mapEngine === 'maplibre' ? 'text-[#1d4d40]' : 'text-white'
                       }`}
                     >
                       MapLibre
@@ -762,7 +759,7 @@ export function LocationPickerField({
                       onPress={() => setMapSearchMode(m.key)}
                       className={`rounded-lg px-3 py-1.5 ${
                         mapSearchMode === m.key
-                          ? 'bg-[#15382f]'
+                          ? 'bg-[#1d4d40]'
                           : 'bg-transparent'
                       }`}
                     >
@@ -794,7 +791,7 @@ export function LocationPickerField({
                 />
                 <Pressable
                   onPress={handleMapSearch}
-                  className="rounded-xl bg-[#15382f] px-5 py-2.5"
+                  className="rounded-xl bg-[#1d4d40] px-5 py-2.5"
                 >
                   {searchingMap ? (
                     <ActivityIndicator size="small" color="#ffffff" />
@@ -820,7 +817,7 @@ export function LocationPickerField({
                       >
                         <Text
                           numberOfLines={1}
-                          className="text-xs font-bold text-[#15382f]"
+                          className="text-xs font-bold text-[#1d4d40]"
                         >
                           📍 {item.display_name}
                         </Text>
@@ -861,7 +858,7 @@ export function LocationPickerField({
               <View className="flex-1">
                 <Text
                   numberOfLines={1}
-                  className="text-sm font-bold text-[#15382f]"
+                  className="text-sm font-bold text-[#1d4d40]"
                 >
                   {pendingAddr || 'Click on the map to pinpoint location'}
                 </Text>
@@ -872,7 +869,7 @@ export function LocationPickerField({
               </View>
               <Pressable
                 onPress={confirmMapPin}
-                className="rounded-xl bg-[#15382f] px-5 py-3"
+                className="rounded-xl bg-[#1d4d40] px-5 py-3"
               >
                 <Text className="text-sm font-bold text-white">
                   ✓ Confirm Pin Location

@@ -408,9 +408,9 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
           onPress={onBack}
           className="mb-4 self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
         >
-          <Text className="text-xs font-bold text-[#15382f]">← Save & Back to Plots</Text>
+          <Text className="text-xs font-bold text-[#1d4d40]">← Save & Back to Plots</Text>
         </Pressable>
-        <Text className="text-lg font-bold text-[#15382f]">
+        <Text className="text-lg font-bold text-[#1d4d40]">
           360° Tour Studio ({plotLabel})
         </Text>
         <Text className="mt-2 text-xs text-[#5c6b62]">
@@ -429,18 +429,18 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
             <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
               VIRTUAL PLOT TOUR STUDIO · {plotLabel.toUpperCase()}
             </Text>
-            <Text className="mt-1 text-2xl font-bold text-[#15382f]">
+            <Text className="mt-1 text-2xl font-bold text-[#1d4d40]">
               360° & Panoramic Plot Tour
             </Text>
           </View>
           <View className="flex-row items-center gap-2">
             <Pressable
               onPress={onBack}
-              className="rounded-xl border border-[#15382f] bg-white px-4 py-2.5"
+              className="rounded-xl border border-[#1d4d40] bg-white px-4 py-2.5"
             >
-              <Text className="text-xs font-bold text-[#15382f]">← Save & Back to Plots</Text>
+              <Text className="text-xs font-bold text-[#1d4d40]">← Save & Back to Plots</Text>
             </Pressable>
-            <label className="cursor-pointer rounded-xl bg-[#15382f] px-4 py-2.5 text-xs font-bold text-white">
+            <label className="cursor-pointer rounded-xl bg-[#1d4d40] px-4 py-2.5 text-xs font-bold text-white">
               + Batch Upload Photos
               <input
                 type="file"
@@ -456,7 +456,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
         {/* 1. Uploaded Photos Grid (on top, drag-and-drop between cards with black parting bar) */}
         <View className="rounded-xl border border-[#e7ebe4] bg-white p-4">
           <View className="mb-3 flex-row flex-wrap items-center justify-between gap-2">
-            <Text className="text-xs font-bold text-[#15382f]">
+            <Text className="text-xs font-bold text-[#1d4d40]">
               Uploaded Photos ({uploadedPhotos.length}) — Drag between cards to arrange 1st, 2nd, 3rd...
             </Text>
             <Text className="text-xs text-[#5c6b62]">
@@ -513,7 +513,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                     transition: 'transform 180ms ease-out',
                   }}
                   className={`relative rounded-xl border bg-[#fbfcfa] text-xs cursor-grab ${
-                    isActive ? 'border-[#15382f] ring-2 ring-[#15382f]/20' : 'border-[#e7ebe4]'
+                    isActive ? 'border-[#1d4d40] ring-2 ring-[#1d4d40]/20' : 'border-[#e7ebe4]'
                   }`}
                 >
                   {showLeftBar && (
@@ -546,7 +546,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                     )}
                     <span
                       className={`absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        isActive ? 'bg-[#c6ad78] text-[#15382f]' : 'bg-black/60 text-white'
+                        isActive ? 'bg-[#c6ad78] text-[#1d4d40]' : 'bg-black/60 text-white'
                       }`}
                     >
                       #{idx + 1}
@@ -567,7 +567,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                           ),
                         });
                       }}
-                      className="w-full rounded-lg border border-[#dce3da] bg-white px-2 py-1 font-bold text-[#15382f]"
+                      className="w-full rounded-lg border border-[#dce3da] bg-white px-2 py-1 font-bold text-[#1d4d40]"
                       placeholder="Photo label"
                     />
                     <div className="flex items-center justify-between gap-1 text-[11px]">
@@ -589,7 +589,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                           →
                         </button>
                       </div>
-                      <label className="cursor-pointer font-bold text-[#15382f] underline">
+                      <label className="cursor-pointer font-bold text-[#1d4d40] underline">
                         {p.previewUrl ? 'Replace' : 'Upload'}
                         <input
                           type="file"
@@ -635,7 +635,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                     }}
                     className={`rounded-full border px-3 py-1 text-xs font-bold ${
                       idx === activeSpotIdx
-                        ? 'border-[#c6ad78] bg-[#c6ad78] text-[#15382f]'
+                        ? 'border-[#c6ad78] bg-[#c6ad78] text-[#1d4d40]'
                         : 'border-white/25 bg-black/55 text-white'
                     }`}
                   >
@@ -651,7 +651,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                   type="button"
                   onClick={() => toggleMode(true)}
                   className={`rounded-full px-2.5 py-0.5 ${
-                    is360Mode ? 'bg-[#c6ad78] text-[#15382f]' : 'text-white/80'
+                    is360Mode ? 'bg-[#c6ad78] text-[#1d4d40]' : 'text-white/80'
                   }`}
                 >
                   360° Loop
@@ -660,7 +660,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                   type="button"
                   onClick={() => toggleMode(false)}
                   className={`rounded-full px-2.5 py-0.5 ${
-                    !is360Mode ? 'bg-[#c6ad78] text-[#15382f]' : 'text-white/80'
+                    !is360Mode ? 'bg-[#c6ad78] text-[#1d4d40]' : 'text-white/80'
                   }`}
                 >
                   Start → End
@@ -721,7 +721,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                 </div>
                 <div className="text-sm font-bold">Drop photo here or click to upload</div>
                 <div className="pt-1">
-                  <span className="inline-block rounded-xl bg-[#c6ad78] px-4 py-2 text-xs font-bold text-[#15382f]">
+                  <span className="inline-block rounded-xl bg-[#c6ad78] px-4 py-2 text-xs font-bold text-[#1d4d40]">
                     Choose Photo
                   </span>
                 </div>
@@ -740,9 +740,9 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/55 p-4">
               <div className="max-h-[385px] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-4 text-xs text-[#18342e] shadow-xl">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-[#15382f]">
+                  <div className="text-sm font-bold text-[#1d4d40]">
                     Direction{' '}
-                    <span className="mx-0.5 rounded bg-[#c6ad78] px-2 py-0.5 text-[#15382f]">
+                    <span className="mx-0.5 rounded bg-[#c6ad78] px-2 py-0.5 text-[#1d4d40]">
                       {DIR_ICONS[pendingDirPick]}
                     </span>{' '}
                     from {currentSpot?.label}
@@ -758,7 +758,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
 
                 {uploadedPhotos.some((p) => p.previewUrl) && (
                   <div className="space-y-1.5">
-                    <div className="font-bold text-[#15382f]">Choose from uploaded images:</div>
+                    <div className="font-bold text-[#1d4d40]">Choose from uploaded images:</div>
                     <div className="grid max-h-36 grid-cols-2 gap-1.5 overflow-y-auto">
                       {uploadedPhotos.map((p, pIdx) =>
                         !p.previewUrl ? null : (
@@ -766,7 +766,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                             key={p.localId}
                             type="button"
                             onClick={() => handleLinkUploadedPhotoInDir(pendingDirPick, p.localId)}
-                            className="flex items-center gap-2 rounded-xl border border-[#dce3da] p-1.5 text-left hover:border-[#15382f] hover:bg-[#eaf0e8]"
+                            className="flex items-center gap-2 rounded-xl border border-[#dce3da] p-1.5 text-left hover:border-[#1d4d40] hover:bg-[#eaf0e8]"
                           >
                             <img
                               src={p.previewUrl}
@@ -774,7 +774,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                               className="h-8 w-10 shrink-0 rounded-lg object-cover"
                             />
                             <div className="min-w-0">
-                              <div className="truncate font-bold text-[#15382f]">
+                              <div className="truncate font-bold text-[#1d4d40]">
                                 #{pIdx + 1} {p.label}
                               </div>
                               <div className="truncate text-[10px] text-[#5c6b62]">{p.fileName}</div>
@@ -788,7 +788,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
 
                 {tourSpots.length > 1 && (
                   <div className="space-y-1.5 border-t border-[#e7ebe4] pt-2">
-                    <div className="font-bold text-[#15382f]">Or select an existing stop:</div>
+                    <div className="font-bold text-[#1d4d40]">Or select an existing stop:</div>
                     <div className="grid max-h-28 grid-cols-2 gap-1.5 overflow-y-auto">
                       {tourSpots.map((opt, oIdx) =>
                         oIdx === activeSpotIdx ? null : (
@@ -796,7 +796,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                             key={opt.localId}
                             type="button"
                             onClick={() => handleLinkExistingSpot(pendingDirPick, opt.localId)}
-                            className="rounded-xl border border-[#dce3da] px-2.5 py-2 text-left font-bold text-[#15382f] hover:bg-[#eaf0e8]"
+                            className="rounded-xl border border-[#dce3da] px-2.5 py-2 text-left font-bold text-[#1d4d40] hover:bg-[#eaf0e8]"
                           >
                             #{oIdx + 1} {opt.label}
                           </button>
@@ -807,18 +807,18 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                 )}
 
                 <div className="space-y-2 border-t border-[#e7ebe4] pt-2">
-                  <div className="font-bold text-[#15382f]">Or create & upload a new stop:</div>
+                  <div className="font-bold text-[#1d4d40]">Or create & upload a new stop:</div>
                   <TextInput
                     value={newSpotName}
                     onChangeText={setNewSpotName}
                     placeholder="New spot name (e.g. Back Corner)"
-                    className="rounded-xl border border-[#dce3da] bg-[#fbfcfa] px-3 py-2 text-xs font-semibold text-[#15382f]"
+                    className="rounded-xl border border-[#dce3da] bg-[#fbfcfa] px-3 py-2 text-xs font-semibold text-[#1d4d40]"
                   />
                   <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-[#b4c5ae] bg-[#f7f8f4] px-3 py-2">
                     <span className="truncate text-[#5c6b62]">
                       {newSpotFile ? newSpotFile.name : 'Upload photo for new stop (optional)'}
                     </span>
-                    <span className="shrink-0 rounded-lg border border-[#15382f] bg-white px-2.5 py-1 font-bold text-[#15382f]">
+                    <span className="shrink-0 rounded-lg border border-[#1d4d40] bg-white px-2.5 py-1 font-bold text-[#1d4d40]">
                       Browse
                     </span>
                     <input
@@ -831,7 +831,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                   <button
                     type="button"
                     onClick={handleCreateNewStopInDir}
-                    className="w-full rounded-xl bg-[#15382f] py-2 font-bold text-white"
+                    className="w-full rounded-xl bg-[#1d4d40] py-2 font-bold text-white"
                   >
                     Create, Record & Go →
                   </button>
@@ -845,7 +845,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/55 p-4">
               <div className="max-h-[385px] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-4 text-xs text-[#18342e] shadow-xl">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-[#15382f]">
+                  <div className="text-sm font-bold text-[#1d4d40]">
                     Select Photo for #{pendingPhotoIdx + 1} {tourSpots[pendingPhotoIdx]?.label}
                   </div>
                   <button
@@ -864,7 +864,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                           key={p.localId}
                           type="button"
                           onClick={() => assignUploadedPhotoToSpot(pendingPhotoIdx, p.localId)}
-                          className="flex items-center gap-2 rounded-xl border border-[#dce3da] p-1.5 text-left hover:border-[#15382f] hover:bg-[#eaf0e8]"
+                          className="flex items-center gap-2 rounded-xl border border-[#dce3da] p-1.5 text-left hover:border-[#1d4d40] hover:bg-[#eaf0e8]"
                         >
                           <img
                             src={p.previewUrl}
@@ -872,7 +872,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                             className="h-8 w-10 shrink-0 rounded-lg object-cover"
                           />
                           <div className="min-w-0">
-                            <div className="truncate font-bold text-[#15382f]">
+                            <div className="truncate font-bold text-[#1d4d40]">
                               #{pIdx + 1} {p.label}
                             </div>
                             <div className="truncate text-[10px] text-[#5c6b62]">{p.fileName}</div>
@@ -882,7 +882,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                     )}
                   </div>
                 )}
-                <label className="flex cursor-pointer items-center justify-center rounded-xl bg-[#15382f] px-4 py-2.5 font-bold text-white">
+                <label className="flex cursor-pointer items-center justify-center rounded-xl bg-[#1d4d40] px-4 py-2.5 font-bold text-white">
                   Choose New Photo from Device
                   <input
                     type="file"
@@ -909,7 +909,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
               <button
                 type="button"
                 onClick={() => setPendingPhotoIdx(activeSpotIdx)}
-                className="rounded-lg bg-[#c6ad78] px-2.5 py-1 text-[11px] font-bold text-[#15382f]"
+                className="rounded-lg bg-[#c6ad78] px-2.5 py-1 text-[11px] font-bold text-[#1d4d40]"
               >
                 {currentPhoto ? 'Change Photo' : 'Upload Photo'}
               </button>
@@ -955,7 +955,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                     type="button"
                     onClick={() => setEditLinksMode((v) => !v)}
                     className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                      editLinksMode ? 'bg-[#c6ad78] text-[#15382f]' : 'bg-white/15 text-white/80'
+                      editLinksMode ? 'bg-[#c6ad78] text-[#1d4d40]' : 'bg-white/15 text-white/80'
                     }`}
                   >
                     {editLinksMode ? 'Done' : '✎ Edit'}
@@ -995,7 +995,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                         }
                         className={`flex h-8 w-9 items-center justify-center rounded-lg text-sm font-bold ${
                           targetSpot
-                            ? 'bg-[#c6ad78] text-[#15382f]'
+                            ? 'bg-[#c6ad78] text-[#1d4d40]'
                             : 'border border-dashed border-white/35 bg-white/15 text-white/75'
                         }`}
                       >
@@ -1011,7 +1011,7 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
 
         {/* Recorded Path Summary */}
         <View className="rounded-xl border border-[#e7ebe4] bg-white p-3.5">
-          <Text className="mb-1.5 text-xs font-bold text-[#15382f]">
+          <Text className="mb-1.5 text-xs font-bold text-[#1d4d40]">
             Recorded Tour Path ({recordedMoves.length})
           </Text>
           {recordedMoves.length ? (
@@ -1021,11 +1021,11 @@ export function PlotTourStudio({ plotLabel, tour, onChange, onBack }: PlotTourSt
                   key={`${m.fromLabel}-${m.dir}-${idx}`}
                   className="flex-row items-center gap-1.5 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1"
                 >
-                  <Text className="text-xs font-semibold text-[#15382f]">{m.fromLabel}</Text>
-                  <Text className="rounded bg-[#c6ad78] px-1.5 py-0.5 text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-semibold text-[#1d4d40]">{m.fromLabel}</Text>
+                  <Text className="rounded bg-[#c6ad78] px-1.5 py-0.5 text-xs font-bold text-[#1d4d40]">
                     {DIR_ICONS[m.dir]}
                   </Text>
-                  <Text className="text-xs font-semibold text-[#15382f]">{m.toLabel}</Text>
+                  <Text className="text-xs font-semibold text-[#1d4d40]">{m.toLabel}</Text>
                 </View>
               ))}
             </View>

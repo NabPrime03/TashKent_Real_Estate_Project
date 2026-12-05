@@ -13,6 +13,7 @@ import { formatDate } from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function UserNotificationsScreen() {
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -50,7 +51,8 @@ export default function UserNotificationsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+          className="flex-1 px-4 sm:px-6 lg:px-8"
+          contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -61,12 +63,18 @@ export default function UserNotificationsScreen() {
             />
           }
         >
-          <View className="mx-auto w-full max-w-4xl">
-            <Text className="mb-1 text-2xl font-extrabold text-slate-900">
+          <View className="mx-auto w-full max-w-[1440px]">
+            <Text className="text-xs font-bold uppercase tracking-[2px] text-[#b69d68]">
+              ACTIVITY &amp; ALERTS
+            </Text>
+            <Text
+              style={SERIF_STYLE}
+              className="mt-1 text-4xl font-semibold text-[#1d4d40]"
+            >
               Notifications
             </Text>
-            <Text className="mb-5 text-xs text-slate-500">
-              Updates on your bookings, payments & documents
+            <Text className="mb-5 mt-1 text-sm text-[#5C6B62]">
+              Updates on your bookings, payments &amp; documents
             </Text>
 
             {items.length === 0 ? (

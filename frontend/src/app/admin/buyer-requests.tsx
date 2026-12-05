@@ -41,10 +41,7 @@ import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { showAlert } from '@/utils/alert';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 const CONTEXT_LABELS: Record<string, string> = {
   callback: 'PREFERRED CALL TIME',
@@ -286,11 +283,11 @@ export default function AdminBuyerRequestsScreen() {
             className="w-full max-w-xl overflow-hidden rounded-t-3xl border border-[#dce3da] bg-white sm:rounded-3xl"
           >
             {/* Header */}
-            <View className="flex-row items-start justify-between gap-3 border-b border-[#dce3da] bg-[#15382f] px-6 py-4">
+            <View className="flex-row items-start justify-between gap-3 border-b border-[#dce3da] bg-[#1d4d40] px-6 py-4">
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-2">
                   <View className="rounded bg-[#c6ad78] px-2 py-0.5">
-                    <Text className="text-[10px] font-bold uppercase tracking-wider text-[#15382f]">
+                    <Text className="text-[10px] font-bold uppercase tracking-wider text-[#1d4d40]">
                       {openReq.request_label}
                     </Text>
                   </View>
@@ -330,7 +327,7 @@ export default function AdminBuyerRequestsScreen() {
                   </Text>
                   <View className="mt-1 flex-row items-center gap-1.5">
                     <Clock size={14} color="#b69d68" />
-                    <Text className="flex-1 text-xs font-bold text-[#15382f]">
+                    <Text className="flex-1 text-xs font-bold text-[#1d4d40]">
                       {openReq.selected_option || 'General Inquiry'}
                     </Text>
                   </View>
@@ -340,7 +337,7 @@ export default function AdminBuyerRequestsScreen() {
                   <Text className="text-[11px] font-bold uppercase tracking-wider text-[#b69d68]">
                     BUYER ACCOUNT
                   </Text>
-                  <Text className="mt-1 text-xs font-bold text-[#15382f]">
+                  <Text className="mt-1 text-xs font-bold text-[#1d4d40]">
                     {openReq.buyer_portfolio ||
                       (openReq.is_existing_buyer
                         ? 'Existing Buyer'
@@ -354,7 +351,7 @@ export default function AdminBuyerRequestsScreen() {
                 <Text className="text-[11px] font-bold uppercase tracking-wider text-[#b69d68]">
                   USER'S MESSAGE
                 </Text>
-                <Text className="mt-2 text-sm leading-5 text-[#15382f]">
+                <Text className="mt-2 text-sm leading-5 text-[#1d4d40]">
                   {openReq.message ||
                     'No additional message provided by the buyer.'}
                 </Text>
@@ -363,7 +360,7 @@ export default function AdminBuyerRequestsScreen() {
               {/* Contact Bar + 1-Click Call / Email / Copy */}
               <View className="flex-row flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce3da] bg-[#f7f8f4] px-4 py-3">
                 <View className="gap-0.5">
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     {openReq.phone} • {openReq.email}
                   </Text>
                   {!!openReq.city && (
@@ -381,7 +378,7 @@ export default function AdminBuyerRequestsScreen() {
                     onPress={() =>
                       Linking.openURL(`tel:${openReq.phone}`).catch(() => {})
                     }
-                    className="flex-row items-center gap-1 rounded-lg bg-[#15382f] px-3 py-1.5"
+                    className="flex-row items-center gap-1 rounded-lg bg-[#1d4d40] px-3 py-1.5"
                   >
                     <Phone size={12} color="#ffffff" />
                     <Text className="text-xs font-bold text-white">Call</Text>
@@ -392,8 +389,8 @@ export default function AdminBuyerRequestsScreen() {
                     }
                     className="flex-row items-center gap-1 rounded-lg border border-[#dce3da] bg-white px-3 py-1.5"
                   >
-                    <Mail size={12} color="#15382f" />
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Mail size={12} color="#1d4d40" />
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       Email
                     </Text>
                   </Pressable>
@@ -401,8 +398,8 @@ export default function AdminBuyerRequestsScreen() {
                     onPress={() => handleCopyPhone(openReq.phone)}
                     className="flex-row items-center gap-1 rounded-lg border border-[#dce3da] bg-white px-3 py-1.5"
                   >
-                    <Copy size={12} color="#15382f" />
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Copy size={12} color="#1d4d40" />
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {copiedPhone ? 'Copied!' : 'Copy'}
                     </Text>
                   </Pressable>
@@ -413,7 +410,7 @@ export default function AdminBuyerRequestsScreen() {
               {showReplyBox ? (
                 <View className="gap-3 rounded-2xl border border-[#dce3da] bg-[#f7f8f4] p-4">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       Write Reply to Buyer
                     </Text>
                     <Pressable onPress={() => setShowReplyBox(false)}>
@@ -430,7 +427,7 @@ export default function AdminBuyerRequestsScreen() {
                     numberOfLines={3}
                     placeholder={`Type message for ${openReq.full_name}...`}
                     placeholderTextColor="#8B968E"
-                    className="min-h-[76px] rounded-xl border border-[#dce3da] bg-white p-3 text-xs text-[#15382f]"
+                    className="min-h-[76px] rounded-xl border border-[#dce3da] bg-white p-3 text-xs text-[#1d4d40]"
                   />
 
                   {isDocReq ? (
@@ -441,10 +438,10 @@ export default function AdminBuyerRequestsScreen() {
                         </Text>
                         <Pressable
                           onPress={handleWebFilePick}
-                          className="flex-row items-center gap-1 rounded-lg border border-[#15382f] px-2.5 py-1"
+                          className="flex-row items-center gap-1 rounded-lg border border-[#1d4d40] px-2.5 py-1"
                         >
-                          <Upload size={11} color="#15382f" />
-                          <Text className="text-[11px] font-bold text-[#15382f]">
+                          <Upload size={11} color="#1d4d40" />
+                          <Text className="text-[11px] font-bold text-[#1d4d40]">
                             Upload PDF
                           </Text>
                         </Pressable>
@@ -460,13 +457,13 @@ export default function AdminBuyerRequestsScreen() {
                                 onPress={() => toggleLandDoc(doc.id)}
                                 className={`rounded-lg border px-2.5 py-1 ${
                                   active
-                                    ? 'border-[#15382f] bg-[#15382f]'
+                                    ? 'border-[#1d4d40] bg-[#1d4d40]'
                                     : 'border-[#dce3da] bg-[#f7f8f4]'
                                 }`}
                               >
                                 <Text
                                   className={`text-[11px] font-semibold ${
-                                    active ? 'text-white' : 'text-[#15382f]'
+                                    active ? 'text-white' : 'text-[#1d4d40]'
                                   }`}
                                 >
                                   {active ? '✓ ' : '+ '}
@@ -507,12 +504,12 @@ export default function AdminBuyerRequestsScreen() {
                         onPress={() => setDatePickerOpen(true)}
                         className={`flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
                           proposedSlotDraft
-                            ? 'border-[#15382f] bg-[#eaf0e8]'
+                            ? 'border-[#1d4d40] bg-[#eaf0e8]'
                             : 'border-[#dce3da] bg-white'
                         }`}
                       >
                         <Calendar size={14} color="#b69d68" />
-                        <Text className="text-xs font-bold text-[#15382f]">
+                        <Text className="text-xs font-bold text-[#1d4d40]">
                           {proposedSlotDraft
                             ? `New Time: ${proposedSlotDraft}`
                             : 'Suggest Another Date & Time'}
@@ -532,9 +529,9 @@ export default function AdminBuyerRequestsScreen() {
                     <Pressable
                       disabled={saving}
                       onPress={() => handleSave()}
-                      className="flex-1 items-center rounded-xl border border-[#15382f] bg-white py-2.5"
+                      className="flex-1 items-center rounded-xl border border-[#1d4d40] bg-white py-2.5"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {saving ? 'Saving...' : 'Send Reply Only'}
                       </Text>
                     </Pressable>
@@ -542,7 +539,7 @@ export default function AdminBuyerRequestsScreen() {
                       <Pressable
                         disabled={saving}
                         onPress={() => handleSave('completed')}
-                        className="flex-1 items-center rounded-xl bg-[#15382f] py-2.5"
+                        className="flex-1 items-center rounded-xl bg-[#1d4d40] py-2.5"
                       >
                         <Text className="text-xs font-bold text-white">
                           Send Reply & Complete
@@ -571,7 +568,7 @@ export default function AdminBuyerRequestsScreen() {
                         />
                       </View>
                       {!!openReq.admin_reply && (
-                        <Text className="text-xs text-[#15382f]">
+                        <Text className="text-xs text-[#1d4d40]">
                           {openReq.admin_reply}
                         </Text>
                       )}
@@ -591,8 +588,8 @@ export default function AdminBuyerRequestsScreen() {
                                 key={doc.id}
                                 className="flex-row items-center gap-1 rounded-lg border border-[#dce3da] bg-white px-2.5 py-1"
                               >
-                                <FileText size={12} color="#15382f" />
-                                <Text className="text-[11px] font-bold text-[#15382f]">
+                                <FileText size={12} color="#1d4d40" />
+                                <Text className="text-[11px] font-bold text-[#1d4d40]">
                                   {doc.title}
                                 </Text>
                               </View>
@@ -606,10 +603,10 @@ export default function AdminBuyerRequestsScreen() {
                     <Pressable
                       disabled={saving}
                       onPress={() => setShowReplyBox(true)}
-                      className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#15382f] bg-white px-4 py-2.5"
+                      className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#1d4d40] bg-white px-4 py-2.5"
                     >
-                      <Reply size={14} color="#15382f" />
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Reply size={14} color="#1d4d40" />
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {hasReplyOrMeta ? 'Edit Reply' : 'Reply to Buyer'}
                       </Text>
                     </Pressable>
@@ -617,7 +614,7 @@ export default function AdminBuyerRequestsScreen() {
                       <Pressable
                         disabled={saving}
                         onPress={() => handleSave('completed')}
-                        className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-[#15382f] px-4 py-2.5"
+                        className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-[#1d4d40] px-4 py-2.5"
                       >
                         <Check size={14} color="#ffffff" />
                         <Text className="text-xs font-bold text-white">
@@ -639,17 +636,18 @@ export default function AdminBuyerRequestsScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           ref={listRef}
           data={filtered}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 48,
-            maxWidth: 1024,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -664,20 +662,13 @@ export default function AdminBuyerRequestsScreen() {
           }
           ListHeaderComponent={
             <View className="mb-5 gap-3">
-              <Pressable
-                onPress={() => router.back()}
-                className="self-start rounded-full border border-[#e7ebe4] bg-white px-4 py-2"
-              >
-                <Text className="text-xs font-bold text-[#15382f]">← Back</Text>
-              </Pressable>
-
               <View>
                 <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
                   ADMIN SUPPORT INBOX
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 text-3xl font-semibold text-[#15382f]"
+                  className="mt-1 text-3xl font-semibold text-[#1d4d40]"
                 >
                   Buyer Inquiries &amp; Requests
                 </Text>
@@ -711,7 +702,7 @@ export default function AdminBuyerRequestsScreen() {
                   onChangeText={setSearch}
                   placeholder="Search by buyer, land, plot, or inquiry..."
                   placeholderTextColor="#8B968E"
-                  className="min-w-[200px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
+                  className="w-full rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#1d4d40] md:flex-1"
                 />
                 <View className="flex-row flex-wrap gap-1.5">
                   {(
@@ -729,13 +720,13 @@ export default function AdminBuyerRequestsScreen() {
                         onPress={() => setStatusFilter(f.key)}
                         className={`rounded-lg border px-3 py-1.5 ${
                           active
-                            ? 'border-[#15382f] bg-[#15382f]'
+                            ? 'border-[#1d4d40] bg-[#1d4d40]'
                             : 'border-[#dce3da] bg-white'
                         }`}
                       >
                         <Text
                           className={`text-xs font-bold ${
-                            active ? 'text-white' : 'text-[#15382f]'
+                            active ? 'text-white' : 'text-[#1d4d40]'
                           }`}
                         >
                           {f.label}
@@ -765,7 +756,7 @@ export default function AdminBuyerRequestsScreen() {
                   <View className="flex-row flex-wrap items-center justify-between gap-3">
                     <View className="min-w-[220px] flex-1">
                       <View className="flex-row flex-wrap items-center gap-2">
-                        <Text className="text-base font-bold text-[#15382f]">
+                        <Text className="text-base font-bold text-[#1d4d40]">
                           {item.full_name}
                         </Text>
                         <Text className="text-xs text-[#5C6B62]">
@@ -781,7 +772,7 @@ export default function AdminBuyerRequestsScreen() {
                             item.is_existing_buyer ? 'success' : 'warning'
                           }
                         />
-                        <View className="rounded-lg bg-[#15382f] px-2 py-0.5">
+                        <View className="rounded-lg bg-[#1d4d40] px-2 py-0.5">
                           <Text className="text-[10px] font-bold text-white">
                             {item.request_label}
                           </Text>
@@ -818,7 +809,7 @@ export default function AdminBuyerRequestsScreen() {
                         <Text className="text-[11px] text-[#5C6B62]">
                           {new Date(item.created_at).toLocaleDateString()}
                         </Text>
-                        <View className="rounded-xl bg-[#15382f] px-3 py-1.5">
+                        <View className="rounded-xl bg-[#1d4d40] px-3 py-1.5">
                           <Text className="text-xs font-bold text-white">
                             Open Request →
                           </Text>
@@ -832,7 +823,7 @@ export default function AdminBuyerRequestsScreen() {
           }}
           ListEmptyComponent={
             <View className="mt-12 items-center px-6">
-              <Text className="text-base font-bold text-[#15382f]">
+              <Text className="text-base font-bold text-[#1d4d40]">
                 No buyer requests yet
               </Text>
               <Text className="mt-1 text-center text-xs text-[#5C6B62]">

@@ -166,7 +166,7 @@ export function CalendarDatePicker({
             onPress={(e) => e.stopPropagation()}
             className="w-full max-w-sm overflow-hidden rounded-2xl border border-[#dce3da] bg-white shadow-xl"
           >
-            <View className="flex-row items-center justify-between bg-[#15382f] px-4 py-3">
+            <View className="flex-row items-center justify-between bg-[#1d4d40] px-4 py-3">
               <View>
                 <Text className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#c6ad78]">
                   {label}
@@ -190,14 +190,14 @@ export function CalendarDatePicker({
                   onPress={handlePrev}
                   className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">‹</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">‹</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={handleHeaderTap}
                   className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     {centerTitle}
                   </Text>
                 </Pressable>
@@ -206,7 +206,7 @@ export function CalendarDatePicker({
                   onPress={handleNext}
                   className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">›</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">›</Text>
                 </Pressable>
               </View>
 
@@ -224,13 +224,13 @@ export function CalendarDatePicker({
                           }}
                           className={`rounded-lg px-2.5 py-1.5 ${
                             active
-                              ? 'bg-[#15382f]'
+                              ? 'bg-[#1d4d40]'
                               : 'border border-[#dce3da] bg-[#f7f8f4]'
                           }`}
                         >
                           <Text
                             className={`text-xs font-bold ${
-                              active ? 'text-white' : 'text-[#15382f]'
+                              active ? 'text-white' : 'text-[#1d4d40]'
                             }`}
                           >
                             {y}
@@ -253,13 +253,13 @@ export function CalendarDatePicker({
                         }}
                         className={`w-[30.5%] items-center rounded-xl py-2.5 ${
                           active
-                            ? 'bg-[#15382f]'
+                            ? 'bg-[#1d4d40]'
                             : 'border border-[#dce3da] bg-[#f7f8f4]'
                         }`}
                       >
                         <Text
                           className={`text-xs font-bold ${
-                            active ? 'text-white' : 'text-[#15382f]'
+                            active ? 'text-white' : 'text-[#1d4d40]'
                           }`}
                         >
                           {m}
@@ -297,12 +297,12 @@ export function CalendarDatePicker({
                             setOpen(false);
                           }}
                           className={`w-[14.28%] items-center rounded-lg py-2 ${
-                            selected ? 'bg-[#15382f]' : ''
+                            selected ? 'bg-[#1d4d40]' : ''
                           }`}
                         >
                           <Text
                             className={`text-xs font-semibold ${
-                              selected ? 'text-white' : 'text-[#15382f]'
+                              selected ? 'text-white' : 'text-[#1d4d40]'
                             }`}
                           >
                             {day}
@@ -324,7 +324,7 @@ export function CalendarDatePicker({
                   <Text className="text-xs font-bold text-slate-500">Clear</Text>
                 </Pressable>
                 <Pressable onPress={() => setOpen(false)}>
-                  <Text className="text-xs font-bold text-[#15382f]">Close</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">Close</Text>
                 </Pressable>
               </View>
             </View>

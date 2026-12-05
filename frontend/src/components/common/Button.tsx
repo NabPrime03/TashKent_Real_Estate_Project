@@ -27,10 +27,10 @@ export function Button({
         ? 'bg-rose-700'
         : variant === 'accent'
           ? 'bg-[#b69d68]'
-          : 'bg-[#15382f]';
+          : 'bg-[#1d4d40]';
 
   const textStyle =
-    variant === 'outline' ? 'text-[#15382f]' : 'text-[#f7f8f4]';
+    variant === 'outline' ? 'text-[#1d4d40]' : 'text-[#f7f8f4]';
 
   return (
     <Pressable
@@ -43,7 +43,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' ? '#15382f' : '#f7f8f4'}
+          color={variant === 'outline' ? '#1d4d40' : '#f7f8f4'}
         />
       ) : (
         <Text className={`text-xs font-bold uppercase tracking-[1.2px] ${textStyle}`}>

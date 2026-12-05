@@ -2,10 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { formatCurrency } from '@/utils/format';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 interface StepConfig {
   num: string;
@@ -64,7 +61,7 @@ function StepIcon({
   kind: StepConfig['icon'];
   active: boolean;
 }) {
-  const color = active ? '#15382f' : '#ffffff';
+  const color = active ? '#1d4d40' : '#ffffff';
   if (Platform.OS !== 'web') {
     const glyph = kind === 'map' ? '🗺' : kind === 'pie' ? '◔' : '✓';
     return (
@@ -157,13 +154,13 @@ export function ExploreStepPlayer({
                   key={p.id}
                   className={`min-w-[45%] flex-1 flex-row items-center justify-between rounded-lg border px-2.5 py-2 ${
                     selected
-                      ? 'border-[#15382f] bg-[#15382f]'
+                      ? 'border-[#1d4d40] bg-[#1d4d40]'
                       : 'border-[#b4c5ae] bg-[#dce6d8]'
                   }`}
                 >
                   <Text
                     className={`text-xs font-bold ${
-                      selected ? 'text-white' : 'text-[#15382f]'
+                      selected ? 'text-white' : 'text-[#1d4d40]'
                     }`}
                   >
                     {p.id}
@@ -189,7 +186,7 @@ export function ExploreStepPlayer({
       return (
         <View className="gap-2 rounded-xl border border-[#dce3da] bg-[#f4f4ed] p-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-bold text-[#15382f]">
+            <Text className="text-xs font-bold text-[#1d4d40]">
               {DEMO_PLOT} · Share: {pct}%
             </Text>
             <Text className="text-xs font-bold text-[#2d6a4f]">
@@ -198,7 +195,7 @@ export function ExploreStepPlayer({
           </View>
           <View className="h-2 overflow-hidden rounded-full bg-[#dce3da]">
             <View
-              className="h-full rounded-full bg-[#15382f]"
+              className="h-full rounded-full bg-[#1d4d40]"
               style={{ width: `${pct}%` }}
             />
           </View>
@@ -218,7 +215,7 @@ export function ExploreStepPlayer({
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] text-[#5c6b62]">
               Verifying{' '}
-              <Text className="font-bold text-[#15382f]">
+              <Text className="font-bold text-[#1d4d40]">
                 {DEMO_PLOT} ({SELECTED_PCT}%)
               </Text>
             </Text>
@@ -257,11 +254,11 @@ export function ExploreStepPlayer({
     return (
       <View className="flex-row items-center justify-between gap-3 rounded-xl border border-[#5a9a76] bg-[#eaf0e8] p-3.5">
         <View className="flex-1 flex-row items-center gap-3">
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#15382f]">
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#1d4d40]">
             <Text className="text-xs font-bold text-[#c6ad78]">✓</Text>
           </View>
           <View className="flex-1">
-            <Text className="text-xs font-bold text-[#15382f]">
+            <Text className="text-xs font-bold text-[#1d4d40]">
               {DEMO_PLOT} · {SELECTED_PCT}% Share • {formatCurrency(SELECTED_AMOUNT)}
             </Text>
             <Text className="text-[11px] text-[#2d6a4f]">
@@ -332,7 +329,7 @@ export function ExploreStepPlayer({
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="text-2xl font-semibold text-[#15382f]"
+              className="text-2xl font-semibold text-[#1d4d40]"
             >
               {headline}
             </Text>

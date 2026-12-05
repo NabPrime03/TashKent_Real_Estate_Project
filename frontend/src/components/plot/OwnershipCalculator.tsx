@@ -14,11 +14,7 @@ import {
   formatCurrency,
 } from '@/utils/format';
 import { Card } from '@/components/common/Card';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: 'Georgia, "Times New Roman", serif' } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 interface OwnershipCalculatorProps {
   totalAreaSqft: string | number;
@@ -89,7 +85,7 @@ export function OwnershipCalculator({
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="mt-1 text-lg font-bold text-[#15382f]"
+            className="mt-1 text-lg font-bold text-[#1d4d40]"
           >
             Choose Your Share
           </Text>
@@ -98,7 +94,7 @@ export function OwnershipCalculator({
             {calculateSharePercentage(availableUnits, safeTotal).toFixed(0)}%)
           </Text>
         </View>
-        <View className="rounded-full bg-[#15382f] px-3 py-1">
+        <View className="rounded-full bg-[#1d4d40] px-3 py-1">
           <Text className="text-xs font-bold text-white">
             {sharePct.toFixed(0)}% ({clamped} units)
           </Text>
@@ -116,7 +112,7 @@ export function OwnershipCalculator({
             onChange={(e) => onChangeUnits(Number(e.target.value))}
             style={{
               width: '100%',
-              accentColor: '#15382f',
+              accentColor: '#1d4d40',
               cursor: 'pointer',
               height: 24,
             }}
@@ -135,13 +131,13 @@ export function OwnershipCalculator({
             >
               <View
                 style={{ width: `${fillPct}%` }}
-                className="h-full rounded-full bg-[#15382f]"
+                className="h-full rounded-full bg-[#1d4d40]"
               />
             </View>
             <View
               pointerEvents="none"
               style={{ left: `${fillPct}%`, marginLeft: -10 }}
-              className="absolute h-5 w-5 rounded-full border-2 border-white bg-[#15382f] shadow"
+              className="absolute h-5 w-5 rounded-full border-2 border-white bg-[#1d4d40] shadow"
             />
           </View>
         )}
@@ -160,13 +156,13 @@ export function OwnershipCalculator({
               onPress={() => setByPercent(pct)}
               className={`flex-1 rounded-xl border py-2 ${
                 active
-                  ? 'border-[#15382f] bg-[#15382f]'
+                  ? 'border-[#1d4d40] bg-[#1d4d40]'
                   : 'border-[#DFD8C8] bg-[#f7f8f4]'
               } ${disabled ? 'opacity-40' : ''}`}
             >
               <Text
                 className={`text-center text-xs font-bold ${
-                  active ? 'text-[#f7f8f4]' : 'text-[#15382f]'
+                  active ? 'text-[#f7f8f4]' : 'text-[#1d4d40]'
                 }`}
               >
                 {pct}%
@@ -191,7 +187,7 @@ export function OwnershipCalculator({
                 onChangeUnits(Math.max(1, Math.min(safeAvail, n)));
               }
             }}
-            className="w-14 rounded border border-[#dce3da] bg-white py-0.5 text-center text-sm font-extrabold text-[#15382f]"
+            className="w-14 rounded border border-[#dce3da] bg-white py-0.5 text-center text-sm font-extrabold text-[#1d4d40]"
           />
           <Text className="ml-2 text-xs font-semibold text-[#6B7B70]">
             / {safeTotal} units
@@ -205,7 +201,7 @@ export function OwnershipCalculator({
           <Text className="text-[10px] font-bold uppercase tracking-wider text-[#6B7B70]">
             Your Owned Area
           </Text>
-          <Text className="mt-0.5 text-lg font-extrabold text-[#15382f]">
+          <Text className="mt-0.5 text-lg font-extrabold text-[#1d4d40]">
             {formatArea(ownedArea)}
           </Text>
         </View>
@@ -213,7 +209,7 @@ export function OwnershipCalculator({
           <Text className="text-[10px] font-bold uppercase tracking-wider text-[#6B7B70]">
             Payable Amount
           </Text>
-          <Text className="mt-0.5 text-lg font-extrabold text-[#15382f]">
+          <Text className="mt-0.5 text-lg font-extrabold text-[#1d4d40]">
             {formatCurrency(sharePrice)}
           </Text>
         </View>

@@ -12,13 +12,10 @@ import { router } from 'expo-router';
 import { EnrichedLayout } from '@/types';
 import { propertyService } from '@/services/propertyService';
 import { formatCurrency } from '@/utils/format';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { LayoutCard } from '@/components/plot/LayoutCard';
 import { ExploreStepPlayer } from '@/components/plot/ExploreStepPlayer';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 function StatIcon({ kind }: { kind: 'pin' | 'grid' | 'compass' | 'shield' | 'card' }) {
   if (Platform.OS !== 'web') {
@@ -155,7 +152,7 @@ export default function UserExploreScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f7f8f4] px-4 py-6"
+      className="flex-1 bg-[#f7f8f4] px-4 py-6 sm:px-6 lg:px-8"
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -166,38 +163,38 @@ export default function UserExploreScreen() {
         />
       }
     >
-      <View className="mx-auto w-full max-w-[1180px] gap-6 pb-10">
-        {/* 1C-3 Compact Emerald Hero + Auto-Playing Tutorial Player */}
-        <View className="gap-5 rounded-2xl bg-[#15382f] p-5 sm:p-6">
-          <View className="flex-col justify-between gap-4 md:flex-row md:items-end">
-            <View className="max-w-[600px] gap-1.5">
+      <View className="mx-auto w-full max-w-[1440px] gap-6 pb-10">
+        {/* Compact Emerald Hero + Auto-Playing Tutorial Player Side-by-Side */}
+        <View className="flex-col gap-6 rounded-2xl bg-[#1d4d40] p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+          <View className="flex-1 gap-4 lg:max-w-[480px]">
+            <View className="gap-1.5">
               <Text className="text-[10px] font-bold tracking-[2.2px] text-[#b69d68]">
                 EXPLORE MABREALITIES
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="text-3xl font-medium text-white sm:text-4xl"
+                className="text-3xl font-medium text-white sm:text-4xl lg:text-[42px] lg:leading-[48px]"
               >
                 Own verified plots, from 1% to 100%.
               </Text>
-              <Text className="text-xs leading-5 text-[#c4d0c9]">
+              <Text className="text-xs leading-5 text-[#c4d0c9] sm:text-sm sm:leading-6">
                 Every project passes Title, EC &amp; NOC checks before listing.
                 Explore corridors or jump straight into top featured layouts.
               </Text>
             </View>
 
-            <View className="flex-row flex-wrap gap-2">
+            <View className="w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
               <Pressable
                 onPress={() => router.push('/user/layouts' as any)}
-                className="rounded-lg bg-[#c6ad78] px-4 py-2.5"
+                className="w-full items-center justify-center rounded-lg bg-[#c6ad78] px-5 py-2.5 hover:opacity-95 active:opacity-85 sm:w-auto"
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   Browse All Layouts →
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => router.push('/terms')}
-                className="rounded-lg border border-white/25 px-4 py-2.5"
+                className="w-full items-center justify-center rounded-lg border border-white/25 px-5 py-2.5 hover:bg-white/10 active:opacity-85 sm:w-auto"
               >
                 <Text className="text-xs font-semibold text-white">
                   Legal Covenant
@@ -206,10 +203,12 @@ export default function UserExploreScreen() {
             </View>
           </View>
 
-          <ExploreStepPlayer
-            layoutCount={layouts.length}
-            plotCount={totalPlots}
-          />
+          <View className="w-full lg:w-[56%] lg:max-w-[700px]">
+            <ExploreStepPlayer
+              layoutCount={layouts.length}
+              plotCount={totalPlots}
+            />
+          </View>
         </View>
 
         {/* 1C-3 Icon Stats Ribbon (5 Cards) */}
@@ -244,20 +243,20 @@ export default function UserExploreScreen() {
           ].map((stat) => (
             <View
               key={stat.label}
-              className="min-w-[175px] flex-1 flex-row items-center gap-3 rounded-xl border border-[#dce3da] bg-white p-3.5"
+              className="w-[48%] flex-row items-center gap-3 rounded-xl border border-[#dce3da] bg-white p-3.5 sm:w-[31%] lg:w-auto lg:flex-1"
             >
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#eaf0e8] text-[#15382f]">
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-[#eaf0e8] text-[#1d4d40]">
                 <StatIcon kind={stat.icon} />
               </View>
-              <View>
+              <View className="flex-1">
                 <Text
                   className={`text-base font-bold ${
-                    stat.accent ? 'text-[#2d6a4f]' : 'text-[#15382f]'
+                    stat.accent ? 'text-[#2d6a4f]' : 'text-[#1d4d40]'
                   }`}
                 >
                   {stat.value}
                 </Text>
-                <Text className="text-xs text-[#5c6b62]">{stat.label}</Text>
+                <Text className="text-xs text-[#5C6B62]">{stat.label}</Text>
               </View>
             </View>
           ))}
@@ -272,7 +271,7 @@ export default function UserExploreScreen() {
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="text-3xl font-semibold text-[#18342e]"
+                className="text-3xl font-semibold text-[#1d4d40]"
               >
                 Top Featured Layouts
               </Text>
@@ -284,7 +283,7 @@ export default function UserExploreScreen() {
               onPress={() => router.push('/user/layouts' as any)}
               className="rounded-full border border-[#dce3da] bg-white px-3.5 py-1.5"
             >
-              <Text className="text-xs font-bold text-[#15382f]">
+              <Text className="text-xs font-bold text-[#1d4d40]">
                 View all layouts ({layouts.length}) →
               </Text>
             </Pressable>
@@ -292,7 +291,7 @@ export default function UserExploreScreen() {
 
           {loading ? (
             <View className="items-center justify-center py-12">
-              <ActivityIndicator size="large" color="#15382f" />
+              <ActivityIndicator size="large" color="#1d4d40" />
             </View>
           ) : error ? (
             <View className="rounded-xl border border-rose-200 bg-white p-6">
@@ -326,7 +325,7 @@ export default function UserExploreScreen() {
         </View>
 
         {/* Upgraded 3-Card Trust Strip with Icons */}
-        <View className="flex-row flex-wrap gap-3.5">
+        <View className="flex-col gap-3.5 md:flex-row">
           {[
             {
               title: 'Verified Legal Docs',
@@ -346,16 +345,19 @@ export default function UserExploreScreen() {
           ].map((item) => (
             <View
               key={item.title}
-              className="min-w-[240px] flex-1 flex-row items-start gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 shadow-sm"
+              className="w-full flex-row items-start gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 shadow-sm md:flex-1"
             >
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#15382f] text-[#c6ad78]">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#1d4d40] text-[#c6ad78]">
                 <StatIcon kind={item.icon} />
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-bold text-[#15382f]">
+                <Text
+                  style={SERIF_STYLE}
+                  className="text-lg font-semibold text-[#1d4d40]"
+                >
                   {item.title}
                 </Text>
-                <Text className="mt-1 text-xs leading-4 text-[#5c6b62]">
+                <Text className="mt-1 text-xs leading-4 text-[#5C6B62]">
                   {item.sub}
                 </Text>
               </View>
@@ -364,22 +366,10 @@ export default function UserExploreScreen() {
         </View>
 
         {/* MabRealities Brand Footer */}
-        <View className="mt-2 gap-5 rounded-2xl bg-[#15382f] p-6">
+        <View className="mt-2 gap-5 rounded-2xl bg-[#1d4d40] p-6">
           <View className="flex-col justify-between gap-6 border-b border-white/15 pb-5 md:flex-row">
             <View className="max-w-sm gap-2">
-              <View className="flex-row items-center gap-2.5">
-                <View className="h-9 w-9 items-center justify-center rounded-xl bg-[#c6ad78]">
-                  <Text className="text-xs font-extrabold text-[#15382f]">TK</Text>
-                </View>
-                <View>
-                  <Text className="text-sm font-bold text-white">
-                    MabRealities Real Estate
-                  </Text>
-                  <Text className="text-[10px] uppercase tracking-widest text-white/65">
-                    Land &amp; Plot Registry
-                  </Text>
-                </View>
-              </View>
+              <BrandLogo variant="dark" />
               <Text className="text-xs leading-5 text-[#c4d0c9]">
                 Transparent fractional and full plot ownership with verified
                 title deeds, 360° site tours, and digital covenant records.

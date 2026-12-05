@@ -186,7 +186,7 @@ export function SmartAddressInput({
                 className="flex-row items-center justify-between border-b border-[#f0ece1] px-3.5 py-2.5"
               >
                 <View className="flex-1 pr-2">
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     {item.street}
                   </Text>
                   <Text className="text-[11px] text-[#5C6B62]">

@@ -22,10 +22,7 @@ import { BuyerRequestModal } from '@/components/buyer/BuyerRequestModal';
 import { showAlert } from '@/utils/alert';
 import { formatCurrency } from '@/utils/format';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 type StatusFilter = 'all' | 'available' | 'reserved' | 'sold';
 
@@ -87,7 +84,7 @@ function getBlockColors(plot: EnrichedPlot) {
   }
   return {
     container: 'bg-[#d6e7d3]/95 border-[#22c55e]',
-    text: 'text-[#15382f]',
+    text: 'text-[#1d4d40]',
   };
 }
 
@@ -153,7 +150,7 @@ export default function LayoutDetailScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }
@@ -161,14 +158,14 @@ export default function LayoutDetailScreen() {
   if (!layout) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4] p-6">
-        <Text className="text-base font-bold text-[#15382f]">
+        <Text className="text-base font-bold text-[#1d4d40]">
           Layout not found
         </Text>
         <Pressable
           onPress={() => router.push('/user/layouts')}
-          className="mt-4 rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
+          className="mt-4 rounded-full border border-[#dce3da] bg-white px-4 py-2"
         >
-          <Text className="text-xs font-bold text-[#15382f]">
+          <Text className="text-xs font-bold text-[#1d4d40]">
             ← All layouts
           </Text>
         </Pressable>
@@ -241,9 +238,9 @@ export default function LayoutDetailScreen() {
       className="flex-1 bg-[#f7f8f4]"
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
     >
-      <View className="mx-auto w-full max-w-6xl gap-5">
+      <View className="mx-auto w-full max-w-[1440px] gap-5">
         {/* Emerald Hero Header */}
-        <View className="rounded-2xl bg-[#15382f] p-5">
+        <View className="rounded-2xl bg-[#1d4d40] p-5">
           <View className="flex-row flex-wrap items-center gap-2">
             <Pressable
               onPress={() => router.push('/user/layouts')}
@@ -282,7 +279,7 @@ export default function LayoutDetailScreen() {
                 onPress={handleOpenLegalDocs}
                 className="rounded-xl bg-[#c6ad78] px-4 py-2"
               >
-                <Text className="text-xs font-extrabold text-[#15382f]">
+                <Text className="text-xs font-extrabold text-[#1d4d40]">
                   🛡️ Legal Documents ↗
                 </Text>
               </Pressable>
@@ -312,7 +309,7 @@ export default function LayoutDetailScreen() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-lg font-semibold text-[#15382f]"
+                  className="text-lg font-semibold text-[#1d4d40]"
                   numberOfLines={1}
                 >
                   {layout.name}
@@ -323,7 +320,7 @@ export default function LayoutDetailScreen() {
                   onPress={() => setLightboxOpen(true)}
                   className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
                 >
-                  <Text className="text-[11px] font-bold text-[#15382f]">
+                  <Text className="text-[11px] font-bold text-[#1d4d40]">
                     Expand ↗
                   </Text>
                 </Pressable>
@@ -374,7 +371,7 @@ export default function LayoutDetailScreen() {
           <View className="w-full flex-1 gap-4 rounded-2xl border border-[#dce3da] bg-white p-5 shadow-sm">
             <View className="flex-row flex-wrap items-center justify-between gap-3">
               <View>
-                <Text className="text-sm font-bold text-[#15382f]">
+                <Text className="text-sm font-bold text-[#1d4d40]">
                   Interactive Plot Block Map
                 </Text>
                 <Text className="text-xs text-[#6B7B70]">
@@ -388,7 +385,7 @@ export default function LayoutDetailScreen() {
                   placeholderTextColor="#8B968E"
                   value={blockSearch}
                   onChangeText={setBlockSearch}
-                  className="w-40 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1.5 text-xs text-[#15382f]"
+                  className="w-40 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1.5 text-xs text-[#1d4d40]"
                 />
 
                 {/* Status Filter Pills */}
@@ -397,7 +394,7 @@ export default function LayoutDetailScreen() {
                     onPress={() => setStatusFilter('all')}
                     className={`rounded-full border px-2.5 py-1 ${
                       statusFilter === 'all'
-                        ? 'border-[#15382f] bg-[#15382f]'
+                        ? 'border-[#1d4d40] bg-[#1d4d40]'
                         : 'border-[#dce3da] bg-[#f7f8f4]'
                     }`}
                   >
@@ -533,7 +530,7 @@ export default function LayoutDetailScreen() {
                             </Text>
                             {tourCount > 0 && (
                               <View className="rounded bg-white/85 px-1.5 py-0.5">
-                                <Text className="text-[9px] font-bold text-[#15382f]">
+                                <Text className="text-[9px] font-bold text-[#1d4d40]">
                                   360°
                                 </Text>
                               </View>
@@ -591,7 +588,7 @@ export default function LayoutDetailScreen() {
             <View className="flex-row items-baseline gap-2">
               <Text
                 style={SERIF_STYLE}
-                className="text-4xl font-bold text-[#15382f]"
+                className="text-4xl font-bold text-[#1d4d40]"
               >
                 {counts.total}
               </Text>
@@ -630,7 +627,7 @@ export default function LayoutDetailScreen() {
             <View className="gap-2 border-t border-[#edf0eb] pt-2.5">
               <View className="flex-row justify-between">
                 <Text className="text-xs text-[#5c6b62]">Price range</Text>
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   {counts.minPrice
                     ? counts.minPrice === counts.maxPrice
                       ? formatShortPrice(counts.minPrice)
@@ -641,7 +638,7 @@ export default function LayoutDetailScreen() {
               <View className="flex-row justify-between gap-2">
                 <Text className="text-xs text-[#5c6b62]">Location</Text>
                 <Text
-                  className="flex-1 text-right text-xs font-bold text-[#15382f]"
+                  className="flex-1 text-right text-xs font-bold text-[#1d4d40]"
                   numberOfLines={2}
                 >
                   📍 {address}
@@ -668,14 +665,14 @@ export default function LayoutDetailScreen() {
             className="w-full max-w-4xl overflow-hidden rounded-2xl bg-white"
           >
             <View className="flex-row items-center justify-between border-b border-[#e8ece6] px-4 py-3">
-              <Text className="text-sm font-bold text-[#15382f]">
+              <Text className="text-sm font-bold text-[#1d4d40]">
                 {layout.name} — Masterplan Drawing
               </Text>
               <Pressable
                 onPress={() => setLightboxOpen(false)}
                 className="rounded-lg bg-[#f7f8f4] px-3 py-1"
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   Close ✕
                 </Text>
               </Pressable>
@@ -700,7 +697,7 @@ export default function LayoutDetailScreen() {
       >
         <View className="flex-1 items-center justify-center bg-black/65 p-4">
           <View className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
-            <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+            <View className="flex-row items-center justify-between bg-[#1d4d40] px-5 py-4">
               <View>
                 <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
                   VERIFIED LAND RECORDS
@@ -723,7 +720,7 @@ export default function LayoutDetailScreen() {
             <View className="p-5">
               {docsLoading ? (
                 <View className="items-center py-8">
-                  <ActivityIndicator size="large" color="#15382f" />
+                  <ActivityIndicator size="large" color="#1d4d40" />
                 </View>
               ) : docsMode === 'incomplete' ? (
                 <View className="gap-3">
@@ -741,7 +738,7 @@ export default function LayoutDetailScreen() {
                       setDocsModalOpen(false);
                       router.push('/user/account');
                     }}
-                    className="items-center rounded-xl bg-[#15382f] py-3"
+                    className="items-center rounded-xl bg-[#1d4d40] py-3"
                   >
                     <Text className="text-sm font-bold text-white">
                       Update Account Details →
@@ -759,26 +756,26 @@ export default function LayoutDetailScreen() {
                   <View className="gap-2 rounded-xl border border-[#dce3da] bg-[#f7f8f4] p-3.5">
                     <View className="flex-row justify-between">
                       <Text className="text-xs text-[#5C6B62]">Full Name</Text>
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {accountFullName}
                       </Text>
                     </View>
                     <View className="flex-row justify-between">
                       <Text className="text-xs text-[#5C6B62]">Phone</Text>
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {accountPhone}
                       </Text>
                     </View>
                     <View className="flex-row justify-between">
                       <Text className="text-xs text-[#5C6B62]">Email</Text>
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {accountEmail}
                       </Text>
                     </View>
                     {!!user?.city && (
                       <View className="flex-row justify-between">
                         <Text className="text-xs text-[#5C6B62]">City</Text>
-                        <Text className="text-xs font-bold text-[#15382f]">
+                        <Text className="text-xs font-bold text-[#1d4d40]">
                           {user.city}
                         </Text>
                       </View>
@@ -794,14 +791,14 @@ export default function LayoutDetailScreen() {
                       onChangeText={setDocPurpose}
                       placeholder="e.g., Title deed check, EMI inquiry, site visit"
                       placeholderTextColor="#8B968E"
-                      className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs text-[#15382f]"
+                      className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs text-[#1d4d40]"
                     />
                   </View>
 
                   <Pressable
                     disabled={docsSubmitting}
                     onPress={handleSubmitDocRequest}
-                    className="items-center rounded-xl bg-[#15382f] py-3"
+                    className="items-center rounded-xl bg-[#1d4d40] py-3"
                   >
                     <Text className="text-sm font-bold text-white">
                       {docsSubmitting
@@ -822,7 +819,7 @@ export default function LayoutDetailScreen() {
                       className="flex-row items-center justify-between gap-3 py-3"
                     >
                       <View className="flex-1">
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           📄 {doc.label}
                         </Text>
                         <Text className="mt-0.5 text-xs text-[#5C6B62]">
@@ -831,7 +828,7 @@ export default function LayoutDetailScreen() {
                       </View>
                       <Pressable
                         onPress={() => setViewingDoc(doc)}
-                        className="rounded-lg bg-[#15382f] px-3.5 py-2"
+                        className="rounded-lg bg-[#1d4d40] px-3.5 py-2"
                       >
                         <Text className="text-xs font-bold text-white">
                           View Doc
@@ -855,7 +852,7 @@ export default function LayoutDetailScreen() {
       >
         <View className="flex-1 items-center justify-center bg-black/70 p-4">
           <View className="h-[85%] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
-            <View className="flex-row items-center justify-between gap-3 bg-[#15382f] px-5 py-3.5">
+            <View className="flex-row items-center justify-between gap-3 bg-[#1d4d40] px-5 py-3.5">
               <View className="flex-1">
                 <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                   DOCUMENT PREVIEW
@@ -874,7 +871,7 @@ export default function LayoutDetailScreen() {
                 onPress={() => setViewingDoc(null)}
                 className="rounded-lg bg-[#c6ad78] px-3 py-1.5"
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   ✕ Close
                 </Text>
               </Pressable>

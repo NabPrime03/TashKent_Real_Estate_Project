@@ -40,10 +40,7 @@ import {
   formatDate,
 } from '@/utils/format';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 type BookingFilter = 'all' | 'pending' | 'paid';
 type VerificationAction =
@@ -90,9 +87,9 @@ function getStatusMeta(status: Booking['status']) {
   }
   if (status === 'confirmed') {
     return {
-      barClass: 'bg-[#15382f]',
-      badgeBg: 'bg-[#15382f]/10',
-      badgeText: 'text-[#15382f]',
+      barClass: 'bg-[#1d4d40]',
+      badgeBg: 'bg-[#1d4d40]/10',
+      badgeText: 'text-[#1d4d40]',
       label: 'Confirmed Allotment',
     };
   }
@@ -233,10 +230,10 @@ export default function AdminBookingsScreen() {
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-[#e2e7df] bg-white sm:rounded-3xl"
+            className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-[#dce3da] bg-white sm:rounded-3xl"
           >
             {/* Modal Header */}
-            <View className="flex-row items-start justify-between gap-3 border-b border-[#e2e7df] bg-[#15382f] px-6 py-4">
+            <View className="flex-row items-start justify-between gap-3 border-b border-[#dce3da] bg-[#1d4d40] px-6 py-4">
               <View className="flex-1">
                 <View className="flex-row items-center gap-1.5">
                   <ShieldCheck size={14} color="#c6ad78" />
@@ -282,11 +279,11 @@ export default function AdminBookingsScreen() {
               </View>
 
               {/* Details Grid */}
-              <View className="gap-3.5 rounded-2xl border border-[#e2e7df] bg-[#f7f8f4] p-4">
+              <View className="gap-3.5 rounded-2xl border border-[#dce3da] bg-[#f7f8f4] p-4">
                 <View className="flex-row gap-3">
                   <View className="flex-1">
                     <Text className="text-[11px] text-[#5C6B62]">Buyer</Text>
-                    <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                       {buyerName}
                     </Text>
                     <Text className="text-[11px] text-[#5C6B62]">
@@ -297,7 +294,7 @@ export default function AdminBookingsScreen() {
                     <Text className="text-[11px] text-[#5C6B62]">
                       Property & Share
                     </Text>
-                    <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                       {sharePct}% ({formatArea(ownedArea)})
                     </Text>
                     <Text className="text-[11px] text-[#5C6B62]">
@@ -306,14 +303,14 @@ export default function AdminBookingsScreen() {
                   </View>
                 </View>
 
-                <View className="h-[1px] bg-[#e2e7df]" />
+                <View className="h-[1px] bg-[#dce3da]" />
 
                 <View className="flex-row gap-3">
                   <View className="flex-1">
                     <Text className="text-[11px] text-[#5C6B62]">
                       Payment Method
                     </Text>
-                    <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                       {methodLabel} • {modeLabel}
                     </Text>
                     <Text className="text-[11px] text-[#5C6B62]">
@@ -357,7 +354,7 @@ export default function AdminBookingsScreen() {
                   <Pressable
                     disabled={!!submittingAction}
                     onPress={() => handleAction(b.id, 'approve_payment')}
-                    className="flex-row items-center justify-center gap-2 rounded-xl bg-[#15382f] px-4 py-3.5"
+                    className="flex-row items-center justify-center gap-2 rounded-xl bg-[#1d4d40] px-4 py-3.5"
                   >
                     {submittingAction === 'approve_payment' ? (
                       <ActivityIndicator size="small" color="#ffffff" />
@@ -434,17 +431,18 @@ export default function AdminBookingsScreen() {
     <View className="flex-1 bg-[#f5f6f2]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           ref={listRef}
           data={filteredBookings}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 56,
-            maxWidth: 1120,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -467,7 +465,7 @@ export default function AdminBookingsScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="mt-1 text-3xl font-semibold text-[#15382f]"
+                    className="mt-1 text-3xl font-semibold text-[#1d4d40]"
                   >
                     Manage Bookings
                   </Text>
@@ -485,11 +483,11 @@ export default function AdminBookingsScreen() {
                       onChangeText={setSearchQuery}
                       placeholder="Search plot, buyer, ref..."
                       placeholderTextColor="#849188"
-                      className="w-44 text-xs text-[#15382f]"
+                      className="w-44 text-xs text-[#1d4d40]"
                     />
                   </View>
 
-                  <View className="flex-row items-center gap-1 rounded-full border border-[#e2e7df] bg-white p-1">
+                  <View className="flex-row items-center gap-1 rounded-full border border-[#dce3da] bg-white p-1">
                     {(
                       [
                         { key: 'all', label: `All (${stats.totalCount})` },
@@ -506,7 +504,7 @@ export default function AdminBookingsScreen() {
                           key={tab.key}
                           onPress={() => setFilter(tab.key)}
                           className={`rounded-full px-3 py-1 ${
-                            active ? 'bg-[#15382f]' : 'bg-transparent'
+                            active ? 'bg-[#1d4d40]' : 'bg-transparent'
                           }`}
                         >
                           <Text
@@ -541,8 +539,8 @@ export default function AdminBookingsScreen() {
               />
 
               {/* Icon-Led KPI Strip */}
-              <View className="flex-row flex-wrap gap-3">
-                <View className="min-w-[200px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+              <View className="flex-col gap-3 sm:flex-row">
+                <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                   <View className="h-10 w-10 items-center justify-center rounded-xl bg-amber-50">
                     <Clock size={20} color="#b45309" />
                   </View>
@@ -557,7 +555,7 @@ export default function AdminBookingsScreen() {
                   </View>
                 </View>
 
-                <View className="min-w-[200px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+                <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                   <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#faf3e4]">
                     <IndianRupee size={20} color="#9a7b3e" />
                   </View>
@@ -565,13 +563,13 @@ export default function AdminBookingsScreen() {
                     <Text className="text-xs text-[#5C6B62]">
                       Pending Settlement
                     </Text>
-                    <Text className="text-base font-bold text-[#15382f]">
+                    <Text className="text-base font-bold text-[#1d4d40]">
                       {formatCurrency(stats.pendingValue)}
                     </Text>
                   </View>
                 </View>
 
-                <View className="min-w-[200px] flex-1 flex-row items-center gap-3.5 rounded-2xl border border-[#e2e7df] bg-white p-4">
+                <View className="w-full flex-row items-center gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 sm:flex-1">
                   <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
                     <CheckCircle2 size={20} color="#047857" />
                   </View>
@@ -589,8 +587,8 @@ export default function AdminBookingsScreen() {
             </View>
           }
           ListEmptyComponent={
-            <View className="items-center rounded-2xl border border-[#e2e7df] bg-white p-10">
-              <Text className="text-sm font-semibold text-[#15382f]">
+            <View className="items-center rounded-2xl border border-[#dce3da] bg-white p-10">
+              <Text className="text-sm font-semibold text-[#1d4d40]">
                 No bookings match your current filter
               </Text>
               <Text className="mt-1 text-xs text-[#5C6B62]">
@@ -623,7 +621,7 @@ export default function AdminBookingsScreen() {
               : `User #${item.user}`;
 
             return (
-              <View className="relative mb-3.5 overflow-hidden rounded-2xl border border-[#e2e7df] bg-white p-5">
+              <View className="relative mb-3.5 overflow-hidden rounded-2xl border border-[#dce3da] bg-white p-5">
                 <View
                   className={`absolute bottom-0 left-0 top-0 w-1.5 ${statusMeta.barClass}`}
                 />
@@ -631,14 +629,17 @@ export default function AdminBookingsScreen() {
                   {/* Top Row */}
                   <View className="flex-row flex-wrap items-start justify-between gap-3">
                     <View className="flex-1 flex-row items-center gap-3">
-                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#15382f]">
+                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#1d4d40]">
                         <Text className="text-sm font-bold text-[#c6ad78]">
                           {plotCode}
                         </Text>
                       </View>
                       <View className="flex-1">
                         <View className="flex-row flex-wrap items-center gap-2">
-                          <Text className="text-base font-bold text-[#15382f]">
+                          <Text
+                            style={SERIF_STYLE}
+                            className="text-xl font-bold text-[#1d4d40]"
+                          >
                             {plotTitle} • {projectTitle}
                           </Text>
                           <View className="rounded bg-[#f0f3ee] px-2 py-0.5">
@@ -688,13 +689,13 @@ export default function AdminBookingsScreen() {
                     <View className="min-w-[260px] flex-1 flex-row flex-wrap items-center gap-4 rounded-xl bg-[#f7f8f4] px-4 py-3">
                       <View className="flex-row items-center gap-1.5">
                         <PieChart size={14} color="#b69d68" />
-                        <Text className="text-xs font-semibold text-[#15382f]">
+                        <Text className="text-xs font-semibold text-[#1d4d40]">
                           {sharePct}% Share ({formatArea(ownedArea)})
                         </Text>
                       </View>
                       <View className="flex-row items-center gap-1.5">
-                        <CreditCard size={14} color="#15382f" />
-                        <Text className="text-xs font-semibold text-[#15382f]">
+                        <CreditCard size={14} color="#1d4d40" />
+                        <Text className="text-xs font-semibold text-[#1d4d40]">
                           {methodLabel} • {modeLabel}
                         </Text>
                       </View>
@@ -704,14 +705,14 @@ export default function AdminBookingsScreen() {
                           {formatDate(item.created_at)}
                         </Text>
                       </View>
-                      <Text className="ml-auto text-base font-bold text-[#15382f]">
+                      <Text className="ml-auto text-base font-bold text-[#1d4d40]">
                         {formatCurrency(item.quoted_amount)}
                       </Text>
                     </View>
 
                     <Pressable
                       onPress={() => setDrawerBooking(item)}
-                      className="flex-row items-center gap-2 rounded-xl bg-[#15382f] px-4 py-3"
+                      className="flex-row items-center gap-2 rounded-xl bg-[#1d4d40] px-4 py-3"
                     >
                       <SlidersHorizontal size={14} color="#ffffff" />
                       <Text className="text-xs font-bold text-white">

@@ -9,10 +9,7 @@ import {
 import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 interface PlotCardProps {
   plot: EnrichedPlot;
@@ -29,7 +26,7 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
     <Pressable onPress={onPress} className="mb-4 active:opacity-90">
       <Card
         accent={availablePct > 0 ? 'copper' : 'none'}
-        className="p-5 pt-6 hover:border-[#15382f]"
+        className="p-5 pt-6 hover:border-[#1d4d40]"
       >
         <View className="flex-row items-start justify-between">
           <View className="flex-1 pr-2">
@@ -38,7 +35,7 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="mt-1 text-2xl font-semibold text-[#15382f]"
+              className="mt-1 text-2xl font-semibold text-[#1d4d40]"
             >
               Plot #{plot.plot_number}
             </Text>
@@ -57,14 +54,14 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
             <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#5C6B62]">
               Available Ownership
             </Text>
-            <Text className="text-[11px] font-extrabold text-[#15382f]">
+            <Text className="text-[11px] font-extrabold text-[#1d4d40]">
               {availablePct.toFixed(0)}%
             </Text>
           </View>
           <View className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE4]">
             <View
               style={{ width: `${Math.min(100, Math.max(0, availablePct))}%` }}
-              className="h-full rounded-full bg-[#15382f]"
+              className="h-full rounded-full bg-[#1d4d40]"
             />
           </View>
         </View>
@@ -74,7 +71,7 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
             <Text className="text-[9px] font-bold uppercase tracking-[1.2px] text-[#6E7F7A]">
               Plot Area
             </Text>
-            <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+            <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
               {formatArea(plot.area_sqft)}
             </Text>
           </View>
@@ -84,14 +81,14 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="mt-0.5 text-lg font-bold text-[#15382f]"
+              className="mt-0.5 text-lg font-bold text-[#1d4d40]"
             >
               {formatCurrency(plot.total_price)}
             </Text>
           </View>
         </View>
 
-        <View className="mt-3.5 rounded-lg bg-[#15382f] px-3 py-2.5">
+        <View className="mt-3.5 rounded-lg bg-[#1d4d40] px-3 py-2.5">
           <Text className="text-center text-[10px] font-bold uppercase tracking-[1.3px] text-[#f7f8f4]">
             Inspect 3D View, Map & Claim Share ↗
           </Text>

@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SERIF_STYLE } from '@/constants/theme';
 import {
   AdminUser,
   DocumentItem,
@@ -153,8 +154,8 @@ export default function AdminManageScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f7f8f4]"
-      contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+      className="flex-1 bg-[#f7f8f4] px-4 sm:px-6 lg:px-8"
+      contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -165,12 +166,18 @@ export default function AdminManageScreen() {
         />
       }
     >
-      <View className="mx-auto w-full max-w-6xl">
-        <Text className="mb-1 text-2xl font-extrabold text-slate-900">
+      <View className="mx-auto w-full max-w-[1440px]">
+        <Text className="text-xs font-bold uppercase tracking-[2px] text-[#b69d68]">
+          REGISTRY &amp; CONSOLE
+        </Text>
+        <Text
+          style={SERIF_STYLE}
+          className="mt-1 text-3xl font-semibold text-[#1d4d40]"
+        >
           Admin Management Console
         </Text>
-        <Text className="mb-5 text-xs text-slate-500">
-          Manage users, payments, ownerships, documents & notifications
+        <Text className="mb-5 mt-1 text-xs text-[#5C6B62]">
+          Manage users, payments, ownerships, documents &amp; notifications
         </Text>
 
         {/* Tabs */}
@@ -181,8 +188,8 @@ export default function AdminManageScreen() {
               onPress={() => setTab(t.key)}
               className={`rounded-xl border px-4 py-2 ${
                 tab === t.key
-                  ? 'border-[#15382f] bg-[#15382f]'
-                  : 'border-[#DFD8C8] bg-white'
+                  ? 'border-[#1d4d40] bg-[#1d4d40]'
+                  : 'border-[#dce3da] bg-white'
               }`}
             >
               <Text

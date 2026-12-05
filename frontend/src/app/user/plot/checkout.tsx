@@ -8,10 +8,7 @@ import {
   View,
 } from 'react-native';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 import { router, useLocalSearchParams } from 'expo-router';
 import { EnrichedPlot, PaymentMode } from '@/types';
 import { useAuth } from '@/context/AuthContext';
@@ -115,20 +112,23 @@ export default function PlotCheckoutScreen() {
 
   return (
     <View className="flex-1 bg-[#f7f8f4]">
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
-        <View className="mx-auto w-full max-w-3xl">
+      <ScrollView
+        className="flex-1 px-4 sm:px-6 lg:px-8"
+        contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
+      >
+        <View className="mx-auto w-full max-w-[1440px]">
           <Pressable
             onPress={() => router.back()}
-            className="mb-4 self-start rounded-full border border-[#DFD8C8] bg-white px-4 py-2"
+            className="mb-4 self-start rounded-full border border-[#dce3da] bg-white px-4 py-2"
           >
-            <Text className="text-xs font-bold text-[#15382f]">← Back to Plot</Text>
+            <Text className="text-xs font-bold text-[#1d4d40]">← Back to Plot</Text>
           </Pressable>
           <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#b69d68]">
             SETTLEMENT & COVENANT
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="mt-1 mb-1 text-3xl font-semibold text-[#15382f]"
+            className="mt-1 mb-1 text-3xl font-semibold text-[#1d4d40]"
           >
             Agreement & Checkout
           </Text>
@@ -159,7 +159,7 @@ export default function PlotCheckoutScreen() {
 
           {profileComplete ? (
             <View className="mt-3 gap-1.5 rounded-xl bg-[#f7f8f4] p-3">
-              <Text className="text-sm font-bold text-[#15382f]">
+              <Text className="text-sm font-bold text-[#1d4d40]">
                 {user?.first_name} {user?.last_name || ''}
               </Text>
               <Text className="text-xs text-[#5C6B62]">
@@ -186,7 +186,7 @@ export default function PlotCheckoutScreen() {
               </Text>
               <Pressable
                 onPress={() => router.push('/user/account')}
-                className="self-start rounded-lg bg-[#15382f] px-3.5 py-2"
+                className="self-start rounded-lg bg-[#1d4d40] px-3.5 py-2"
               >
                 <Text className="text-xs font-bold text-white">
                   Complete Details in Account →

@@ -72,7 +72,7 @@ export function SavedPaymentsModal({
               <Text className="text-xs font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                 PAYMENT METHODS
               </Text>
-              <Text className="mt-1 text-xl font-bold text-[#15382f]">
+              <Text className="mt-1 text-xl font-bold text-[#1d4d40]">
                 Saved Payments
               </Text>
               <Text className="mt-0.5 text-xs text-[#5C6B62]">
@@ -91,12 +91,12 @@ export function SavedPaymentsModal({
 
           {loading ? (
             <View className="items-center py-10">
-              <ActivityIndicator size="large" color="#15382f" />
+              <ActivityIndicator size="large" color="#1d4d40" />
             </View>
           ) : methods.length === 0 ? (
             <View className="mt-5 items-center rounded-xl bg-[#f7f8f4] p-6">
               <CreditCard size={24} color="#849188" strokeWidth={1.8} />
-              <Text className="mt-2 text-sm font-bold text-[#15382f]">
+              <Text className="mt-2 text-sm font-bold text-[#1d4d40]">
                 No saved payment methods
               </Text>
               <Text className="mt-1 text-center text-xs text-[#5C6B62]">
@@ -114,11 +114,11 @@ export function SavedPaymentsModal({
                     <View className="flex-1">
                       <View className="flex-row items-center gap-2">
                         <View className="rounded border border-[#dce3da] bg-white px-1.5 py-0.5">
-                          <Text className="text-[10px] font-extrabold text-[#15382f]">
+                          <Text className="text-[10px] font-extrabold text-[#1d4d40]">
                             {m.badge || m.method_type.toUpperCase()}
                           </Text>
                         </View>
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           {m.title}
                         </Text>
                       </View>

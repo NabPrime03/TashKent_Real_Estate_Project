@@ -17,7 +17,7 @@ export default function UserLayout() {
   if (loading || !user) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }

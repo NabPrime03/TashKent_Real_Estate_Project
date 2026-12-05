@@ -98,7 +98,7 @@ export function PlotTourViewer({
           onChangeZoom={setZoom}
           height={280}
         />
-        <View className="flex-row flex-wrap items-center justify-between gap-2 bg-[#15382f] p-3">
+        <View className="flex-row flex-wrap items-center justify-between gap-2 bg-[#1d4d40] p-3">
           <Text className="text-xs font-bold text-[#c6ad78]">
             {plotNumber} · {currentSpot?.label || 'Tour View'}
           </Text>
@@ -113,7 +113,7 @@ export function PlotTourViewer({
               >
                 <Text
                   className={`text-[11px] font-bold ${
-                    idx === activeIdx ? 'text-[#15382f]' : 'text-white'
+                    idx === activeIdx ? 'text-[#1d4d40]' : 'text-white'
                   }`}
                 >
                   {idx + 1}. {s.label}
@@ -187,7 +187,7 @@ export function PlotTourViewer({
                 style={{
                   transform: `perspective(120px) rotateX(45deg) rotate(${deg}deg)`,
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/35 bg-black/55 text-white shadow-lg transition group-hover:bg-[#c6ad78] group-hover:text-[#15382f]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/35 bg-black/55 text-white shadow-lg transition group-hover:bg-[#c6ad78] group-hover:text-[#1d4d40]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -201,7 +201,7 @@ export function PlotTourViewer({
                   <polyline points="5 15 12 8 19 15" />
                 </svg>
               </span>
-              <span className="whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-[#c6ad78] group-hover:text-[#15382f]">
+              <span className="whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:bg-[#c6ad78] group-hover:text-[#1d4d40]">
                 {target.label}
               </span>
             </button>
@@ -254,7 +254,7 @@ export function PlotTourViewer({
       </div>
 
       {/* Dedicated Spot Switcher Bar Below the Photo */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#15382f] p-3 text-xs text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1d4d40] p-3 text-xs text-white">
         <div className="flex flex-wrap items-center gap-1.5">
           {spots.map((s, idx) => (
             <button
@@ -268,7 +268,7 @@ export function PlotTourViewer({
               }}
               className={`rounded-full px-3 py-1 font-bold transition ${
                 idx === activeIdx
-                  ? 'bg-[#c6ad78] text-[#15382f]'
+                  ? 'bg-[#c6ad78] text-[#1d4d40]'
                   : 'bg-white/10 text-white hover:bg-white/20'
               }`}
             >

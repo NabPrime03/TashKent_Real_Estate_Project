@@ -8,6 +8,7 @@ from .serializers import BookingSerializer
 from notifications.utils import notify_admins
 class BookingViewSet(viewsets.ModelViewSet):
     serializer_class=BookingSerializer
+    http_method_names=['get','post','head','options']
     def get_queryset(self):
         return (
             Booking.objects.filter(user=self.request.user)

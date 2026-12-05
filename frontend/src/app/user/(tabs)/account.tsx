@@ -2,18 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
 import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncData } from '@/hooks/useSyncData';
@@ -35,6 +29,7 @@ import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
 import { SmartAddressInput } from '@/components/common/SmartAddressInput';
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function UserAccountScreen() {
   const { user, updateProfile } = useAuth();
@@ -126,7 +121,8 @@ export default function UserAccountScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+          className="flex-1 px-4 py-6 sm:px-6 lg:px-8"
+          contentContainerStyle={{ paddingBottom: 48 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -137,13 +133,13 @@ export default function UserAccountScreen() {
             />
           }
         >
-          <View className="mx-auto w-full max-w-5xl">
-            {/* Editorial Profile Hero + Overlapping 4-Column Strip */}
-            <View className="mb-7">
-              <View className="rounded-xl bg-[#15382f] p-7 pb-12">
+          <View className="mx-auto w-full max-w-[1440px] gap-6">
+            {/* Editorial Profile Hero (matching Explore) + 4-Card Summary Strip */}
+            <View className="gap-5">
+              <View className="rounded-2xl bg-[#1d4d40] p-5 sm:p-7">
                 <View className="flex-col justify-between gap-4 md:flex-row md:items-center">
                   <View className="flex-row items-center gap-4">
-                    <View className="h-14 w-14 items-center justify-center rounded-full border border-[#c6ad78]/50 bg-[#1B5E54]">
+                    <View className="h-14 w-14 items-center justify-center rounded-full border border-[#c6ad78]/50 bg-white/10">
                       <Text
                         style={SERIF_STYLE}
                         className="text-xl font-bold text-[#c6ad78]"
@@ -160,26 +156,26 @@ export default function UserAccountScreen() {
                     </View>
                     <View className="flex-1">
                       <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
-                        BUYER PROFILE & PORTFOLIO
+                        BUYER PROFILE &amp; PORTFOLIO
                       </Text>
                       <View className="mt-1 flex-row flex-wrap items-center gap-2.5">
                         <Text
                           style={SERIF_STYLE}
-                          className="text-3xl font-semibold text-[#f7f8f4]"
+                          className="text-3xl font-semibold text-[#f7f8f4] sm:text-4xl"
                         >
                           {[user?.first_name, user?.last_name]
                             .filter(Boolean)
                             .join(' ') || user?.username}
                         </Text>
                         {!!user?.username && (
-                          <View className="rounded-full border border-[#c6ad78]/40 bg-[#1B5E54] px-2.5 py-0.5">
+                          <View className="rounded-full border border-[#c6ad78]/40 bg-white/10 px-2.5 py-0.5">
                             <Text className="text-xs font-semibold text-[#c6ad78]">
                               @{user.username}
                             </Text>
                           </View>
                         )}
                       </View>
-                      <Text className="mt-1 text-xs text-[#D2E0D7]">
+                      <Text className="mt-1 text-xs text-[#c4d0c9]">
                         {user?.email}
                         {user?.phone ? ` • ${user.phone}` : ''}
                         {user?.address ? ` • ${user.address}` : ''}
@@ -187,15 +183,7 @@ export default function UserAccountScreen() {
                     </View>
                   </View>
 
-                  <View className="flex-row flex-wrap items-center gap-2 self-start md:self-auto">
-                    <Pressable
-                      onPress={() => router.push('/user/requests')}
-                      className="rounded-lg border border-white/25 bg-white/10 px-4 py-2.5"
-                    >
-                      <Text className="text-xs font-bold text-white">
-                        My Requests →
-                      </Text>
-                    </Pressable>
+                  <View className="w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap md:self-auto">
                     <Pressable
                       onPress={() => {
                         setUsername(user?.username || '');
@@ -212,18 +200,26 @@ export default function UserAccountScreen() {
                         setPincode(user?.pincode || '');
                         setEditing(true);
                       }}
-                      className="rounded-lg bg-[#f7f8f4] px-4 py-2.5"
+                      className="w-full items-center justify-center rounded-lg bg-[#c6ad78] px-5 py-2.5 hover:opacity-95 active:opacity-85 sm:w-auto"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         Edit Profile
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => router.push('/user/requests')}
+                      className="w-full items-center justify-center rounded-lg border border-white/25 px-5 py-2.5 hover:bg-white/10 active:opacity-85 sm:w-auto"
+                    >
+                      <Text className="text-xs font-semibold text-white">
+                        My Requests →
                       </Text>
                     </Pressable>
                   </View>
                 </View>
               </View>
 
-              {/* Overlapping 4-Column Summary Strip */}
-              <View className="mx-3 -mt-6 flex-row flex-wrap rounded-xl border border-[#e7ebe4] bg-white">
+              {/* 4-Card Summary Strip */}
+              <View className="flex-row flex-wrap gap-3">
                 {[
                   {
                     title: 'OWNED PLOTS',
@@ -248,19 +244,18 @@ export default function UserAccountScreen() {
                     title: 'DOCUMENTS',
                     sub: `${documents.length} Issued`,
                   },
-                ].map((item, idx) => (
+                ].map((item) => (
                   <View
                     key={item.title}
-                    className={`min-w-[140px] flex-1 px-4 py-3 ${
-                      idx < 3
-                        ? 'border-b border-[#EAE5DA] sm:border-b-0 sm:border-r'
-                        : ''
-                    }`}
+                    className="w-[47%] rounded-xl border border-[#dce3da] bg-white p-4 sm:w-auto sm:flex-1"
                   >
-                    <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
+                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {item.title}
                     </Text>
-                    <Text className="mt-0.5 text-xs font-semibold text-[#15382f]">
+                    <Text
+                      style={SERIF_STYLE}
+                      className="mt-1 text-lg font-bold text-[#1d4d40]"
+                    >
                       {item.sub}
                     </Text>
                   </View>
@@ -277,7 +272,7 @@ export default function UserAccountScreen() {
             >
               <View className="flex-1 items-center justify-center bg-black/50 p-4">
                 <View className="max-h-[90%] w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
-                  <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+                  <View className="flex-row items-center justify-between bg-[#1d4d40] px-5 py-4">
                     <View>
                       <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                         UPDATE DETAILS
@@ -426,7 +421,7 @@ export default function UserAccountScreen() {
             <View className="mb-6 overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
               <Pressable
                 onPress={() => setComplianceOpen((v) => !v)}
-                className="flex-row items-center justify-between p-5"
+                className="flex-row flex-wrap items-center justify-between gap-2 p-5 hover:bg-[#f7f8f4]/60"
               >
                 <View>
                   <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
@@ -434,7 +429,7 @@ export default function UserAccountScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="text-xl font-bold text-[#15382f]"
+                    className="text-xl font-bold text-[#1d4d40]"
                   >
                     Buyer KYC &amp; Verification Records
                   </Text>
@@ -444,7 +439,7 @@ export default function UserAccountScreen() {
                     label={`${kycRecords.filter((r) => r.status === 'verified').length}/5 Verified`}
                     variant="success"
                   />
-                  <Text className="text-sm font-bold text-[#15382f]">
+                  <Text className="text-sm font-bold text-[#1d4d40]">
                     {complianceOpen ? '▴' : '▾'}
                   </Text>
                 </View>
@@ -501,16 +496,16 @@ export default function UserAccountScreen() {
                         </View>
                         <Pressable
                           onPress={() => setActiveKyc(isOpen ? null : item.key)}
-                          className="rounded-lg border border-[#dce3da] px-3 py-1"
+                          className="rounded-lg border border-[#dce3da] px-3 py-1 hover:bg-[#eaf0e8] active:opacity-80"
                         >
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             {isOpen ? 'Cancel' : 'Update'}
                           </Text>
                         </Pressable>
                       </View>
                       <Text
                         style={SERIF_STYLE}
-                        className="mt-1 text-base font-bold text-[#15382f]"
+                        className="mt-1 text-base font-bold text-[#1d4d40]"
                       >
                         {item.title}
                       </Text>
@@ -673,7 +668,7 @@ export default function UserAccountScreen() {
                 <Card key={item.id} className="mb-2.5">
                   <View className="flex-row items-center justify-between">
                     <View className="flex-1">
-                      <Text className="text-sm font-bold text-[#15382f]">
+                      <Text className="text-sm font-bold text-[#1d4d40]">
                         {item.project_name}
                       </Text>
                       <Text className="mt-0.5 text-xs text-slate-500">

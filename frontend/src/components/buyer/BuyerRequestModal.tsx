@@ -16,10 +16,7 @@ import { BuyerRequestItem, Layout, Plot, Project } from '@/types';
 import { DateTimePickerModal } from '@/components/common/DateTimePickerModal';
 import { showAlert } from '@/utils/alert';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 const REQUEST_TYPES = [
   {
@@ -266,7 +263,7 @@ export function BuyerRequestModal({
     >
       <View className="flex-1 items-center justify-center bg-black/55 p-4">
         <View className="max-h-[90%] w-full max-w-lg overflow-hidden rounded-2xl border border-[#dce3da] bg-white">
-          <View className="flex-row items-center justify-between bg-[#15382f] px-5 py-4">
+          <View className="flex-row items-center justify-between bg-[#1d4d40] px-5 py-4">
             <View>
               <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                 SUBMIT TO ADMIN
@@ -306,7 +303,7 @@ export function BuyerRequestModal({
                     onClose();
                     router.push('/user/account');
                   }}
-                  className="items-center rounded-xl bg-[#15382f] py-3"
+                  className="items-center rounded-xl bg-[#1d4d40] py-3"
                 >
                   <Text className="text-sm font-bold text-white">
                     Update Account Details →
@@ -322,7 +319,7 @@ export function BuyerRequestModal({
                   </Text>
                   <View className="flex-row justify-between">
                     <Text className="text-xs text-[#5C6B62]">Name</Text>
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {accountFullName} (@{user?.username})
                     </Text>
                   </View>
@@ -330,7 +327,7 @@ export function BuyerRequestModal({
                     <Text className="text-xs text-[#5C6B62]">
                       Phone • Email
                     </Text>
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {accountPhone} • {accountEmail}
                     </Text>
                   </View>
@@ -372,7 +369,7 @@ export function BuyerRequestModal({
                     }
                     placeholder="Type land name, layout, or place (or leave blank for General)..."
                     placeholderTextColor="#8B968E"
-                    className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#15382f]"
+                    className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1d4d40]"
                   />
 
                   {landDropdownOpen && (
@@ -395,7 +392,7 @@ export function BuyerRequestModal({
                           }}
                           className="border-b border-[#f0ece1] bg-[#f7f8f4] px-3.5 py-2.5"
                         >
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             General Request (No Specific Land)
                           </Text>
                         </Pressable>
@@ -415,7 +412,7 @@ export function BuyerRequestModal({
                             }}
                             className="border-b border-[#f0ece1] px-3.5 py-2.5"
                           >
-                            <Text className="text-xs font-bold text-[#15382f]">
+                            <Text className="text-xs font-bold text-[#1d4d40]">
                               {p.name}
                             </Text>
                             {!!p.location && (
@@ -463,7 +460,7 @@ export function BuyerRequestModal({
                       }
                       placeholder="Type plot number or leave as All Plots..."
                       placeholderTextColor="#8B968E"
-                      className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#15382f]"
+                      className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1d4d40]"
                     />
                     {plotDropdownOpen && (
                       <View className="mt-1 max-h-36 overflow-hidden rounded-xl border border-[#dce3da] bg-white">
@@ -483,7 +480,7 @@ export function BuyerRequestModal({
                             }}
                             className="border-b border-[#f0ece1] bg-[#f7f8f4] px-3.5 py-2"
                           >
-                            <Text className="text-xs font-bold text-[#15382f]">
+                            <Text className="text-xs font-bold text-[#1d4d40]">
                               All Plots (Entire Land)
                             </Text>
                           </Pressable>
@@ -501,7 +498,7 @@ export function BuyerRequestModal({
                               }}
                               className="border-b border-[#f0ece1] px-3.5 py-2"
                             >
-                              <Text className="text-xs font-bold text-[#15382f]">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
                                 {pl.plot_number}
                               </Text>
                             </Pressable>
@@ -526,13 +523,13 @@ export function BuyerRequestModal({
                           onPress={() => handleSelectType(t.key)}
                           className={`rounded-lg px-2.5 py-1.5 ${
                             active
-                              ? 'bg-[#15382f]'
+                              ? 'bg-[#1d4d40]'
                               : 'border border-[#dce3da] bg-[#f7f8f4]'
                           }`}
                         >
                           <Text
                             className={`text-xs font-bold ${
-                              active ? 'text-white' : 'text-[#15382f]'
+                              active ? 'text-white' : 'text-[#1d4d40]'
                             }`}
                           >
                             {t.icon} {t.label}
@@ -561,11 +558,11 @@ export function BuyerRequestModal({
                             }}
                             className={`rounded-lg border px-2.5 py-1.5 ${
                               active
-                                ? 'border-[#15382f] bg-[#eaf0e8]'
+                                ? 'border-[#1d4d40] bg-[#eaf0e8]'
                                 : 'border-[#dce3da] bg-white'
                             }`}
                           >
-                            <Text className="text-xs font-semibold text-[#15382f]">
+                            <Text className="text-xs font-semibold text-[#1d4d40]">
                               {opt}
                             </Text>
                           </Pressable>
@@ -579,12 +576,12 @@ export function BuyerRequestModal({
                           onPress={() => setDatePickerOpen(true)}
                           className={`flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
                             customSlot
-                              ? 'border-[#15382f] bg-[#eaf0e8]'
+                              ? 'border-[#1d4d40] bg-[#eaf0e8]'
                               : 'border-[#dce3da] bg-white'
                           }`}
                         >
                           <Calendar size={14} color="#b69d68" />
-                          <Text className="text-xs font-bold text-[#15382f]">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
                             {customSlot
                               ? `Custom: ${customSlot}`
                               : 'Pick Custom Date & Time'}
@@ -618,7 +615,7 @@ export function BuyerRequestModal({
                       onChangeText={setCustomInquiry}
                       placeholder="e.g., Request boundary survey or borewell status"
                       placeholderTextColor="#8B968E"
-                      className="rounded-xl border border-[#15382f] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#15382f]"
+                      className="rounded-xl border border-[#1d4d40] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1d4d40]"
                     />
                   </View>
                 )}
@@ -635,14 +632,14 @@ export function BuyerRequestModal({
                     numberOfLines={3}
                     placeholder="Describe your question or request..."
                     placeholderTextColor="#8B968E"
-                    className="min-h-[72px] rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs text-[#15382f]"
+                    className="min-h-[72px] rounded-xl border border-[#dce3da] bg-white px-3.5 py-2.5 text-xs text-[#1d4d40]"
                   />
                 </View>
 
                 <Pressable
                   disabled={submitting}
                   onPress={handleSubmit}
-                  className="items-center rounded-xl bg-[#15382f] py-3"
+                  className="items-center rounded-xl bg-[#1d4d40] py-3"
                 >
                   <Text className="text-sm font-bold text-white">
                     {submitting ? 'Submitting...' : 'Submit Request →'}

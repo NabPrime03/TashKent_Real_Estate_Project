@@ -1,12 +1,8 @@
 import React, { useState } from 'react';
-import { Image, Platform, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { EnrichedLayout } from '@/types';
 import { Badge } from '@/components/common/Badge';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 interface LayoutCardProps {
   layout: EnrichedLayout;
@@ -47,7 +43,7 @@ export function LayoutCard({
           />
         ) : (
           <View className="flex-1 items-center justify-center">
-            <Text className="text-xs font-semibold text-[#5c6b62]">
+            <Text className="text-xs font-semibold text-[#5C6B62]">
               Masterplan Preview
             </Text>
           </View>
@@ -74,7 +70,7 @@ export function LayoutCard({
             </View>
             <Text
               style={SERIF_STYLE}
-              className="mt-0.5 text-2xl font-semibold text-[#15382f]"
+              className="mt-0.5 text-2xl font-semibold text-[#1d4d40]"
               numberOfLines={1}
             >
               {layout.name}
@@ -83,7 +79,7 @@ export function LayoutCard({
 
           {totalTourViews > 0 && (
             <View className="rounded-full bg-[#c6ad78] px-2.5 py-1">
-              <Text className="text-[10px] font-bold text-[#15382f]">
+              <Text className="text-[10px] font-bold text-[#1d4d40]">
                 360° Tour
               </Text>
             </View>
@@ -92,8 +88,8 @@ export function LayoutCard({
 
         <View className="mt-3 flex-row flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] pt-3">
           <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="text-xs text-[#5c6b62]">
-              <Text className="font-bold text-[#15382f]">{totalPlots}</Text> Plots
+            <Text className="text-xs text-[#5C6B62]">
+              <Text className="font-bold text-[#1d4d40]">{totalPlots}</Text> Plots
             </Text>
             <Text className="text-xs text-[#829187]">•</Text>
             <Text className="text-xs font-bold text-[#2d6a4f]">
@@ -115,16 +111,16 @@ export function LayoutCard({
                 }}
                 className={`rounded-xl border px-3 py-1.5 ${
                   peekOpen
-                    ? 'border-[#15382f] bg-[#eaf0e8]'
+                    ? 'border-[#1d4d40] bg-[#eaf0e8]'
                     : 'border-[#dce3da] bg-[#f7f8f4]'
                 }`}
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   {peekOpen ? 'Hide Plots ▴' : 'Peek Plots ▾'}
                 </Text>
               </Pressable>
             )}
-            <View className="rounded-xl bg-[#15382f] px-3.5 py-1.5">
+            <View className="rounded-xl bg-[#1d4d40] px-3.5 py-1.5">
               <Text className="text-xs font-bold text-white">
                 Explore Layout →
               </Text>
@@ -136,7 +132,7 @@ export function LayoutCard({
       {expandablePeek && peekOpen && (
         <View className="border-t border-[#edf0eb] bg-[#f7f8f4] px-4 py-3">
           <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#5c6b62]">
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B62]">
               Plot Preview ({layout.plots.length})
             </Text>
             <Text className="text-[11px] font-semibold text-[#2d6a4f]">
@@ -161,11 +157,11 @@ export function LayoutCard({
                   className="flex-row items-center justify-between rounded-xl border border-[#dce3da] bg-white px-3 py-2 active:opacity-80"
                 >
                   <View className="flex-row items-center gap-2">
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       {plot.plot_number}
                     </Text>
                     {plot.area_sqft ? (
-                      <Text className="text-[11px] text-[#5c6b62]">
+                      <Text className="text-[11px] text-[#5C6B62]">
                         • {plot.area_sqft} sq.ft
                       </Text>
                     ) : null}
@@ -173,7 +169,7 @@ export function LayoutCard({
                   <View className="flex-row items-center gap-1.5">
                     {has360 && (
                       <View className="rounded-full bg-[#c6ad78]/30 px-2 py-0.5">
-                        <Text className="text-[10px] font-bold text-[#15382f]">
+                        <Text className="text-[10px] font-bold text-[#1d4d40]">
                           360° ({plot.tour_photos?.length})
                         </Text>
                       </View>
@@ -196,7 +192,7 @@ export function LayoutCard({
               );
             })}
             {layout.plots.length > 6 && (
-              <Text className="pt-1 text-center text-[11px] font-semibold text-[#5c6b62]">
+              <Text className="pt-1 text-center text-[11px] font-semibold text-[#5C6B62]">
                 +{layout.plots.length - 6} more plots inside layout →
               </Text>
             )}

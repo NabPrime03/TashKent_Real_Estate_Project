@@ -9,10 +9,7 @@ interface AuthShowcasePanelProps {
   animationData: object;
 }
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 /**
  * Editorial showcase panel with cycling typing headlines and a Lottie animation.
@@ -70,7 +67,7 @@ export function AuthShowcasePanel({
   }, [animationData]);
 
   return (
-    <View className="min-h-[340px] flex-1 justify-between rounded-2xl bg-[#15382f] p-6">
+    <View className="min-h-[340px] flex-1 justify-between rounded-2xl bg-[#1d4d40] p-6">
       <View>
         <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
           MABREALITIES REGISTRY

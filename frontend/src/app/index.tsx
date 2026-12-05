@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router, usePathname } from 'expo-router';
@@ -18,20 +17,16 @@ import {
   FileText,
   Lock,
   MapPin,
-  Search,
   ShieldCheck,
   X,
 } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { propertyService } from '@/services/propertyService';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { ExploreLandsMap } from '@/components/common/ExploreLandsMap';
+import { SERIF_STYLE } from '@/constants/theme';
 import { PublicExploreProject, PublicPlotSummary } from '@/types';
 import { calculateMonthlyEmi, formatArea, formatCurrency } from '@/utils/format';
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: 'Georgia, "Times New Roman", serif' } as any)
-    : undefined;
 
 type PublicTab = 'overview' | 'explore' | 'how' | 'legal';
 
@@ -49,7 +44,6 @@ export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<PublicTab>('overview');
   const [projects, setProjects] = useState<PublicExploreProject[]>([]);
   const [loadingExplore, setLoadingExplore] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [zoneFilter, setZoneFilter] = useState('All');
   const [selectedLandId, setSelectedLandId] = useState<number | null>(null);
 
@@ -96,13 +90,9 @@ export default function LandingPage() {
   }, [projects]);
 
   const filteredLands = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return projects.filter((p) => {
-      if (zoneFilter !== 'All' && p.zone !== zoneFilter) return false;
-      if (!q) return true;
-      return `${p.name} ${p.location} ${p.zone}`.toLowerCase().includes(q);
-    });
-  }, [projects, zoneFilter, searchQuery]);
+    if (zoneFilter === 'All') return projects;
+    return projects.filter((p) => p.zone === zoneFilter);
+  }, [projects, zoneFilter]);
 
   const selectedLand = useMemo(
     () =>
@@ -125,7 +115,7 @@ export default function LandingPage() {
   if (loading || user) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
         <Text className="mt-3 text-xs font-medium text-[#4A5D52]">
           Loading MabRealities Registry...
         </Text>
@@ -138,32 +128,17 @@ export default function LandingPage() {
       {/* Sticky Public Navbar */}
       <View
         style={{ paddingTop: Math.max(insets.top, 0) }}
-        className="border-b border-[#e2e7df] bg-[#f7f8f4]"
+        className="border-b border-[#e7ebe4] bg-[#f7f8f4]"
       >
-        <View className="mx-auto w-full max-w-6xl flex-row flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <View className="mx-auto w-full max-w-[1440px] flex-row flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
           <Pressable
             onPress={() => setActiveTab('overview')}
-            className="flex-row items-center gap-3"
+            className="active:opacity-80"
           >
-            <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#15382f]">
-              <Text className="text-sm font-extrabold tracking-wider text-[#c6ad78]">
-                TK
-              </Text>
-            </View>
-            <View>
-              <Text
-                style={SERIF_STYLE}
-                className="text-lg font-extrabold tracking-tight text-[#15382f]"
-              >
-                MabRealities
-              </Text>
-              <Text className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#8C6D46]">
-                Land &amp; Plot Registry
-              </Text>
-            </View>
+            <BrandLogo />
           </Pressable>
 
-          <View className="flex-row flex-wrap items-center gap-1 rounded-full border border-[#dce3da] bg-white p-1">
+          <View className="order-3 w-full flex-row flex-wrap items-center justify-center gap-1 rounded-2xl border border-[#dce3da] bg-white p-1 lg:order-none lg:w-auto lg:rounded-full">
             {(
               [
                 { key: 'overview', label: 'Overview' },
@@ -177,8 +152,8 @@ export default function LandingPage() {
                 <Pressable
                   key={tab.key}
                   onPress={() => setActiveTab(tab.key)}
-                  className={`rounded-full px-3.5 py-1.5 ${
-                    active ? 'bg-[#15382f]' : 'bg-transparent'
+                  className={`rounded-full px-3 py-1.5 sm:px-3.5 ${
+                    active ? 'bg-[#1d4d40]' : 'bg-transparent hover:bg-[#eaf0e8]'
                   }`}
                 >
                   <Text
@@ -196,15 +171,15 @@ export default function LandingPage() {
           <View className="flex-row items-center gap-2">
             <Pressable
               onPress={() => router.push('/auth/login')}
-              className="rounded-full bg-[#15382f] px-4 py-2"
+              className="rounded-full bg-[#1d4d40] px-3.5 py-2 hover:opacity-95 active:opacity-85 sm:px-4"
             >
               <Text className="text-xs font-bold text-white">Sign In</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push('/auth/register')}
-              className="rounded-full border border-[#15382f] bg-white px-4 py-2"
+              className="rounded-full border border-[#1d4d40] bg-white px-3.5 py-2 hover:bg-[#eaf0e8] active:opacity-85 sm:px-4"
             >
-              <Text className="text-xs font-bold text-[#15382f]">
+              <Text className="text-xs font-bold text-[#1d4d40]">
                 Create Account
               </Text>
             </Pressable>
@@ -221,34 +196,34 @@ export default function LandingPage() {
         <View className="flex-1">
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <View className="mx-auto w-full max-w-6xl gap-10 px-5 pt-10">
+          <View className="mx-auto w-full max-w-[1440px] gap-10 px-5 pt-10">
             <View className="flex-col gap-8 lg:flex-row lg:items-center">
               <View className="flex-1 gap-5 lg:pr-6">
-                <View className="flex-row items-center gap-2 self-start rounded-full border border-[#dfd8c8] bg-white px-3.5 py-1.5">
+                <View className="flex-row items-center gap-2 self-start rounded-full border border-[#dce3da] bg-white px-3.5 py-1.5">
                   <View className="h-2 w-2 rounded-full bg-[#047857]" />
-                  <Text className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#8C6D46]">
+                  <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                     01 • Verified Plotted Developments
                   </Text>
                 </View>
 
                 <Text
                   style={SERIF_STYLE}
-                  className="text-4xl font-bold leading-tight text-[#15382f] md:text-5xl"
+                  className="text-4xl font-semibold leading-tight text-[#1d4d40] md:text-5xl"
                 >
                   Designed like old neighbourhoods once were.
                 </Text>
 
-                <Text className="max-w-xl text-sm leading-6 text-[#4A5D52]">
+                <Text className="max-w-xl text-sm leading-6 text-[#5C6B62]">
                   Browse verified residential lands, inspect plot dimensions and
                   live availability as a guest—then sign in to unlock certified
                   legal records (EC, NOC, Title Deeds), interactive 3D tours,
                   and fractional or full ownership.
                 </Text>
 
-                <View className="flex-row flex-wrap gap-3 pt-1">
+                <View className="flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
                   <Pressable
                     onPress={() => setActiveTab('explore')}
-                    className="flex-row items-center gap-2 rounded-full bg-[#15382f] px-6 py-3"
+                    className="w-full flex-row items-center justify-center gap-2 rounded-full bg-[#1d4d40] px-6 py-3 sm:w-auto"
                   >
                     <Text className="text-xs font-bold text-white">
                       Explore Lands &amp; Plots
@@ -257,9 +232,9 @@ export default function LandingPage() {
                   </Pressable>
                   <Pressable
                     onPress={() => router.push('/auth/login')}
-                    className="rounded-full border border-[#15382f] bg-white px-6 py-3"
+                    className="w-full items-center justify-center rounded-full border border-[#1d4d40] bg-white px-6 py-3 sm:w-auto"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       Sign In to Portal
                     </Text>
                   </Pressable>
@@ -274,9 +249,9 @@ export default function LandingPage() {
                   ].map((item) => (
                     <View
                       key={item.stat}
-                      className="min-w-[125px] flex-1 rounded-2xl border border-[#e2e7df] bg-white p-3.5"
+                      className="w-[47%] rounded-2xl border border-[#dce3da] bg-white p-3.5 sm:w-auto sm:flex-1"
                     >
-                      <Text className="text-base font-bold text-[#15382f]">
+                      <Text className="text-base font-bold text-[#1d4d40]">
                         {item.stat}
                       </Text>
                       <Text className="text-[11px] text-[#5C6B62]">
@@ -289,7 +264,7 @@ export default function LandingPage() {
 
               {/* Interactive Share & EMI Calculator */}
               <View className="w-full overflow-hidden rounded-3xl border border-[#DFD8C8] bg-white lg:w-[420px]">
-                <View className="bg-[#15382f] px-6 py-5">
+                <View className="bg-[#1d4d40] px-6 py-5">
                   <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
                     LIVE GUEST CALCULATOR
                   </Text>
@@ -308,11 +283,11 @@ export default function LandingPage() {
                 <View className="gap-4 p-6">
                   <View>
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         Ownership Share
                       </Text>
                       <View className="rounded-full bg-[#eaf0e8] px-3 py-1">
-                        <Text className="text-xs font-bold text-[#15382f]">
+                        <Text className="text-xs font-bold text-[#1d4d40]">
                           {calcPct}% ({formatArea(estSqft)})
                         </Text>
                       </View>
@@ -323,15 +298,15 @@ export default function LandingPage() {
                         <Pressable
                           key={pct}
                           onPress={() => setCalcPct(pct)}
-                          className={`flex-1 items-center rounded-xl border py-2 ${
+                          className={`min-w-[52px] flex-1 items-center rounded-xl border py-2 ${
                             calcPct === pct
-                              ? 'border-[#15382f] bg-[#15382f]'
+                              ? 'border-[#1d4d40] bg-[#1d4d40]'
                               : 'border-[#dce3da] bg-[#f7f8f4]'
                           }`}
                         >
                           <Text
                             className={`text-xs font-bold ${
-                              calcPct === pct ? 'text-white' : 'text-[#15382f]'
+                              calcPct === pct ? 'text-white' : 'text-[#1d4d40]'
                             }`}
                           >
                             {pct}%
@@ -341,12 +316,12 @@ export default function LandingPage() {
                     </View>
                   </View>
 
-                  <View className="flex-row gap-3 rounded-2xl border border-[#e2e7df] bg-[#f7f8f4] p-4">
+                  <View className="flex-col gap-3 rounded-2xl border border-[#dce3da] bg-[#f7f8f4] p-4 sm:flex-row">
                     <View className="flex-1">
                       <Text className="text-[11px] text-[#5C6B62]">
                         Full Settlement
                       </Text>
-                      <Text className="mt-0.5 text-base font-bold text-[#15382f]">
+                      <Text className="mt-0.5 text-base font-bold text-[#1d4d40]">
                         {formatCurrency(estFullPrice)}
                       </Text>
                     </View>
@@ -381,7 +356,7 @@ export default function LandingPage() {
 
                   <Pressable
                     onPress={() => setActiveTab('explore')}
-                    className="items-center rounded-xl bg-[#15382f] py-3"
+                    className="items-center rounded-xl bg-[#1d4d40] py-3"
                   >
                     <Text className="text-xs font-bold text-white">
                       Browse Available Lands →
@@ -395,7 +370,7 @@ export default function LandingPage() {
 
         {/* TAB 2: EXPLORE LANDS + INTERACTIVE MAP */}
         {activeTab === 'explore' && (
-          <View className="mx-auto w-full max-w-6xl gap-5 px-5 pt-8">
+          <View className="mx-auto w-full max-w-[1440px] gap-5 px-5 pt-8">
             <View className="flex-row flex-wrap items-end justify-between gap-4">
               <View>
                 <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#8C6D46]">
@@ -403,7 +378,7 @@ export default function LandingPage() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 text-3xl font-semibold text-[#15382f]"
+                  className="mt-1 text-3xl font-semibold text-[#1d4d40]"
                 >
                   Explore Verified Lands
                 </Text>
@@ -413,73 +388,85 @@ export default function LandingPage() {
                 </Text>
               </View>
 
-              <View className="flex-row flex-wrap items-center gap-2">
-                <View className="flex-row items-center gap-2 rounded-full border border-[#dce3da] bg-white px-3.5 py-1.5">
-                  <Search size={14} color="#849188" />
-                  <TextInput
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholder="Search location or land..."
-                    placeholderTextColor="#849188"
-                    className="w-44 text-xs text-[#15382f]"
-                  />
-                </View>
-
-                {zones.length > 1 && (
-                  <View className="flex-row flex-wrap gap-1 rounded-full border border-[#dce3da] bg-white p-1">
-                    {zones.map((z) => (
-                      <Pressable
-                        key={z}
-                        onPress={() => setZoneFilter(z)}
-                        className={`rounded-full px-3 py-1 ${
-                          zoneFilter === z ? 'bg-[#15382f]' : 'bg-transparent'
+              {zones.length > 1 && (
+                <View className="flex-row flex-wrap gap-1 rounded-full border border-[#dce3da] bg-white p-1">
+                  {zones.map((z) => (
+                    <Pressable
+                      key={z}
+                      onPress={() => setZoneFilter(z)}
+                      className={`rounded-full px-3 py-1 ${
+                        zoneFilter === z ? 'bg-[#1d4d40]' : 'bg-transparent hover:bg-[#eaf0e8]'
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-bold ${
+                          zoneFilter === z ? 'text-white' : 'text-[#5C6B62]'
                         }`}
                       >
-                        <Text
-                          className={`text-xs font-bold ${
-                            zoneFilter === z ? 'text-white' : 'text-[#5C6B62]'
-                          }`}
-                        >
-                          {z}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              </View>
+                        {z}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
 
             {loadingExplore ? (
               <View className="items-center py-16">
-                <ActivityIndicator size="large" color="#15382f" />
+                <ActivityIndicator size="large" color="#1d4d40" />
               </View>
             ) : (
               <View className="flex-col gap-6 lg:flex-row lg:items-start">
                 {/* Left: Land Cards */}
                 <View className="flex-1 gap-4">
-                  {filteredLands.map((land) => {
-                    const isSel = selectedLand?.id === land.id;
-                    const pctAvail = land.total_plots
-                      ? Math.round(
-                          (land.available_plots / land.total_plots) * 100
-                        )
-                      : 0;
-                    const docBadges = (land.verified_doc_keys || [])
-                      .map((k) => DOC_BADGE_LABELS[k] || k.toUpperCase())
-                      .join(' • ');
-
-                    return (
-                      <Pressable
-                        key={land.id}
-                        onPress={() => setSelectedLandId(land.id)}
-                        className={`overflow-hidden rounded-3xl border-2 bg-white ${
-                          isSel ? 'border-[#15382f]' : 'border-[#dce3da]'
-                        }`}
+                  {filteredLands.length === 0 ? (
+                    <View className="items-center rounded-3xl border border-[#dce3da] bg-white p-8">
+                      <Text
+                        style={SERIF_STYLE}
+                        className="text-xl font-semibold text-[#1d4d40]"
                       >
-                        <View className="bg-[#15382f] px-5 py-4">
+                        No matching lands found
+                      </Text>
+                      <Text className="mt-1 text-center text-xs text-[#5C6B62]">
+                        No lands are currently available in this zone.
+                      </Text>
+                      {zoneFilter !== 'All' && (
+                        <Pressable
+                          onPress={() => setZoneFilter('All')}
+                          className="mt-4 rounded-full bg-[#1d4d40] px-5 py-2 hover:opacity-95 active:opacity-85"
+                        >
+                          <Text className="text-xs font-bold text-white">
+                            Show All Zones
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  ) : (
+                    filteredLands.map((land) => {
+                      const isSel = selectedLand?.id === land.id;
+                      const pctAvail = land.total_plots
+                        ? Math.round(
+                            (land.available_plots / land.total_plots) * 100
+                          )
+                        : 0;
+                      const docBadges = (land.verified_doc_keys || [])
+                        .map((k) => DOC_BADGE_LABELS[k] || k.toUpperCase())
+                        .join(' • ');
+
+                      return (
+                        <Pressable
+                          key={land.id}
+                          onPress={() => setSelectedLandId(land.id)}
+                          className={`overflow-hidden rounded-3xl border-2 bg-white active:opacity-95 ${
+                            isSel
+                              ? 'border-[#1d4d40]'
+                              : 'border-[#dce3da] hover:border-[#b69d68]'
+                          }`}
+                        >
+                        <View className="bg-[#1d4d40] px-5 py-4">
                           <View className="flex-row items-center justify-between gap-2">
                             <View className="rounded-full bg-[#c6ad78] px-2.5 py-0.5">
-                              <Text className="text-[10px] font-bold uppercase text-[#15382f]">
+                              <Text className="text-[10px] font-bold uppercase text-[#1d4d40]">
                                 VERIFIED{docBadges ? ` • ${docBadges}` : ''}
                               </Text>
                             </View>
@@ -525,7 +512,7 @@ export default function LandingPage() {
                               <Text className="text-[11px] text-[#5C6B62]">
                                 Total Area
                               </Text>
-                              <Text className="text-xs font-bold text-[#15382f]">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
                                 {land.total_area_sqft
                                   ? formatArea(land.total_area_sqft)
                                   : 'Verified Layout'}
@@ -584,7 +571,7 @@ export default function LandingPage() {
                                     }
                                     className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1.5"
                                   >
-                                    <Text className="text-[11px] font-semibold text-[#15382f]">
+                                    <Text className="text-[11px] font-semibold text-[#1d4d40]">
                                       {partialPlots.length > 0
                                         ? `+ ${fullCount}`
                                         : fullCount}{' '}
@@ -607,8 +594,8 @@ export default function LandingPage() {
                               }
                               className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#dce3da] bg-[#f7f8f4] py-2.5"
                             >
-                              <Lock size={12} color="#15382f" />
-                              <Text className="text-xs font-bold text-[#15382f]">
+                              <Lock size={12} color="#1d4d40" />
+                              <Text className="text-xs font-bold text-[#1d4d40]">
                                 Legal Docs
                               </Text>
                             </Pressable>
@@ -623,7 +610,7 @@ export default function LandingPage() {
                                   setGateActionLabel(`Inspect ${land.name}`);
                                 }
                               }}
-                              className="flex-1 items-center rounded-xl bg-[#15382f] py-2.5"
+                              className="flex-1 items-center rounded-xl bg-[#1d4d40] py-2.5"
                             >
                               <Text className="text-xs font-bold text-white">
                                 Inspect Plots →
@@ -633,7 +620,8 @@ export default function LandingPage() {
                         </View>
                       </Pressable>
                     );
-                  })}
+                  })
+                  )}
                 </View>
 
                 {/* Right: Real OpenStreetMap (Leaflet) of All Land Locations */}
@@ -656,14 +644,14 @@ export default function LandingPage() {
 
         {/* TAB 3: HOW IT WORKS */}
         {activeTab === 'how' && (
-          <View className="mx-auto w-full max-w-6xl gap-6 px-5 pt-10">
+          <View className="mx-auto w-full max-w-[1440px] gap-6 px-5 pt-10">
             <View>
-              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#8C6D46]">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                 02 • SIMPLE WORKFLOW
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-semibold text-[#15382f]"
+                className="mt-1 text-3xl font-semibold text-[#1d4d40]"
               >
                 From Guest Discovery to Verified Ownership
               </Text>
@@ -691,14 +679,14 @@ export default function LandingPage() {
                   key={step.num}
                   className="flex-1 rounded-3xl border border-[#dce3da] bg-white p-6"
                 >
-                  <View className="h-9 w-9 items-center justify-center rounded-xl bg-[#15382f]">
+                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#1d4d40]">
                     <Text className="text-xs font-bold text-[#c6ad78]">
                       {step.num}
                     </Text>
                   </View>
                   <Text
                     style={SERIF_STYLE}
-                    className="mt-4 text-lg font-bold text-[#15382f]"
+                    className="mt-4 text-xl font-semibold text-[#1d4d40]"
                   >
                     {step.title}
                   </Text>
@@ -709,9 +697,9 @@ export default function LandingPage() {
               ))}
             </View>
 
-            <View className="flex-row flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#15382f] p-7">
+            <View className="flex-row flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#1d4d40] p-7">
               <View>
-                <Text className="text-[11px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                   READY TO EXPLORE?
                 </Text>
                 <Text
@@ -723,9 +711,9 @@ export default function LandingPage() {
               </View>
               <Pressable
                 onPress={() => setActiveTab('explore')}
-                className="rounded-full bg-[#c6ad78] px-6 py-3"
+                className="rounded-full bg-[#c6ad78] px-6 py-3 hover:opacity-95 active:opacity-85"
               >
-                <Text className="text-xs font-bold text-[#15382f]">
+                <Text className="text-xs font-bold text-[#1d4d40]">
                   Explore Lands Now →
                 </Text>
               </Pressable>
@@ -735,14 +723,14 @@ export default function LandingPage() {
 
         {/* TAB 4: LEGAL & TRUST */}
         {activeTab === 'legal' && (
-          <View className="mx-auto w-full max-w-6xl gap-6 px-5 pt-10">
+          <View className="mx-auto w-full max-w-[1440px] gap-6 px-5 pt-10">
             <View>
-              <Text className="text-[11px] font-bold uppercase tracking-[2px] text-[#8C6D46]">
+              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
                 03 • LEGAL TRANSPARENCY
               </Text>
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-3xl font-semibold text-[#15382f]"
+                className="mt-1 text-3xl font-semibold text-[#1d4d40]"
               >
                 Every land verified before a single plot is listed.
               </Text>
@@ -770,15 +758,18 @@ export default function LandingPage() {
                 return (
                   <View
                     key={item.title}
-                    className="flex-1 rounded-3xl border border-[#DFD8C8] bg-white p-6"
+                    className="flex-1 rounded-3xl border border-[#dce3da] bg-white p-6"
                   >
-                    <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#eaf0e8]">
-                      <IconComp size={20} color="#15382f" />
+                    <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#1d4d40]">
+                      <IconComp size={20} color="#c6ad78" />
                     </View>
-                    <Text className="mt-4 text-base font-bold text-[#15382f]">
+                    <Text
+                      style={SERIF_STYLE}
+                      className="mt-4 text-xl font-semibold text-[#1d4d40]"
+                    >
                       {item.title}
                     </Text>
-                    <Text className="mt-1.5 text-xs leading-5 text-[#4A5D52]">
+                    <Text className="mt-2 text-xs leading-5 text-[#5C6B62]">
                       {item.desc}
                     </Text>
                   </View>
@@ -792,30 +783,13 @@ export default function LandingPage() {
         {/* Proper Editorial Footer */}
         <View
           style={{ paddingBottom: Math.max(insets.bottom + 24, 40) }}
-          className="mt-14 border-t border-[#e2e7df] bg-[#15382f] px-5 pt-10"
+          className="mt-14 border-t border-[#e2e7df] bg-[#1d4d40] px-5 pt-10"
         >
-          <View className="mx-auto w-full max-w-6xl gap-8">
+          <View className="mx-auto w-full max-w-[1440px] gap-8">
             <View className="flex-col justify-between gap-8 md:flex-row">
               {/* Brand */}
               <View className="max-w-sm gap-3">
-                <View className="flex-row items-center gap-3">
-                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-                    <Text className="text-sm font-extrabold tracking-wider text-[#c6ad78]">
-                      TK
-                    </Text>
-                  </View>
-                  <View>
-                    <Text
-                      style={SERIF_STYLE}
-                      className="text-lg font-extrabold text-white"
-                    >
-                      MabRealities
-                    </Text>
-                    <Text className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#c6ad78]">
-                      Land &amp; Plot Registry
-                    </Text>
-                  </View>
-                </View>
+                <BrandLogo variant="dark" />
                 <Text className="text-xs leading-5 text-[#D2E0D7]">
                   Legally verified residential lands with transparent fractional
                   &amp; full plot ownership, 3D tours, and Google Maps
@@ -900,10 +874,10 @@ export default function LandingPage() {
               onPress={(e) => e.stopPropagation()}
               className="w-full max-w-lg overflow-hidden rounded-3xl border border-[#dce3da] bg-white"
             >
-              <View className="flex-row items-start justify-between bg-[#15382f] px-6 py-4">
+              <View className="flex-row items-start justify-between bg-[#1d4d40] px-6 py-4">
                 <View className="flex-1">
                   <View className="self-start rounded bg-[#c6ad78] px-2 py-0.5">
-                    <Text className="text-[10px] font-bold uppercase text-[#15382f]">
+                    <Text className="text-[10px] font-bold uppercase text-[#1d4d40]">
                       GUEST PLOT PREVIEW
                     </Text>
                   </View>
@@ -933,7 +907,7 @@ export default function LandingPage() {
                     <Text className="text-[11px] text-[#5C6B62]">
                       Plot Area
                     </Text>
-                    <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                       {formatArea(inspectTarget.plot.area_sqft)}
                     </Text>
                   </View>
@@ -947,7 +921,7 @@ export default function LandingPage() {
                   </View>
                   <View className="flex-1 items-center">
                     <Text className="text-[11px] text-[#5C6B62]">1% Share</Text>
-                    <Text className="mt-0.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mt-0.5 text-xs font-bold text-[#1d4d40]">
                       {formatCurrency(inspectTarget.plot.share_price_1pct)}
                     </Text>
                   </View>
@@ -973,8 +947,8 @@ export default function LandingPage() {
                     }}
                     className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#dce3da] bg-[#f7f8f4] py-2.5"
                   >
-                    <Lock size={12} color="#15382f" />
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Lock size={12} color="#1d4d40" />
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       Legal Docs
                     </Text>
                   </Pressable>
@@ -986,8 +960,8 @@ export default function LandingPage() {
                     }}
                     className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#dce3da] bg-[#f7f8f4] py-2.5"
                   >
-                    <Compass size={12} color="#15382f" />
-                    <Text className="text-xs font-bold text-[#15382f]">
+                    <Compass size={12} color="#1d4d40" />
+                    <Text className="text-xs font-bold text-[#1d4d40]">
                       3D &amp; Map
                     </Text>
                   </Pressable>
@@ -999,7 +973,7 @@ export default function LandingPage() {
                     setInspectTarget(null);
                     setGateActionLabel(title);
                   }}
-                  className="items-center rounded-xl bg-[#15382f] py-3"
+                  className="items-center rounded-xl bg-[#1d4d40] py-3"
                 >
                   <Text className="text-xs font-bold text-white">
                     Sign In to Book Shares →
@@ -1026,7 +1000,7 @@ export default function LandingPage() {
             onPress={(e) => e.stopPropagation()}
             className="w-full max-w-md overflow-hidden rounded-3xl border border-[#dce3da] bg-white"
           >
-            <View className="bg-[#15382f] px-6 py-4">
+            <View className="bg-[#1d4d40] px-6 py-4">
               <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#c6ad78]">
                 SIGN IN REQUIRED
               </Text>
@@ -1057,7 +1031,7 @@ export default function LandingPage() {
                     setGateActionLabel(null);
                     router.push('/auth/login');
                   }}
-                  className="flex-1 items-center rounded-xl bg-[#15382f] py-2.5"
+                  className="flex-1 items-center rounded-xl bg-[#1d4d40] py-2.5"
                 >
                   <Text className="text-xs font-bold text-white">
                     Sign In / Register

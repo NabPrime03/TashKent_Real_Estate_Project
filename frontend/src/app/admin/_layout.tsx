@@ -20,7 +20,7 @@ export default function AdminLayout() {
   if (loading || !user || !isAdmin) {
     return (
       <View className="flex-1 items-center justify-center bg-[#f7f8f4]">
-        <ActivityIndicator size="large" color="#15382f" />
+        <ActivityIndicator size="large" color="#1d4d40" />
       </View>
     );
   }

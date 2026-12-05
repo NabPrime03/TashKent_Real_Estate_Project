@@ -43,10 +43,7 @@ import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
 import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { useSyncData } from '@/hooks/useSyncData';
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 export default function AdminLandsScreen() {
   const { guardAction } = useDealerCompliance();
@@ -462,7 +459,7 @@ export default function AdminLandsScreen() {
     return (
       <View className="flex-1 bg-[#f7f8f4]">
         {savingTour && (
-          <View className="bg-[#15382f] px-4 py-2">
+          <View className="bg-[#1d4d40] px-4 py-2">
             <Text className="text-center text-xs font-bold text-white">
               Saving 360° tour photos & links...
             </Text>
@@ -525,16 +522,17 @@ export default function AdminLandsScreen() {
     <View className="flex-1 bg-[#f7f8f4]">
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#15382f" />
+          <ActivityIndicator size="large" color="#1d4d40" />
         </View>
       ) : (
         <FlatList
           data={filteredProjects}
           keyExtractor={(item) => String(item.id)}
+          className="px-4 sm:px-6 lg:px-8"
           contentContainerStyle={{
-            padding: 20,
+            paddingTop: 24,
             paddingBottom: 48,
-            maxWidth: 1024,
+            maxWidth: 1440,
             width: '100%',
             alignSelf: 'center',
           }}
@@ -547,7 +545,7 @@ export default function AdminLandsScreen() {
                   </Text>
                   <Text
                     style={SERIF_STYLE}
-                    className="mt-1 text-3xl font-semibold text-[#15382f]"
+                    className="mt-1 text-3xl font-semibold text-[#1d4d40]"
                   >
                     Lands & Plots
                   </Text>
@@ -569,14 +567,14 @@ export default function AdminLandsScreen() {
                   onChangeText={setLandSearch}
                   placeholder="Search land name or location..."
                   placeholderTextColor="#8B968F"
-                  className="min-w-[200px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
+                  className="w-full rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#1d4d40] md:flex-1"
                 />
                 <View className="flex-row flex-wrap gap-1.5">
                   <Pressable
                     onPress={() => setLandFilterMode('all')}
                     className={`rounded-lg border px-3 py-1.5 ${
                       landFilterMode === 'all'
-                        ? 'border-[#15382f] bg-[#15382f]'
+                        ? 'border-[#1d4d40] bg-[#1d4d40]'
                         : 'border-[#dce3da] bg-white'
                     }`}
                   >
@@ -584,7 +582,7 @@ export default function AdminLandsScreen() {
                       className={`text-xs font-bold ${
                         landFilterMode === 'all'
                           ? 'text-white'
-                          : 'text-[#15382f]'
+                          : 'text-[#1d4d40]'
                       }`}
                     >
                       All ({projects.length})
@@ -594,7 +592,7 @@ export default function AdminLandsScreen() {
                     onPress={() => setLandFilterMode('live')}
                     className={`rounded-lg border px-3 py-1.5 ${
                       landFilterMode === 'live'
-                        ? 'border-[#15382f] bg-[#15382f]'
+                        ? 'border-[#1d4d40] bg-[#1d4d40]'
                         : 'border-[#dce3da] bg-white'
                     }`}
                   >
@@ -602,7 +600,7 @@ export default function AdminLandsScreen() {
                       className={`text-xs font-bold ${
                         landFilterMode === 'live'
                           ? 'text-white'
-                          : 'text-[#15382f]'
+                          : 'text-[#1d4d40]'
                       }`}
                     >
                       ● Live ({liveCount})
@@ -612,7 +610,7 @@ export default function AdminLandsScreen() {
                     onPress={() => setLandFilterMode('draft')}
                     className={`rounded-lg border px-3 py-1.5 ${
                       landFilterMode === 'draft'
-                        ? 'border-[#15382f] bg-[#15382f]'
+                        ? 'border-[#1d4d40] bg-[#1d4d40]'
                         : 'border-[#dce3da] bg-white'
                     }`}
                   >
@@ -620,7 +618,7 @@ export default function AdminLandsScreen() {
                       className={`text-xs font-bold ${
                         landFilterMode === 'draft'
                           ? 'text-white'
-                          : 'text-[#15382f]'
+                          : 'text-[#1d4d40]'
                       }`}
                     >
                       ○ Drafts ({draftCount})
@@ -682,7 +680,7 @@ export default function AdminLandsScreen() {
                         <Text className="text-lg">🗺️</Text>
                         <Text
                           numberOfLines={1}
-                          className="mt-1 text-center text-[10px] font-bold text-[#15382f]"
+                          className="mt-1 text-center text-[10px] font-bold text-[#1d4d40]"
                         >
                           {landLayout?.name || item.name}
                         </Text>
@@ -695,7 +693,7 @@ export default function AdminLandsScreen() {
                       <View className="flex-row flex-wrap items-center gap-2">
                         <Text
                           style={SERIF_STYLE}
-                          className="text-2xl font-bold text-[#15382f]"
+                          className="text-2xl font-bold text-[#1d4d40]"
                         >
                           {item.name}
                         </Text>
@@ -719,7 +717,7 @@ export default function AdminLandsScreen() {
                         className={`rounded-lg border px-3 py-1.5 ${
                           isLive
                             ? 'border-[#e2c28d] bg-[#fdf3e3]'
-                            : 'border-[#15382f] bg-[#15382f]'
+                            : 'border-[#1d4d40] bg-[#1d4d40]'
                         }`}
                       >
                         <Text
@@ -740,17 +738,17 @@ export default function AdminLandsScreen() {
                     <View className="mt-2.5 flex-row flex-wrap items-center justify-between gap-2 border-t border-[#f0ece1] pt-2.5">
                       <View className="flex-row flex-wrap gap-1.5">
                         <View className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-2.5 py-1">
-                          <Text className="text-[11px] font-semibold text-[#15382f]">
+                          <Text className="text-[11px] font-semibold text-[#1d4d40]">
                             📐 {availCount}/{landPlots.length} Plots Avail
                           </Text>
                         </View>
                         <View className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-2.5 py-1">
-                          <Text className="text-[11px] font-semibold text-[#15382f]">
+                          <Text className="text-[11px] font-semibold text-[#1d4d40]">
                             💰 {priceLabel}
                           </Text>
                         </View>
                         <View className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-2.5 py-1">
-                          <Text className="text-[11px] font-semibold text-[#15382f]">
+                          <Text className="text-[11px] font-semibold text-[#1d4d40]">
                             🧭 {tourViewsCount} 360° Views
                           </Text>
                         </View>
@@ -764,9 +762,9 @@ export default function AdminLandsScreen() {
                       <View className="flex-row flex-wrap items-center gap-1.5">
                         <Pressable
                           onPress={() => openLandModal(item, false)}
-                          className="rounded-lg border border-[#15382f] bg-[#eaf0e8] px-3 py-1.5"
+                          className="rounded-lg border border-[#1d4d40] bg-[#eaf0e8] px-3 py-1.5"
                         >
-                          <Text className="text-[11px] font-bold text-[#15382f]">
+                          <Text className="text-[11px] font-bold text-[#1d4d40]">
                             View Land ({landPlots.length} Plots)
                           </Text>
                         </Pressable>
@@ -777,7 +775,7 @@ export default function AdminLandsScreen() {
                             setPlotPrice('');
                             setCreatePlotForLand(item);
                           }}
-                          className="rounded-lg bg-[#15382f] px-2.5 py-1.5"
+                          className="rounded-lg bg-[#1d4d40] px-2.5 py-1.5"
                         >
                           <Text className="text-[11px] font-bold text-[#f7f8f4]">
                             + Plot
@@ -800,7 +798,7 @@ export default function AdminLandsScreen() {
           }}
           ListEmptyComponent={
             <View className="mt-16 items-center px-6">
-              <Text className="text-base font-bold text-[#15382f]">
+              <Text className="text-base font-bold text-[#1d4d40]">
                 {projects.length === 0
                   ? 'No lands yet'
                   : 'No lands match your filter'}
@@ -831,7 +829,7 @@ export default function AdminLandsScreen() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#15382f]"
+                  className="text-2xl font-bold text-[#1d4d40]"
                 >
                   {createPlotForLand?.name}
                 </Text>
@@ -894,7 +892,7 @@ export default function AdminLandsScreen() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#15382f]"
+                  className="text-2xl font-bold text-[#1d4d40]"
                 >
                   {viewingLand?.name}
                 </Text>
@@ -903,9 +901,9 @@ export default function AdminLandsScreen() {
                 {!editingLandMode && (
                   <Pressable
                     onPress={() => setEditingLandMode(true)}
-                    className="rounded-lg border border-[#15382f] bg-white px-3 py-1.5"
+                    className="rounded-lg border border-[#1d4d40] bg-white px-3 py-1.5"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">✎ Edit</Text>
+                    <Text className="text-xs font-bold text-[#1d4d40]">✎ Edit</Text>
                   </Pressable>
                 )}
                 <Pressable
@@ -964,7 +962,7 @@ export default function AdminLandsScreen() {
                     onChangeText={(v) => setLandForm((f) => ({ ...f, layoutName: v }))}
                   />
                   {Platform.OS === 'web' && (
-                    <label className="inline-block cursor-pointer self-start rounded-xl bg-[#15382f] px-4 py-2 text-xs font-bold text-white">
+                    <label className="inline-block cursor-pointer self-start rounded-xl bg-[#1d4d40] px-4 py-2 text-xs font-bold text-white">
                       {landForm.layoutImagePreview ? 'Replace Layout Image' : 'Upload Layout Image'}
                       <input
                         type="file"
@@ -1009,9 +1007,9 @@ export default function AdminLandsScreen() {
                 <View className="flex-row gap-3 pb-2">
                   <Pressable
                     onPress={() => setEditingLandMode(false)}
-                    className="items-center justify-center rounded-xl border border-[#15382f] bg-white px-5 py-3"
+                    className="items-center justify-center rounded-xl border border-[#1d4d40] bg-white px-5 py-3"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">Cancel</Text>
+                    <Text className="text-xs font-bold text-[#1d4d40]">Cancel</Text>
                   </Pressable>
                   <View className="flex-1">
                     <Button
@@ -1025,7 +1023,7 @@ export default function AdminLandsScreen() {
             ) : (
               <ScrollView>
                 <Card className="mb-4">
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     Address
                   </Text>
                   <Text className="mt-1 text-xs text-[#5C6B62]">
@@ -1033,7 +1031,7 @@ export default function AdminLandsScreen() {
                   </Text>
                   {viewingLand?.description ? (
                     <>
-                      <Text className="mt-3 text-xs font-bold text-[#15382f]">
+                      <Text className="mt-3 text-xs font-bold text-[#1d4d40]">
                         Description
                       </Text>
                       <Text className="mt-1 text-xs text-[#5C6B62]">
@@ -1045,7 +1043,7 @@ export default function AdminLandsScreen() {
 
                 {landForm.layoutImagePreview ? (
                   <Card className="mb-4">
-                    <Text className="mb-2 text-xs font-bold text-[#15382f]">
+                    <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
                       Layout Masterplan ({landForm.layoutName})
                     </Text>
                     <Image
@@ -1064,7 +1062,7 @@ export default function AdminLandsScreen() {
                   return (
                     <Card className="mb-4">
                       <View className="mb-2 flex-row items-center justify-between">
-                        <Text className="text-xs font-bold text-[#15382f]">
+                        <Text className="text-xs font-bold text-[#1d4d40]">
                           Interactive Plot Block Map ({modalPlots.length})
                         </Text>
                         <Text className="text-[10px] text-[#5c6b62]">
@@ -1092,7 +1090,7 @@ export default function AdminLandsScreen() {
                                   : 'bg-[#dde0df]/95 border-[#b7bcbc]';
                             const titleCls =
                               p.status === 'available'
-                                ? 'text-[#15382f]'
+                                ? 'text-[#1d4d40]'
                                 : p.status === 'reserved'
                                   ? 'text-[#6d4512]'
                                   : 'text-slate-700';
@@ -1125,7 +1123,7 @@ export default function AdminLandsScreen() {
                                       </Text>
                                       {(p.tour_photos?.length || 0) > 0 && (
                                         <View className="rounded bg-white/85 px-1.5 py-0.5">
-                                          <Text className="text-[9px] font-bold text-[#15382f]">
+                                          <Text className="text-[9px] font-bold text-[#1d4d40]">
                                             360° ({p.tour_photos?.length})
                                           </Text>
                                         </View>
@@ -1146,7 +1144,7 @@ export default function AdminLandsScreen() {
                                         }}
                                         className="flex-1 items-center rounded bg-white/90 py-1"
                                       >
-                                        <Text className="text-[10px] font-bold text-[#15382f]">
+                                        <Text className="text-[10px] font-bold text-[#1d4d40]">
                                           View
                                         </Text>
                                       </Pressable>
@@ -1181,7 +1179,7 @@ export default function AdminLandsScreen() {
                 })()}
 
                 <Card className="mb-4">
-                  <Text className="mb-2 text-xs font-bold text-[#15382f]">
+                  <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
                     Legal Documents
                   </Text>
                   {landEditDocs.map((d) => (
@@ -1235,7 +1233,7 @@ export default function AdminLandsScreen() {
                 </Text>
                 <Text
                   style={SERIF_STYLE}
-                  className="text-2xl font-bold text-[#15382f]"
+                  className="text-2xl font-bold text-[#1d4d40]"
                 >
                   Plot #{viewingPlot?.plot_number}
                 </Text>
@@ -1244,9 +1242,9 @@ export default function AdminLandsScreen() {
                 {!editingPlotMode && (
                   <Pressable
                     onPress={() => setEditingPlotMode(true)}
-                    className="rounded-lg border border-[#15382f] bg-white px-3 py-1.5"
+                    className="rounded-lg border border-[#1d4d40] bg-white px-3 py-1.5"
                   >
-                    <Text className="text-xs font-bold text-[#15382f]">✎ Edit</Text>
+                    <Text className="text-xs font-bold text-[#1d4d40]">✎ Edit</Text>
                   </Pressable>
                 )}
                 <Pressable
@@ -1286,7 +1284,7 @@ export default function AdminLandsScreen() {
                         containerClassName="flex-1"
                       />
                     </View>
-                    <Text className="mb-1.5 text-xs font-bold text-[#15382f]">
+                    <Text className="mb-1.5 text-xs font-bold text-[#1d4d40]">
                       Status
                     </Text>
                     <View className="mb-3 flex-row flex-wrap gap-2">
@@ -1296,13 +1294,13 @@ export default function AdminLandsScreen() {
                           onPress={() => setPlotForm((f) => ({ ...f, status: st }))}
                           className={`rounded-lg border px-3 py-1.5 ${
                             plotForm.status === st
-                              ? 'border-[#15382f] bg-[#15382f]'
+                              ? 'border-[#1d4d40] bg-[#1d4d40]'
                               : 'border-[#dce3da] bg-white'
                           }`}
                         >
                           <Text
                             className={`text-xs font-bold capitalize ${
-                              plotForm.status === st ? 'text-white' : 'text-[#15382f]'
+                              plotForm.status === st ? 'text-white' : 'text-[#1d4d40]'
                             }`}
                           >
                             {st}
@@ -1313,9 +1311,9 @@ export default function AdminLandsScreen() {
 
                     <Pressable
                       onPress={() => openEditPlotTour(viewingPlot)}
-                      className="mt-1 items-center rounded-xl border border-[#15382f] bg-[#f7f8f4] py-2.5"
+                      className="mt-1 items-center rounded-xl border border-[#1d4d40] bg-[#f7f8f4] py-2.5"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         {(viewingPlot.tour_photos?.length || 0) > 0
                           ? `Edit 360° Tour & Photos (${viewingPlot.tour_photos?.length} photo(s))`
                           : '+ Upload 360° View & Photos'}
@@ -1326,9 +1324,9 @@ export default function AdminLandsScreen() {
                   <View className="flex-row gap-3 pb-2">
                     <Pressable
                       onPress={() => setEditingPlotMode(false)}
-                      className="items-center justify-center rounded-xl border border-[#15382f] bg-white px-5 py-3"
+                      className="items-center justify-center rounded-xl border border-[#1d4d40] bg-white px-5 py-3"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">Cancel</Text>
+                      <Text className="text-xs font-bold text-[#1d4d40]">Cancel</Text>
                     </Pressable>
                     <View className="flex-1">
                       <Button
@@ -1347,7 +1345,7 @@ export default function AdminLandsScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Area
                         </Text>
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           {formatArea(viewingPlot.area_sqft)}
                         </Text>
                       </View>
@@ -1363,7 +1361,7 @@ export default function AdminLandsScreen() {
                         <Text className="text-[10px] uppercase text-[#5C6B62]">
                           Available Share
                         </Text>
-                        <Text className="text-sm font-bold text-[#15382f]">
+                        <Text className="text-sm font-bold text-[#1d4d40]">
                           {viewingPlot.available_fraction_units}/
                           {viewingPlot.total_fraction_units} units
                         </Text>
@@ -1435,7 +1433,7 @@ export default function AdminLandsScreen() {
           <View className="max-h-[90%] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4]">
             {plotsModalLand && (
               <>
-                <View className="flex-row flex-wrap items-center justify-between gap-3 bg-[#15382f] p-5">
+                <View className="flex-row flex-wrap items-center justify-between gap-3 bg-[#1d4d40] p-5">
                   <View className="flex-1">
                     <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
                       {plotsModalLayout?.name || 'Main Layout'} • 📍{' '}
@@ -1460,7 +1458,7 @@ export default function AdminLandsScreen() {
                     >
                       <Text
                         className={`text-xs font-bold ${
-                          showPlotsDocs ? 'text-[#15382f]' : 'text-white'
+                          showPlotsDocs ? 'text-[#1d4d40]' : 'text-white'
                         }`}
                       >
                         🛡️ Docs ({(plotsModalLand.land_documents || []).length})
@@ -1478,7 +1476,7 @@ export default function AdminLandsScreen() {
                       }}
                       className="rounded-lg bg-[#c6ad78] px-3.5 py-1.5"
                     >
-                      <Text className="text-xs font-bold text-[#15382f]">
+                      <Text className="text-xs font-bold text-[#1d4d40]">
                         + Add Plot
                       </Text>
                     </Pressable>
@@ -1496,7 +1494,7 @@ export default function AdminLandsScreen() {
                 {showPlotsDocs && (
                   <View className="border-b border-[#dce3da] bg-white px-5 py-4">
                     <View className="mb-2 flex-row items-center justify-between">
-                      <Text className="text-xs font-bold uppercase tracking-wider text-[#15382f]">
+                      <Text className="text-xs font-bold uppercase tracking-wider text-[#1d4d40]">
                         Uploaded Land Documents (
                         {(plotsModalLand.land_documents || []).length})
                       </Text>
@@ -1518,7 +1516,7 @@ export default function AdminLandsScreen() {
                             className="flex-row items-center justify-between gap-3 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] px-3.5 py-2.5"
                           >
                             <View className="flex-1">
-                              <Text className="text-xs font-bold text-[#15382f]">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
                                 📄 {doc.label}
                               </Text>
                               <Text className="text-[11px] text-[#5C6B62]">
@@ -1537,7 +1535,7 @@ export default function AdminLandsScreen() {
                                   Linking.openURL(doc.file);
                                 }
                               }}
-                              className="rounded-lg bg-[#15382f] px-3 py-1.5"
+                              className="rounded-lg bg-[#1d4d40] px-3 py-1.5"
                             >
                               <Text className="text-xs font-bold text-white">
                                 Open ↗
@@ -1556,7 +1554,7 @@ export default function AdminLandsScreen() {
                     onChangeText={setModalPlotSearch}
                     placeholder="Search plot # (e.g. P-12)..."
                     placeholderTextColor="#8B968F"
-                    className="min-w-[180px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#15382f]"
+                    className="min-w-[180px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#1d4d40]"
                   />
                   <View className="flex-row flex-wrap gap-1.5">
                     {(
@@ -1564,10 +1562,10 @@ export default function AdminLandsScreen() {
                         {
                           key: 'all',
                           label: `All (${plotsModalAllPlots.length})`,
-                          activeCls: 'bg-[#15382f] border-[#15382f]',
+                          activeCls: 'bg-[#1d4d40] border-[#1d4d40]',
                           idleCls: 'bg-[#f7f8f4] border-[#dce3da]',
                           activeText: 'text-white',
-                          idleText: 'text-[#15382f]',
+                          idleText: 'text-[#1d4d40]',
                         },
                         {
                           key: 'available',
@@ -1650,7 +1648,7 @@ export default function AdminLandsScreen() {
                               : 'bg-[#dde0df] border-[#b7bcbc]';
                         const titleStyle =
                           p.status === 'available'
-                            ? 'text-[#15382f]'
+                            ? 'text-[#1d4d40]'
                             : p.status === 'reserved'
                               ? 'text-[#6d4512]'
                               : 'text-slate-700';
@@ -1669,7 +1667,7 @@ export default function AdminLandsScreen() {
                               </Text>
                               {(p.tour_photos?.length || 0) > 0 && (
                                 <View className="rounded bg-white/80 px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-bold text-[#15382f]">
+                                  <Text className="text-[9px] font-bold text-[#1d4d40]">
                                     360°
                                   </Text>
                                 </View>
@@ -1690,7 +1688,7 @@ export default function AdminLandsScreen() {
                                 }}
                                 className="flex-1 items-center rounded bg-white/90 py-1"
                               >
-                                <Text className="text-[10px] font-bold text-[#15382f]">
+                                <Text className="text-[10px] font-bold text-[#1d4d40]">
                                   View
                                 </Text>
                               </Pressable>

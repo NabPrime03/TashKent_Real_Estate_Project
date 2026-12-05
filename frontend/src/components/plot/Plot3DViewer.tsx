@@ -11,10 +11,7 @@ interface Plot3DViewerProps {
   selectedPercent: number;
 }
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 export function Plot3DViewer({
   plotNumber,
@@ -125,7 +122,7 @@ export function Plot3DViewer({
 
       const selGeo = new THREE.BoxGeometry(selW, 0.52, l - 0.08);
       const selMat = new THREE.MeshStandardMaterial({
-        color: '#15382f',
+        color: '#1d4d40',
         transparent: true,
         opacity: 0.85,
         roughness: 0.35,
@@ -165,7 +162,7 @@ export function Plot3DViewer({
     const outlineEdges = new THREE.EdgesGeometry(outlineGeo);
     const outline = new THREE.LineSegments(
       outlineEdges,
-      new THREE.LineBasicMaterial({ color: '#15382f' })
+      new THREE.LineBasicMaterial({ color: '#1d4d40' })
     );
     outline.position.set(0, 0.11, 0);
     scene.add(outline);
@@ -299,7 +296,7 @@ export function Plot3DViewer({
           </Text>
           <Text
             style={SERIF_STYLE}
-            className="text-lg font-semibold text-[#15382f]"
+            className="text-lg font-semibold text-[#1d4d40]"
           >
             Interactive 3D Plot — #{plotNumber}
           </Text>
@@ -313,7 +310,7 @@ export function Plot3DViewer({
               }
               className="h-7 w-7 items-center justify-center rounded border border-[#dce3da] bg-[#f7f8f4]"
             >
-              <Text className="text-xs font-bold text-[#15382f]">+</Text>
+              <Text className="text-xs font-bold text-[#1d4d40]">+</Text>
             </Pressable>
             <Pressable
               onPress={() =>
@@ -321,19 +318,19 @@ export function Plot3DViewer({
               }
               className="h-7 w-7 items-center justify-center rounded border border-[#dce3da] bg-[#f7f8f4]"
             >
-              <Text className="text-xs font-bold text-[#15382f]">−</Text>
+              <Text className="text-xs font-bold text-[#1d4d40]">−</Text>
             </Pressable>
             <Pressable
               onPress={() => setAutoRotate((r) => !r)}
               className={`rounded border px-2.5 py-1 ${
                 autoRotate
-                  ? 'border-[#15382f] bg-[#15382f]'
+                  ? 'border-[#1d4d40] bg-[#1d4d40]'
                   : 'border-[#dce3da] bg-[#f7f8f4]'
               }`}
             >
               <Text
                 className={`text-[10px] font-bold uppercase tracking-wider ${
-                  autoRotate ? 'text-[#f7f8f4]' : 'text-[#15382f]'
+                  autoRotate ? 'text-[#f7f8f4]' : 'text-[#1d4d40]'
                 }`}
               >
                 {autoRotate ? 'Auto ↻' : 'Paused'}
@@ -364,7 +361,7 @@ export function Plot3DViewer({
         <Text className="text-xs font-semibold text-[#5C6B62]">
           {formatArea(areaSqft)} (~{sideEstimate}×{sideEstimate} ft) • Drag to orbit 360°
         </Text>
-        <Text className="text-xs font-bold text-[#15382f]">
+        <Text className="text-xs font-bold text-[#1d4d40]">
           Selected Share: {clampedPct}%
         </Text>
       </View>

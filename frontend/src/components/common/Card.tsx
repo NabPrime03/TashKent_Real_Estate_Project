@@ -21,7 +21,7 @@ export function Card({
       {accent !== 'none' ? (
         <View
           className={`absolute left-0 right-0 top-0 h-[3px] ${
-            accent === 'copper' ? 'bg-[#b69d68]' : 'bg-[#15382f]'
+            accent === 'copper' ? 'bg-[#b69d68]' : 'bg-[#1d4d40]'
           }`}
         />
       ) : null}

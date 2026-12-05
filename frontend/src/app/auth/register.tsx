@@ -13,7 +13,9 @@ import { useAuth } from '@/context/AuthContext';
 import { showAlert } from '@/utils/alert';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { AuthShowcasePanel } from '@/components/auth/AuthShowcasePanel';
+import { SERIF_STYLE } from '@/constants/theme';
 import verificationAnim from '@/assets/animations/verification_success.json';
 
 const SIGNUP_PHRASES = [
@@ -22,11 +24,6 @@ const SIGNUP_PHRASES = [
   'Claim 1%–100% Plot Shares.',
   'Protected 3-Yr Covenant.',
 ];
-
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: 'Georgia, "Times New Roman", serif' } as any)
-    : undefined;
 
 export default function RegisterScreen() {
   const { register } = useAuth();
@@ -126,28 +123,9 @@ export default function RegisterScreen() {
         <View className="mx-auto w-full max-w-5xl flex-row items-center justify-between px-5 py-4">
           <Pressable
             onPress={() => router.push('/')}
-            className="flex-row items-center gap-2.5"
+            className="active:opacity-80"
           >
-            <View className="h-9 w-9 items-center justify-center rounded-xl bg-[#15382f]">
-              <Text className="text-xs font-extrabold tracking-wider text-[#f7f8f4]">
-                TK
-              </Text>
-            </View>
-            <View>
-              <Text className="text-base font-extrabold text-[#15382f]">
-                MabRealities
-              </Text>
-              <Text className="text-[10px] font-medium uppercase tracking-widest text-[#6B7B70]">
-                Land & Plot Registry
-              </Text>
-            </View>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/')}
-            className="rounded-full border border-[#D5CEC0] bg-white px-4 py-1.5"
-          >
-            <Text className="text-xs font-bold text-[#15382f]">← Home</Text>
+            <BrandLogo />
           </Pressable>
         </View>
       </View>
@@ -156,24 +134,25 @@ export default function RegisterScreen() {
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: 'center',
-          padding: 20,
+          paddingHorizontal: 14,
+          paddingVertical: 20,
           paddingBottom: 48,
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="mx-auto w-full max-w-5xl flex-col gap-5 rounded-3xl border border-[#dce3da] bg-white p-4 shadow-sm lg:flex-row lg:items-stretch">
+        <View className="mx-auto w-full max-w-5xl flex-col gap-5 rounded-3xl border border-[#dce3da] bg-white p-3 shadow-sm sm:p-4 lg:flex-row lg:items-stretch">
           {/* Left Form Card */}
-          <View className="flex-1 p-3 sm:p-5">
+          <View className="flex-1 p-2 sm:p-5">
             <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#b69d68]">
               BUYER REGISTRATION
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="mt-1 text-2xl font-bold text-[#15382f]"
+              className="mt-1 text-3xl font-semibold text-[#1d4d40]"
             >
               Create Buyer Account
             </Text>
-            <Text className="mb-5 mt-1 text-xs text-[#6B7B70]">
+            <Text className="mb-5 mt-1 text-xs text-[#5C6B62]">
               Set up your buyer profile in seconds
             </Text>
 
@@ -253,7 +232,7 @@ export default function RegisterScreen() {
                       className={`text-xs ${
                         rule.met
                           ? 'font-semibold text-emerald-700'
-                          : 'text-[#6B7B70]'
+                          : 'text-[#5C6B62]'
                       }`}
                     >
                       {rule.label}
@@ -267,15 +246,18 @@ export default function RegisterScreen() {
               title="Create Buyer Account"
               onPress={handleRegister}
               loading={submitting}
-              className="mt-2 bg-[#15382f]"
+              className="mt-2 bg-[#1d4d40]"
             />
 
-            <View className="mt-5 flex-row justify-center border-t border-[#F0ECE1] pt-4">
-              <Text className="text-xs text-[#6B7B70]">
+            <View className="mt-5 flex-row justify-center border-t border-[#e7ebe4] pt-4">
+              <Text className="text-xs text-[#5C6B62]">
                 Already have an account?{' '}
               </Text>
-              <Pressable onPress={() => router.push('/auth/login')}>
-                <Text className="text-xs font-bold text-[#15382f] underline">
+              <Pressable
+                onPress={() => router.push('/auth/login')}
+                className="active:opacity-75"
+              >
+                <Text className="text-xs font-bold text-[#1d4d40] underline">
                   Sign In
                 </Text>
               </Pressable>

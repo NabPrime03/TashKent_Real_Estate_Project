@@ -48,11 +48,11 @@ function buildMultiLandLeafletHtml(
       box-shadow: 0 4px 12px rgba(13, 31, 26, 0.25);
       border: 2px solid #ffffff;
       background: #ffffff;
-      color: #15382f;
+      color: #1d4d40;
       cursor: pointer;
     }
     .tk-pin.active {
-      background: #15382f;
+      background: #1d4d40;
       color: #ffffff;
       border-color: #c6ad78;
       transform: scale(1.06);
@@ -226,12 +226,12 @@ export function ExploreLandsMap({
           <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#8C6D46]">
             INTERACTIVE MAP
           </Text>
-          <Text className="text-sm font-bold text-[#15382f]">
+          <Text className="text-sm font-bold text-[#1d4d40]">
             Verified Land Locations
           </Text>
         </View>
         <View className="rounded-full bg-[#eaf0e8] px-2.5 py-1">
-          <Text className="text-[11px] font-bold text-[#15382f]">
+          <Text className="text-[11px] font-bold text-[#1d4d40]">
             {mappedMarkers.length} Pinned
             {unmappedCount > 0 ? ` • ${unmappedCount} Pending Pin` : ''}
           </Text>
@@ -268,7 +268,7 @@ export function ExploreLandsMap({
         <View className="gap-2.5 border-t border-[#e2e7df] bg-[#f7f8f4] p-4">
           <View className="flex-row items-start justify-between gap-2">
             <View className="flex-1">
-              <Text className="text-xs font-bold text-[#15382f]">
+              <Text className="text-xs font-bold text-[#1d4d40]">
                 {selectedLand.name}
               </Text>
               <View className="mt-0.5 flex-row items-center gap-1">
@@ -291,14 +291,14 @@ export function ExploreLandsMap({
               onPress={() => openGoogleMaps(selectedLand)}
               className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-[#dce3da] bg-white py-2"
             >
-              <ExternalLink size={12} color="#15382f" />
-              <Text className="text-xs font-bold text-[#15382f]">
+              <ExternalLink size={12} color="#1d4d40" />
+              <Text className="text-xs font-bold text-[#1d4d40]">
                 Google Maps
               </Text>
             </Pressable>
             <Pressable
               onPress={() => onInspectLand(selectedLand)}
-              className="flex-1 items-center rounded-xl bg-[#15382f] py-2"
+              className="flex-1 items-center rounded-xl bg-[#1d4d40] py-2"
             >
               <Text className="text-xs font-bold text-white">Inspect →</Text>
             </Pressable>

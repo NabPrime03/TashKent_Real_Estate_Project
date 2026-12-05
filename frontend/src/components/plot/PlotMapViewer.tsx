@@ -10,10 +10,7 @@ interface PlotMapViewerProps {
   height?: number;
 }
 
-const SERIF_STYLE =
-  Platform.OS === 'web'
-    ? ({ fontFamily: "'Cormorant Garamond', Georgia, serif" } as any)
-    : undefined;
+import { SERIF_STYLE } from '@/constants/theme';
 
 function buildLeafletHtml(params: {
   lat: number | null;
@@ -130,7 +127,7 @@ export function PlotMapViewer({
             </Text>
             <Text
               style={SERIF_STYLE}
-              className="text-lg font-semibold text-[#15382f]"
+              className="text-lg font-semibold text-[#1d4d40]"
             >
               Interactive Map
             </Text>
@@ -141,14 +138,14 @@ export function PlotMapViewer({
               onPress={() => setMaximised(true)}
               className="rounded border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
             >
-              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#15382f]">
+              <Text className="text-[10px] font-bold uppercase tracking-wider text-[#1d4d40]">
                 Maximise ⤢
               </Text>
             </Pressable>
 
             <Pressable
               onPress={openGoogleMaps}
-              className="rounded border border-[#15382f] bg-[#15382f] px-3 py-1"
+              className="rounded border border-[#1d4d40] bg-[#1d4d40] px-3 py-1"
             >
               <Text className="text-[10px] font-bold uppercase tracking-wider text-white">
                 Open in Google Maps ↗
@@ -179,7 +176,7 @@ export function PlotMapViewer({
             📍 {addressLabel || 'Site Location'}
           </Text>
           {hasCoords ? (
-            <Text className="text-xs font-bold text-[#15382f]">
+            <Text className="text-xs font-bold text-[#1d4d40]">
               {parsedLat}, {parsedLng}
             </Text>
           ) : null}
@@ -202,13 +199,13 @@ export function PlotMapViewer({
             className="w-full max-w-5xl overflow-hidden rounded-2xl bg-white"
           >
             <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[#e8ece6] px-4 py-3">
-              <Text className="text-sm font-bold text-[#15382f]">
+              <Text className="text-sm font-bold text-[#1d4d40]">
                 📍 {addressLabel || 'Site Location'}
               </Text>
               <View className="flex-row items-center gap-2">
                 <Pressable
                   onPress={openGoogleMaps}
-                  className="rounded-lg bg-[#15382f] px-3 py-1.5"
+                  className="rounded-lg bg-[#1d4d40] px-3 py-1.5"
                 >
                   <Text className="text-xs font-bold text-white">
                     Open in Google Maps ↗
@@ -218,7 +215,7 @@ export function PlotMapViewer({
                   onPress={() => setMaximised(false)}
                   className="rounded-lg bg-[#f7f8f4] px-3 py-1.5"
                 >
-                  <Text className="text-xs font-bold text-[#15382f]">
+                  <Text className="text-xs font-bold text-[#1d4d40]">
                     Close ✕
                   </Text>
                 </Pressable>

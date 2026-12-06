@@ -312,7 +312,13 @@ export interface SavedPaymentMethod {
 export interface Ownership {
   id: number;
   user: number;
+  username?: string;
+  user_email?: string;
   plot: number;
+  plot_number?: string;
+  plot_area_sqft?: string;
+  total_fraction_units?: number;
+  project_id?: number | null;
   booking?: number | null;
   payment?: number | null;
   booking_ref?: string | null;
@@ -393,8 +399,13 @@ export interface AdminDashboardStats {
     layouts: number;
     plots: number;
     available_plots: number;
+    partially_booked_plots?: number;
     reserved_plots: number;
     sold_plots: number;
+    total_area_sqft?: number;
+    available_area_sqft?: number;
+    sold_area_sqft?: number;
+    reserved_area_sqft?: number;
   };
   bookings: {
     total: number;

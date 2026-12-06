@@ -21,6 +21,7 @@ import {
   LandDocKey,
   LandVerificationDoc,
   Layout,
+  Ownership,
   Plot,
   Project,
   TourDirection,
@@ -50,6 +51,7 @@ export default function AdminLandsScreen() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [plots, setPlots] = useState<EnrichedPlot[]>([]);
+  const [ownerships, setOwnerships] = useState<Ownership[]>([]);
   const [landDocsMap, setLandDocsMap] = useState<
     Record<string, LandVerificationDoc[]>
   >({});
@@ -116,16 +118,18 @@ export default function AdminLandsScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [projData, layoutData, plotData, docsData] = await Promise.all([
+      const [projData, layoutData, plotData, docsData, ownershipData] = await Promise.all([
         propertyService.getProjects(),
         propertyService.getLayouts(),
         propertyService.getEnrichedPlots(),
         adminService.getAllLandVerificationDocs(),
+        adminService.getOwnerships().catch(() => [] as Ownership[]),
       ]);
       setProjects(projData);
       setLayouts(layoutData);
       setPlots(plotData);
       setLandDocsMap(docsData);
+      setOwnerships(ownershipData);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -884,7 +888,11 @@ export default function AdminLandsScreen() {
         }}
       >
         <View className="flex-1 items-center justify-center bg-black/50 p-4">
-          <View className="max-h-[90%] w-full max-w-2xl rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6">
+          <View
+            className={`max-h-[92%] w-full rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6 ${
+              editingLandMode ? 'max-w-3xl' : 'max-w-6xl'
+            }`}
+          >
             <View className="mb-4 flex-row items-center justify-between border-b border-[#EFEAE0] pb-3">
               <View className="flex-1 pr-3">
                 <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
@@ -1021,191 +1029,413 @@ export default function AdminLandsScreen() {
                 </View>
               </ScrollView>
             ) : (
-              <ScrollView>
-                <Card className="mb-4">
-                  <Text className="text-xs font-bold text-[#1d4d40]">
-                    Address
-                  </Text>
-                  <Text className="mt-1 text-xs text-[#5C6B62]">
-                    {viewingLand?.location || 'No address specified'}
-                  </Text>
-                  {viewingLand?.description ? (
-                    <>
-                      <Text className="mt-3 text-xs font-bold text-[#1d4d40]">
-                        Description
-                      </Text>
-                      <Text className="mt-1 text-xs text-[#5C6B62]">
-                        {viewingLand.description}
-                      </Text>
-                    </>
-                  ) : null}
-                </Card>
-
-                {landForm.layoutImagePreview ? (
-                  <Card className="mb-4">
-                    <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
-                      Layout Masterplan ({landForm.layoutName})
-                    </Text>
-                    <Image
-                      source={{ uri: landForm.layoutImagePreview }}
-                      className="h-48 w-full rounded-xl bg-[#dce6d8]"
-                      resizeMode="contain"
-                    />
-                  </Card>
-                ) : null}
-
+              <ScrollView showsVerticalScrollIndicator={false}>
                 {viewingLand && (() => {
                   const modalPlots = plots.filter(
                     (p) => p.project_obj?.id === viewingLand.id
                   );
-                  if (modalPlots.length === 0) return null;
+                  const landPlotIds = new Set(modalPlots.map((p) => p.id));
+                  const landOwnerships = ownerships.filter(
+                    (o) =>
+                      (o.project_id === viewingLand.id || landPlotIds.has(o.plot)) &&
+                      o.status !== 'cancelled'
+                  );
+                  const totalSqftHeld = landOwnerships.reduce((acc, o) => {
+                    const matchedPlot = modalPlots.find((p) => p.id === o.plot);
+                    const plotArea = Number(o.plot_area_sqft ?? matchedPlot?.area_sqft ?? 0);
+                    const totalUnits = Number(
+                      o.total_fraction_units ?? matchedPlot?.total_fraction_units ?? 0
+                    );
+                    if (plotArea > 0 && totalUnits > 0) {
+                      return acc + (plotArea * o.fraction_units) / totalUnits;
+                    }
+                    return acc;
+                  }, 0);
+                  const totalInvested = landOwnerships.reduce(
+                    (acc, o) => acc + Number(o.purchase_price || 0),
+                    0
+                  );
+                  const uniqueHolders = new Set(landOwnerships.map((o) => o.user)).size;
+
                   return (
-                    <Card className="mb-4">
-                      <View className="mb-2 flex-row items-center justify-between">
-                        <Text className="text-xs font-bold text-[#1d4d40]">
-                          Interactive Plot Block Map ({modalPlots.length})
-                        </Text>
-                        <Text className="text-[10px] text-[#5c6b62]">
-                          Tap a plot to inspect
-                        </Text>
-                      </View>
-                      <View className="relative overflow-hidden rounded-xl border border-[#dce3da] bg-[#e9efe4] p-3">
-                        {landForm.layoutImagePreview ? (
-                          <>
-                            <Image
-                              source={{ uri: landForm.layoutImagePreview }}
-                              className="absolute inset-0 h-full w-full opacity-30"
-                              resizeMode="cover"
-                            />
-                            <View className="pointer-events-none absolute inset-0 bg-[#eef2ea]/60" />
-                          </>
-                        ) : null}
-                        <View className="relative z-10 -mx-1 flex-row flex-wrap">
-                          {modalPlots.map((p) => {
-                            const bg =
-                              p.status === 'available'
-                                ? 'bg-[#d6e7d3]/95 border-[#9ec198]'
-                                : p.status === 'reserved'
-                                  ? 'bg-[#f2dab2]/95 border-[#d7af6d]'
-                                  : 'bg-[#dde0df]/95 border-[#b7bcbc]';
-                            const titleCls =
-                              p.status === 'available'
-                                ? 'text-[#1d4d40]'
-                                : p.status === 'reserved'
-                                  ? 'text-[#6d4512]'
-                                  : 'text-slate-700';
-                            const thumbUrl = p.tour_photos?.[0]?.image;
-                            return (
-                              <View key={p.id} className="mb-2.5 w-1/2 px-1 sm:w-1/3">
-                                <View
-                                  className={`overflow-hidden rounded-xl border-2 ${bg}`}
-                                >
-                                  {thumbUrl ? (
-                                    <Image
-                                      source={{ uri: thumbUrl }}
-                                      className="h-24 w-full bg-[#dce6d8]"
-                                      resizeMode="cover"
-                                    />
-                                  ) : (
-                                    <View className="h-24 w-full items-center justify-center bg-white/50">
-                                      <Text className="text-[10px] font-semibold text-[#5c6b62]">
-                                        No 360° photo
-                                      </Text>
-                                    </View>
-                                  )}
-                                  <View className="p-2.5">
-                                    <View className="flex-row items-center justify-between">
-                                      <Text
-                                        numberOfLines={1}
-                                        className={`text-xs font-extrabold ${titleCls}`}
-                                      >
-                                        {p.plot_number}
-                                      </Text>
-                                      {(p.tour_photos?.length || 0) > 0 && (
-                                        <View className="rounded bg-white/85 px-1.5 py-0.5">
-                                          <Text className="text-[9px] font-bold text-[#1d4d40]">
-                                            360° ({p.tour_photos?.length})
-                                          </Text>
+                    <>
+                      {/* Top Row: Plots on Left, Layout on Right */}
+                      <View className="mb-4 flex-col gap-4 lg:flex-row lg:items-start">
+                        {/* Left Column: Plots */}
+                        <View className="w-full lg:w-[58%]">
+                          <Card>
+                            <View className="mb-2 flex-row items-center justify-between">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
+                                Plots ({modalPlots.length})
+                              </Text>
+                              <Text className="text-[10px] text-[#5c6b62]">
+                                Tap a plot to inspect
+                              </Text>
+                            </View>
+                            {modalPlots.length === 0 ? (
+                              <View className="items-center justify-center rounded-xl border border-dashed border-[#dce3da] bg-[#f7f8f4] py-12">
+                                <Text className="text-xs font-semibold text-[#5c6b62]">
+                                  No plots added to this land yet.
+                                </Text>
+                              </View>
+                            ) : (
+                              <View className="relative overflow-hidden rounded-xl border border-[#dce3da] bg-[#e9efe4] p-3">
+                                <View className="-mx-1 flex-row flex-wrap">
+                                  {modalPlots.map((p) => {
+                                    const bg =
+                                      p.status === 'available'
+                                        ? 'bg-[#d6e7d3]/95 border-[#9ec198]'
+                                        : p.status === 'reserved'
+                                          ? 'bg-[#f2dab2]/95 border-[#d7af6d]'
+                                          : 'bg-[#dde0df]/95 border-[#b7bcbc]';
+                                    const titleCls =
+                                      p.status === 'available'
+                                        ? 'text-[#1d4d40]'
+                                        : p.status === 'reserved'
+                                          ? 'text-[#6d4512]'
+                                          : 'text-slate-700';
+                                    const thumbUrl = p.tour_photos?.[0]?.image;
+                                    return (
+                                      <View key={p.id} className="mb-2.5 w-1/2 px-1 sm:w-1/3">
+                                        <View
+                                          className={`overflow-hidden rounded-xl border-2 ${bg}`}
+                                        >
+                                          {thumbUrl ? (
+                                            <Image
+                                              source={{ uri: thumbUrl }}
+                                              className="h-24 w-full bg-[#dce6d8]"
+                                              resizeMode="cover"
+                                            />
+                                          ) : (
+                                            <View className="h-24 w-full items-center justify-center bg-white/50">
+                                              <Text className="text-[10px] font-semibold text-[#5c6b62]">
+                                                No 360° photo
+                                              </Text>
+                                            </View>
+                                          )}
+                                          <View className="p-2.5">
+                                            <View className="flex-row items-center justify-between">
+                                              <Text
+                                                numberOfLines={1}
+                                                className={`text-xs font-extrabold ${titleCls}`}
+                                              >
+                                                {p.plot_number}
+                                              </Text>
+                                              {(p.tour_photos?.length || 0) > 0 && (
+                                                <View className="rounded bg-white/85 px-1.5 py-0.5">
+                                                  <Text className="text-[9px] font-bold text-[#1d4d40]">
+                                                    360° ({p.tour_photos?.length})
+                                                  </Text>
+                                                </View>
+                                              )}
+                                            </View>
+                                            <Text
+                                              numberOfLines={1}
+                                              className={`mt-1 text-[10px] font-semibold ${titleCls}`}
+                                            >
+                                              {formatArea(p.area_sqft)} •{' '}
+                                              {formatCurrency(p.total_price)}
+                                            </Text>
+                                            <View className="mt-2 flex-row gap-1">
+                                              <Pressable
+                                                onPress={() => {
+                                                  setViewingLand(null);
+                                                  openPlotModal(p, false);
+                                                }}
+                                                className="flex-1 items-center rounded bg-white/90 py-1"
+                                              >
+                                                <Text className="text-[10px] font-bold text-[#1d4d40]">
+                                                  View
+                                                </Text>
+                                              </Pressable>
+                                              <Pressable
+                                                onPress={() => handleTogglePlotStatus(p)}
+                                                className="flex-1 items-center rounded bg-white/90 py-1"
+                                              >
+                                                <Text className="text-[10px] font-bold text-slate-700">
+                                                  {p.status === 'available'
+                                                    ? 'Block'
+                                                    : 'Unblock'}
+                                                </Text>
+                                              </Pressable>
+                                              <Pressable
+                                                onPress={() => handleDeletePlot(p)}
+                                                className="items-center rounded bg-white/90 px-1.5 py-1"
+                                              >
+                                                <Text className="text-[10px] font-bold text-rose-700">
+                                                  Del
+                                                </Text>
+                                              </Pressable>
+                                            </View>
+                                          </View>
                                         </View>
-                                      )}
+                                      </View>
+                                    );
+                                  })}
+                                </View>
+                              </View>
+                            )}
+                          </Card>
+                        </View>
+
+                        {/* Right Column: Layout */}
+                        <View className="w-full lg:w-[42%]">
+                          <Card>
+                            <View className="mb-2 flex-row items-center justify-between">
+                              <Text className="text-xs font-bold text-[#1d4d40]">
+                                Layout Masterplan
+                              </Text>
+                              {landForm.layoutName ? (
+                                <Text className="text-[10px] font-semibold text-[#5C6B62]">
+                                  {landForm.layoutName}
+                                </Text>
+                              ) : null}
+                            </View>
+                            {landForm.layoutImagePreview ? (
+                              <Image
+                                source={{ uri: landForm.layoutImagePreview }}
+                                className="h-72 w-full rounded-xl bg-[#dce6d8] lg:h-80"
+                                resizeMode="contain"
+                              />
+                            ) : (
+                              <View className="h-60 w-full items-center justify-center rounded-xl border border-dashed border-[#dce3da] bg-[#f7f8f4]">
+                                <Text className="text-xs font-semibold text-[#5C6B62]">
+                                  No layout masterplan uploaded
+                                </Text>
+                              </View>
+                            )}
+
+                            {/* Basic Land Details under Layout Masterplan */}
+                            {(() => {
+                              const totalLandAreaSqft = modalPlots.reduce(
+                                (sum, p) => sum + Number(p.area_sqft || 0),
+                                0
+                              );
+                              const totalLandValue = modalPlots.reduce(
+                                (sum, p) => sum + Number(p.total_price || 0),
+                                0
+                              );
+                              const availCount = modalPlots.filter(
+                                (p) => p.status === 'available'
+                              ).length;
+                              const soldCount = modalPlots.filter(
+                                (p) => p.status === 'sold'
+                              ).length;
+                              const remainingSqft = Math.max(
+                                0,
+                                totalLandAreaSqft - totalSqftHeld
+                              );
+
+                              return (
+                                <View className="mt-3 border-t border-[#EFEAE0] pt-3">
+                                  <View className="flex-row flex-wrap gap-2">
+                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
+                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                        Total Plots
+                                      </Text>
+                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                        {modalPlots.length}
+                                      </Text>
+                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                        {availCount} avail • {soldCount} sold
+                                      </Text>
                                     </View>
-                                    <Text
-                                      numberOfLines={1}
-                                      className={`mt-1 text-[10px] font-semibold ${titleCls}`}
-                                    >
-                                      {formatArea(p.area_sqft)} •{' '}
-                                      {formatCurrency(p.total_price)}
-                                    </Text>
-                                    <View className="mt-2 flex-row gap-1">
-                                      <Pressable
-                                        onPress={() => {
-                                          setViewingLand(null);
-                                          openPlotModal(p, false);
-                                        }}
-                                        className="flex-1 items-center rounded bg-white/90 py-1"
-                                      >
-                                        <Text className="text-[10px] font-bold text-[#1d4d40]">
-                                          View
-                                        </Text>
-                                      </Pressable>
-                                      <Pressable
-                                        onPress={() => handleTogglePlotStatus(p)}
-                                        className="flex-1 items-center rounded bg-white/90 py-1"
-                                      >
-                                        <Text className="text-[10px] font-bold text-slate-700">
-                                          {p.status === 'available'
-                                            ? 'Block'
-                                            : 'Unblock'}
-                                        </Text>
-                                      </Pressable>
-                                      <Pressable
-                                        onPress={() => handleDeletePlot(p)}
-                                        className="items-center rounded bg-white/90 px-1.5 py-1"
-                                      >
-                                        <Text className="text-[10px] font-bold text-rose-700">
-                                          Del
-                                        </Text>
-                                      </Pressable>
+
+                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
+                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                        Total Land Area
+                                      </Text>
+                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                        {formatArea(totalLandAreaSqft)}
+                                      </Text>
+                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                        {formatArea(remainingSqft)} remaining
+                                      </Text>
+                                    </View>
+
+                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
+                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                        Area Sold / Held
+                                      </Text>
+                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                        {formatArea(totalSqftHeld)}
+                                      </Text>
+                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                        {uniqueHolders} shareholder{uniqueHolders === 1 ? '' : 's'}
+                                      </Text>
+                                    </View>
+
+                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
+                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                        Total Valuation
+                                      </Text>
+                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                        {formatCurrency(totalLandValue)}
+                                      </Text>
+                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                        {viewingLand.status === 'active' ? 'Live' : 'Draft'}
+                                      </Text>
                                     </View>
                                   </View>
                                 </View>
-                              </View>
-                            );
-                          })}
+                              );
+                            })()}
+                          </Card>
                         </View>
                       </View>
-                    </Card>
+
+                      {/* Below: Shareholders in This Land */}
+                      <Card className="mb-4">
+                        <View className="mb-3 flex-row flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE0] pb-2.5">
+                          <View>
+                            <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#b69d68]">
+                              OWNERSHIP REGISTRY
+                            </Text>
+                            <Text className="text-sm font-bold text-[#1d4d40]">
+                              Shareholders in This Land ({uniqueHolders})
+                            </Text>
+                          </View>
+                          {landOwnerships.length > 0 && (
+                            <View className="flex-row flex-wrap items-center gap-3">
+                              <View className="rounded-lg bg-[#eef4ed] px-2.5 py-1">
+                                <Text className="text-[11px] font-bold text-[#1d4d40]">
+                                  {formatArea(totalSqftHeld)} held
+                                </Text>
+                              </View>
+                              <View className="rounded-lg bg-[#f5f0e5] px-2.5 py-1">
+                                <Text className="text-[11px] font-bold text-[#6d4512]">
+                                  {formatCurrency(totalInvested)} invested
+                                </Text>
+                              </View>
+                            </View>
+                          )}
+                        </View>
+
+                        {landOwnerships.length === 0 ? (
+                          <Text className="py-3 text-xs text-[#5C6B62]">
+                            No active shareholders hold shares in this land yet.
+                          </Text>
+                        ) : (
+                          <View className="gap-2">
+                            {landOwnerships.map((o) => {
+                              const matchedPlot = modalPlots.find((p) => p.id === o.plot);
+                              const plotLabel =
+                                o.plot_number || matchedPlot?.plot_number || `Plot #${o.plot}`;
+                              const plotArea = Number(
+                                o.plot_area_sqft ?? matchedPlot?.area_sqft ?? 0
+                              );
+                              const totalUnits = Number(
+                                o.total_fraction_units ?? matchedPlot?.total_fraction_units ?? 0
+                              );
+                              const sharePct =
+                                totalUnits > 0
+                                  ? ((o.fraction_units / totalUnits) * 100).toFixed(1)
+                                  : null;
+                              const sqftHeld =
+                                plotArea > 0 && totalUnits > 0
+                                  ? (plotArea * o.fraction_units) / totalUnits
+                                  : null;
+                              const holderName = o.username || `User #${o.user}`;
+                              const purchasedDate = o.purchased_at
+                                ? new Date(o.purchased_at).toLocaleDateString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })
+                                : '';
+
+                              return (
+                                <View
+                                  key={o.id}
+                                  className="flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] px-3.5 py-2.5"
+                                >
+                                  <View className="min-w-[180px] flex-1">
+                                    <View className="flex-row flex-wrap items-center gap-2">
+                                      <Text className="text-xs font-bold text-[#1d4d40]">
+                                        @{holderName}
+                                      </Text>
+                                      {o.user_email ? (
+                                        <Text className="text-[11px] text-[#5C6B62]">
+                                          {o.user_email}
+                                        </Text>
+                                      ) : null}
+                                    </View>
+                                    <Text className="mt-0.5 text-[11px] text-[#5C6B62]">
+                                      {plotLabel} • {o.fraction_units} units
+                                      {sharePct ? ` (${sharePct}%)` : ''}
+                                      {sqftHeld !== null ? ` • ${formatArea(sqftHeld)}` : ''}
+                                      {o.booking_ref ? ` • ${o.booking_ref}` : ''}
+                                      {purchasedDate ? ` • ${purchasedDate}` : ''}
+                                    </Text>
+                                  </View>
+
+                                  <View className="flex-row items-center gap-2.5">
+                                    <Text className="text-xs font-bold text-[#1d4d40]">
+                                      {formatCurrency(o.purchase_price)}
+                                    </Text>
+                                    <Badge
+                                      label={o.status.toUpperCase()}
+                                      variant={getStatusVariant(o.status)}
+                                    />
+                                  </View>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </Card>
+
+                      {/* Below: Other Land Details & Legal Documents */}
+                      <View className="mb-4 flex-col gap-4 lg:flex-row">
+                        <Card className="flex-1">
+                          <Text className="text-xs font-bold text-[#1d4d40]">
+                            Address
+                          </Text>
+                          <Text className="mt-1 text-xs text-[#5C6B62]">
+                            {viewingLand.location || 'No address specified'}
+                          </Text>
+                          {viewingLand.description ? (
+                            <>
+                              <Text className="mt-3 text-xs font-bold text-[#1d4d40]">
+                                Description
+                              </Text>
+                              <Text className="mt-1 text-xs text-[#5C6B62]">
+                                {viewingLand.description}
+                              </Text>
+                            </>
+                          ) : null}
+                        </Card>
+
+                        <Card className="flex-1">
+                          <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
+                            Legal Documents
+                          </Text>
+                          {landEditDocs.map((d) => (
+                            <View
+                              key={d.key}
+                              className="flex-row items-center justify-between py-1.5"
+                            >
+                              <Text className="text-xs text-[#5C6B62]">
+                                {d.label}
+                                {d.referenceNumber ? ` (${d.referenceNumber})` : ''}
+                              </Text>
+                              <Badge
+                                label={d.verified ? 'verified' : 'pending'}
+                                variant={d.verified ? 'success' : 'warning'}
+                              />
+                            </View>
+                          ))}
+                        </Card>
+                      </View>
+
+                      <PlotMapViewer
+                        latitude={viewingLand.latitude}
+                        longitude={viewingLand.longitude}
+                        addressLabel={viewingLand.location || viewingLand.name}
+                      />
+                    </>
                   );
                 })()}
-
-                <Card className="mb-4">
-                  <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
-                    Legal Documents
-                  </Text>
-                  {landEditDocs.map((d) => (
-                    <View
-                      key={d.key}
-                      className="flex-row items-center justify-between py-1.5"
-                    >
-                      <Text className="text-xs text-[#5C6B62]">
-                        {d.label}
-                        {d.referenceNumber ? ` (${d.referenceNumber})` : ''}
-                      </Text>
-                      <Badge
-                        label={d.verified ? 'verified' : 'pending'}
-                        variant={d.verified ? 'success' : 'warning'}
-                      />
-                    </View>
-                  ))}
-                </Card>
-
-                {viewingLand && (
-                  <PlotMapViewer
-                    latitude={viewingLand.latitude}
-                    longitude={viewingLand.longitude}
-                    addressLabel={viewingLand.location || viewingLand.name}
-                  />
-                )}
               </ScrollView>
             )}
           </View>
@@ -1223,7 +1453,11 @@ export default function AdminLandsScreen() {
         }}
       >
         <View className="flex-1 items-center justify-center bg-black/50 p-4">
-          <View className="max-h-[90%] w-full max-w-3xl rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6">
+          <View
+            className={`max-h-[92%] w-full rounded-2xl border border-[#e7ebe4] bg-[#f7f8f4] p-6 ${
+              editingPlotMode ? 'max-w-3xl' : 'max-w-6xl'
+            }`}
+          >
             <View className="mb-4 flex-row items-center justify-between border-b border-[#EFEAE0] pb-3">
               <View className="flex-1 pr-3">
                 <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
@@ -1338,42 +1572,142 @@ export default function AdminLandsScreen() {
                   </View>
                 </ScrollView>
               ) : (
-                <ScrollView>
-                  <Card className="mb-4">
-                    <View className="flex-row flex-wrap justify-between gap-4">
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Area
-                        </Text>
-                        <Text className="text-sm font-bold text-[#1d4d40]">
-                          {formatArea(viewingPlot.area_sqft)}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Total Price
-                        </Text>
-                        <Text className="text-sm font-bold text-emerald-700">
-                          {formatCurrency(viewingPlot.total_price)}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Available Share
-                        </Text>
-                        <Text className="text-sm font-bold text-[#1d4d40]">
-                          {viewingPlot.available_fraction_units}/
-                          {viewingPlot.total_fraction_units} units
-                        </Text>
-                      </View>
-                      <View>
-                        <Badge
-                          label={viewingPlot.status}
-                          variant={getStatusVariant(viewingPlot.status)}
-                        />
-                      </View>
-                    </View>
-                  </Card>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {(() => {
+                    const areaNum = Number(viewingPlot.area_sqft || 0);
+                    const totalPriceNum = Number(viewingPlot.total_price || 0);
+                    const pricePerSqft = areaNum > 0 ? totalPriceNum / areaNum : 0;
+                    const totalUnits = Number(viewingPlot.total_fraction_units || 0);
+                    const availUnits = Number(viewingPlot.available_fraction_units || 0);
+                    const soldUnits = Math.max(0, totalUnits - availUnits);
+                    const availSqft =
+                      areaNum > 0 && totalUnits > 0 ? (areaNum * availUnits) / totalUnits : 0;
+                    const soldSqft = Math.max(0, areaNum - availSqft);
+                    const pricePerUnit = totalUnits > 0 ? totalPriceNum / totalUnits : 0;
+                    const plotOwnerships = ownerships.filter(
+                      (o) => o.plot === viewingPlot.id && o.status !== 'cancelled'
+                    );
+
+                    return (
+                      <>
+                        <Card className="mb-4">
+                          <View className="flex-row flex-wrap items-start justify-between gap-4">
+                            <View className="min-w-[110px]">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Area
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {formatArea(viewingPlot.area_sqft)}
+                              </Text>
+                              {totalUnits > 0 && (
+                                <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                  {formatArea(availSqft)} avail • {formatArea(soldSqft)} sold
+                                </Text>
+                              )}
+                            </View>
+
+                            <View className="min-w-[120px]">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Total Price
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-emerald-700">
+                                {formatCurrency(viewingPlot.total_price)}
+                              </Text>
+                              {pricePerUnit > 0 && (
+                                <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                  {formatCurrency(pricePerUnit)} / unit
+                                </Text>
+                              )}
+                            </View>
+
+                            <View className="min-w-[110px]">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Price / sq.ft
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {pricePerSqft > 0 ? formatCurrency(pricePerSqft) : '—'}
+                              </Text>
+                              <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                per sq.ft
+                              </Text>
+                            </View>
+
+                            <View className="min-w-[120px]">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Available Share
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {availUnits}/{totalUnits} units
+                              </Text>
+                              {totalUnits > 0 && (
+                                <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                  {((availUnits / totalUnits) * 100).toFixed(1)}% open • {soldUnits} sold
+                                </Text>
+                              )}
+                            </View>
+
+                            <View className="items-end">
+                              <Text className="mb-1 text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Status
+                              </Text>
+                              <Badge
+                                label={viewingPlot.status}
+                                variant={getStatusVariant(viewingPlot.status)}
+                              />
+                            </View>
+                          </View>
+                        </Card>
+
+                        {plotOwnerships.length > 0 && (
+                          <Card className="mb-4">
+                            <Text className="mb-2 text-xs font-bold text-[#1d4d40]">
+                              Plot Shareholders ({plotOwnerships.length})
+                            </Text>
+                            <View className="gap-2">
+                              {plotOwnerships.map((o) => {
+                                const sharePct =
+                                  totalUnits > 0
+                                    ? ((o.fraction_units / totalUnits) * 100).toFixed(1)
+                                    : null;
+                                const sqftHeld =
+                                  areaNum > 0 && totalUnits > 0
+                                    ? (areaNum * o.fraction_units) / totalUnits
+                                    : null;
+                                return (
+                                  <View
+                                    key={o.id}
+                                    className="flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] px-3 py-2"
+                                  >
+                                    <View>
+                                      <Text className="text-xs font-bold text-[#1d4d40]">
+                                        @{o.username || `User #${o.user}`}
+                                        {o.user_email ? ` (${o.user_email})` : ''}
+                                      </Text>
+                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                        {o.fraction_units} units
+                                        {sharePct ? ` (${sharePct}%)` : ''}
+                                        {sqftHeld !== null ? ` • ${formatArea(sqftHeld)}` : ''}
+                                        {o.booking_ref ? ` • ${o.booking_ref}` : ''}
+                                      </Text>
+                                    </View>
+                                    <View className="flex-row items-center gap-2">
+                                      <Text className="text-xs font-bold text-[#1d4d40]">
+                                        {formatCurrency(o.purchase_price)}
+                                      </Text>
+                                      <Badge
+                                        label={o.status.toUpperCase()}
+                                        variant={getStatusVariant(o.status)}
+                                      />
+                                    </View>
+                                  </View>
+                                );
+                              })}
+                            </View>
+                          </Card>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   <View
                     className={`gap-4 ${

@@ -8,6 +8,7 @@ import {
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/context/AuthContext';
+import { useFontScale } from '@/context/FontScaleContext';
 import { useSyncData } from '@/hooks/useSyncData';
 import { notificationService } from '@/services/notificationService';
 import { BrandLogo } from '@/components/common/BrandLogo';
@@ -21,6 +22,14 @@ interface NavItem {
 
 export function Navbar() {
   const { user, signOut } = useAuth();
+  const {
+    fontScale,
+    increaseFont,
+    decreaseFont,
+    resetFont,
+    canIncrease,
+    canDecrease,
+  } = useFontScale();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -135,12 +144,14 @@ export function Navbar() {
     router.replace('/auth/login');
   };
 
+  const fontPercent = Math.round(fontScale * 100);
+
   return (
     <View
       style={{ paddingTop: Math.max(insets.top, 0) }}
       className="border-b border-[#e8ece7] bg-white"
     >
-      <View className="mx-auto w-full max-w-[1440px] flex-row items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+      <View className="mx-auto w-full max-w-[1440px] flex-row items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
         {/* Brand */}
         <Pressable
           onPress={() => handleNavigate(isAdmin ? '/admin' : '/user')}
@@ -153,8 +164,8 @@ export function Navbar() {
 
         {!isCompact ? (
           <>
-            {/* Desktop Navigation Pills */}
-            <View className="flex-1 flex-row flex-wrap items-center justify-center gap-1 rounded-full border border-[#e7ebe4] bg-[#f7f8f4] px-2 py-1">
+            {/* Desktop Navigation Tabs */}
+            <View className="flex-1 flex-row flex-wrap items-center justify-center gap-1.5">
               {navItems.map((item) => {
                 const active = item.match(pathname);
                 const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
@@ -162,12 +173,12 @@ export function Navbar() {
                   <Pressable
                     key={item.href}
                     onPress={() => handleNavigate(item.href)}
-                    className={`flex-row items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
+                    className={`flex-row items-center gap-2 rounded-full px-4 py-2 ${
                       active ? 'bg-[#1d4d40]' : 'hover:bg-[#eaf0e8]'
                     }`}
                   >
                     <Text
-                      className={`text-[11px] font-bold tracking-wide ${
+                      className={`text-xs font-bold tracking-wide ${
                         active ? 'text-white' : 'text-[#52645c]'
                       }`}
                     >
@@ -175,7 +186,7 @@ export function Navbar() {
                     </Text>
                     {badgeCount > 0 && (
                       <View
-                        className={`min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 ${
+                        className={`min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 ${
                           active ? 'bg-[#c6ad78]' : 'bg-[#1d4d40]'
                         }`}
                       >
@@ -193,17 +204,49 @@ export function Navbar() {
               })}
             </View>
 
-            {/* Desktop User Badge & Logout */}
+            {/* Desktop Font Adjuster, User Badge & Logout */}
             <View className="flex-row items-center gap-2.5">
-              <View className="flex-row items-center gap-2 rounded-lg border border-[#e7ebe4] bg-white px-3 py-1.5">
+              <View className="flex-row items-center overflow-hidden rounded-lg border border-[#dce3da] bg-[#f7f8f4]">
+                <Pressable
+                  onPress={decreaseFont}
+                  disabled={!canDecrease}
+                  accessibilityLabel="Decrease font size"
+                  className={`px-2.5 py-2 ${
+                    canDecrease ? 'hover:bg-[#eaf0e8] active:opacity-75' : 'opacity-40'
+                  }`}
+                >
+                  <Text className="text-xs font-extrabold text-[#1d4d40]">-</Text>
+                </Pressable>
+                <Pressable
+                  onPress={resetFont}
+                  accessibilityLabel="Reset font size"
+                  className="border-x border-[#dce3da] bg-white px-2.5 py-2"
+                >
+                  <Text className="text-[11px] font-bold text-[#1d4d40]">
+                    A {fontPercent}%
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={increaseFont}
+                  disabled={!canIncrease}
+                  accessibilityLabel="Increase font size"
+                  className={`px-2.5 py-2 ${
+                    canIncrease ? 'hover:bg-[#eaf0e8] active:opacity-75' : 'opacity-40'
+                  }`}
+                >
+                  <Text className="text-xs font-extrabold text-[#1d4d40]">+</Text>
+                </Pressable>
+              </View>
+
+              <View className="flex-row items-center gap-2 rounded-lg border border-[#e7ebe4] bg-white px-3.5 py-2">
                 <View className="rounded bg-[#1d4d40] px-2 py-0.5">
-                  <Text className="text-[9px] font-extrabold uppercase tracking-wider text-[#f7f8f4]">
+                  <Text className="text-[10px] font-extrabold uppercase tracking-wider text-[#f7f8f4]">
                     {isAdmin ? 'ADMIN' : 'BUYER'}
                   </Text>
                 </View>
                 <Text
                   numberOfLines={1}
-                  className="max-w-[130px] text-xs font-semibold text-[#1d4d40]"
+                  className="max-w-[140px] text-xs font-semibold text-[#1d4d40]"
                 >
                   {displayName}
                 </Text>
@@ -211,17 +254,45 @@ export function Navbar() {
 
               <Pressable
                 onPress={handleLogout}
-                className="rounded-lg bg-[#b69d68] px-3.5 py-2"
+                className="rounded-lg bg-[#b69d68] px-4 py-2.5"
               >
-                <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#f7f8f4]">
+                <Text className="text-[11px] font-bold uppercase tracking-[1.2px] text-[#f7f8f4]">
                   Logout ↗
                 </Text>
               </Pressable>
             </View>
           </>
         ) : (
-          /* Mobile / Tablet Hamburger Trigger */
+          /* Mobile / Tablet Font Controls & Hamburger Trigger */
           <View className="flex-row items-center gap-2">
+            <View className="flex-row items-center overflow-hidden rounded-lg border border-[#dce3da] bg-[#f7f8f4]">
+              <Pressable
+                onPress={decreaseFont}
+                disabled={!canDecrease}
+                accessibilityLabel="Decrease font size"
+                className={`px-2 py-1.5 ${canDecrease ? '' : 'opacity-40'}`}
+              >
+                <Text className="text-xs font-extrabold text-[#1d4d40]">-</Text>
+              </Pressable>
+              <Pressable
+                onPress={resetFont}
+                accessibilityLabel="Reset font size"
+                className="border-x border-[#dce3da] bg-white px-2 py-1.5"
+              >
+                <Text className="text-[11px] font-bold text-[#1d4d40]">
+                  {fontPercent}%
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={increaseFont}
+                disabled={!canIncrease}
+                accessibilityLabel="Increase font size"
+                className={`px-2 py-1.5 ${canIncrease ? '' : 'opacity-40'}`}
+              >
+                <Text className="text-xs font-extrabold text-[#1d4d40]">+</Text>
+              </Pressable>
+            </View>
+
             <View className="rounded-full bg-[#1d4d40] px-2.5 py-1">
               <Text className="text-[10px] font-extrabold uppercase text-[#f7f8f4]">
                 {isAdmin ? 'ADMIN' : 'BUYER'}
@@ -230,7 +301,7 @@ export function Navbar() {
             <Pressable
               onPress={() => setMenuOpen((v) => !v)}
               accessibilityLabel="Toggle navigation menu"
-              className="rounded-xl border border-[#dce3da] bg-white px-3 py-1.5"
+              className="rounded-xl border border-[#dce3da] bg-white px-3.5 py-2"
             >
               <Text className="text-sm font-bold text-[#1d4d40]">
                 {menuOpen ? '✕' : '☰'}

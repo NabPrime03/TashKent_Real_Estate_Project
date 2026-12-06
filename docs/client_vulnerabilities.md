@@ -58,27 +58,30 @@ On web, headings on the landing page, login page, and dashboard appeared in diff
 
 ---
 
-## 3. Unvalidated `postMessage` Origin & Wildcard Target on Map Frames
+## 3. Map Frame Security: Unvalidated `postMessage` & Stored XSS (`ExploreLandsMap`, `PlotMapViewer`, `LocationPickerField`)
 
-- **Severity:** Medium (Cross-Frame Spoofing / Information Leakage)
+- **Severity:** High (Cross-Site Scripting & Cross-Frame Spoofing)
 - **Affected Area:**
   - `frontend/src/components/common/ExploreLandsMap.tsx`
+  - `frontend/src/components/plot/PlotMapViewer.tsx`
   - `frontend/src/components/admin/LocationPickerField.tsx`
-- **Status:** Resolved (`ev.source` and `ev.origin` validated on both parent and iframe listeners; explicit `parentOrigin` / `window.location.origin` passed to `postMessage`)
+- **Status:** Resolved (`ev.source` & `ev.origin` validated on all `postMessage` listeners/senders, `<` escaped in `JSON.stringify`, `escapeHtml` applied to Leaflet pins/popups, and `textContent` DOM node used in `PlotMapViewer`)
 
 ### Description
-The Leaflet/MapLibre HTML embedded inside web `iframe`s previously posted messages to the parent window using the wildcard `'*'` target and listened to `window.addEventListener('message', ...)` without checking `ev.origin` or `ev.source`.
+1. **Unvalidated `postMessage`:** The Leaflet/MapLibre HTML embedded inside web `iframe`s previously posted messages using the wildcard `'*'` target and listened to `window.addEventListener('message', ...)` without checking `ev.origin` or `ev.source`.
+2. **Stored XSS in Map HTML:** Both `ExploreLandsMap.tsx` and `PlotMapViewer.tsx` embedded `JSON.stringify(...)` inside `<script>` tags without escaping `</script>`, and `ExploreLandsMap.tsx` concatenated `item.name`, `item.plotsText`, and `item.priceText` directly into Leaflet HTML strings (`L.divIcon` and `bindPopup`).
 
 ### What Happens in the Workflow (Example)
-When a user clicks a pin on the **Explore Lands** map or drags a pin in the Admin **Location Picker**, the map iframe and the main React page communicate via `postMessage`. Without origin/source checks, any other embedded frame or malicious browser extension on the page could send a fake `{ type: 'select_land', id: 5 }` or `{ type: 'pin', ... }` message and hijack the selection.
+- **Map Clicks & Pin Drops:** When a buyer clicks a pin on **Explore Lands** or an admin drops a pin in **Create Land**, the map sends the selected land or coordinates to the page. Without sender/origin checks, another embedded frame or malicious browser extension could send a fake signal and overwrite the selected land or coordinates.
+- **Map Labels & Popups:** When a buyer opens the **Explore Lands** or **Plot** map, if a land name or address contained `<` / `>` or HTML/script tags, the map could break the pin/popup or run unintended code inside the map frame.
 
 ### Risks
-1. **Spoofed Map Actions:** Untrusted frames or scripts can trigger UI state changes (`select_land`, `focus_land`, `pin`).
-2. **Broadcast Leakage:** Using `'*'` as the `postMessage` target does not restrict which parent origin can receive the message.
+1. **Spoofed Map Actions:** Untrusted frames or extensions can trigger `select_land`, `focus_land`, or `pin` coordinate changes.
+2. **Script Execution & Broken Pins:** Unescaped HTML in project names/locations can execute inside the map frame or break Leaflet markers/popups.
 
 ### Recommended Remediation
-1. Pass `window.location.origin` as `targetOrigin` instead of `'*'` on web.
-2. Validate `ev.source` (`iframeRef.current?.contentWindow` / `window.parent`) and `ev.origin` in every `message` listener.
+1. Pass `window.location.origin` as `targetOrigin` instead of `'*'` and validate `ev.source` + `ev.origin` on all `message` listeners. *(Done)*
+2. Escape `<` (`\u003c`) in `JSON.stringify(...)` inside `<script>` tags and escape HTML / use `textContent` DOM nodes for map pins and popups. *(Done)*
 
 ---
 
@@ -162,31 +165,7 @@ Opening **Explore** or **Layouts** sent duplicate requests for the same projects
 
 ---
 
-## 7. Stored XSS Risk in Map WebViews / Iframes (`ExploreLandsMap` & `PlotMapViewer`)
-
-- **Severity:** High (Cross-Site Scripting in Map Frame)
-- **Affected Area:**
-  - `frontend/src/components/common/ExploreLandsMap.tsx`
-  - `frontend/src/components/plot/PlotMapViewer.tsx`
-- **Status:** Resolved (`JSON.stringify` escaped for `</script>`, `escapeHtml` applied to Leaflet pin/popup HTML in `ExploreLandsMap.tsx`, and `textContent` DOM node used for `bindPopup` in `PlotMapViewer.tsx`)
-
-### Description
-Both map components previously embedded `JSON.stringify(...)` values directly inside `<script>` tags without escaping `</script>`, and `ExploreLandsMap.tsx` concatenated `item.name`, `item.plotsText`, and `item.priceText` directly into Leaflet HTML strings (`L.divIcon` and `bindPopup`).
-
-### What Happens in the Workflow (Example)
-If a project name or location contained HTML tags like `<img ...>` or `<script>`, opening the **Explore Lands** map or **Plot Map** would cause the browser inside the map frame to execute that text as HTML/JavaScript instead of displaying it as plain text.
-
-### Risks
-1. **Script Execution in Map Frame:** Malicious markup in project/location fields could run unintended JavaScript inside the map frame.
-2. **Broken Map Rendering:** Unescaped HTML characters can break Leaflet markers and popups.
-
-### Recommended Remediation
-1. Escape `<` (`\u003c`) when embedding `JSON.stringify(...)` inside `<script>` tags.
-2. Escape HTML entities or use `document.createElement` + `textContent` for map labels and popups.
-
----
-
-## 8. Concurrent `401` Token-Refresh Race Condition
+## 7. Concurrent `401` Token-Refresh Race Condition
 
 - **Severity:** Medium (Intermittent Forced Logouts)
 - **Affected Area:**
@@ -208,7 +187,7 @@ If a user returned to a multi-request page (like **Layouts** or **Dashboard**) a
 
 ---
 
-## 9. Non-Responsive & Inconsistent Layout Breakpoints Across Web & Mobile
+## 8. Non-Responsive & Inconsistent Layout Breakpoints Across Web & Mobile
 
 - **Severity:** Medium (UI/UX & Cross-Viewport Usability)
 - **Affected Area:**
@@ -232,7 +211,7 @@ On tablets (`820px–1023px`), the desktop navbar crowded into one row while the
 
 ---
 
-## 10. Unrestricted `PATCH` / `DELETE` on `BookingViewSet` (`server/bookings/views.py`)
+## 9. Unrestricted `PATCH` / `DELETE` on `BookingViewSet` (`server/bookings/views.py`)
 
 - **Severity:** High (Data Integrity & Financial Mismatch)
 - **Affected Area:**

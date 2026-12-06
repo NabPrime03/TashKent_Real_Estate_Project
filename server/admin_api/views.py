@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Sum
+from django.db.models import Count, Exists, F, OuterRef, Sum
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -352,6 +352,28 @@ class AdminDashboardViewSet(viewsets.ViewSet):
 
     def list(self, request):
         app_users = User.objects.filter(is_superuser=False)
+        total_area_sqft = float(
+            Plot.objects.aggregate(total=Sum("area_sqft"))["total"] or 0
+        )
+        available_area_sqft = float(
+            Plot.objects.aggregate(total=Sum("available_area_sqft"))["total"] or 0
+        )
+        sold_area_sqft = sum(
+            (
+                float(o.plot.area_sqft or 0)
+                * o.fraction_units
+                / max(o.plot.total_fraction_units or 100, 1)
+            )
+            for o in Ownership.objects.filter(status="active").select_related("plot")
+        )
+        reserved_area_sqft = max(
+            0.0, round(total_area_sqft - available_area_sqft - sold_area_sqft, 2)
+        )
+        partially_booked_plots = Plot.objects.filter(
+            available_fraction_units__gt=0,
+            available_fraction_units__lt=F("total_fraction_units"),
+        ).count()
+
         data = {
             "users": {
                 "total": app_users.count(),
@@ -366,8 +388,13 @@ class AdminDashboardViewSet(viewsets.ViewSet):
                 "layouts": Layout.objects.count(),
                 "plots": Plot.objects.count(),
                 "available_plots": Plot.objects.filter(status="available").count(),
+                "partially_booked_plots": partially_booked_plots,
                 "reserved_plots": Plot.objects.filter(status="reserved").count(),
                 "sold_plots": Plot.objects.filter(status="sold").count(),
+                "total_area_sqft": round(total_area_sqft, 2),
+                "available_area_sqft": round(available_area_sqft, 2),
+                "sold_area_sqft": round(sold_area_sqft, 2),
+                "reserved_area_sqft": reserved_area_sqft,
             },
             "bookings": {
                 "total": Booking.objects.count(),

@@ -14,7 +14,13 @@ import { useSyncData } from '@/hooks/useSyncData';
 import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { adminService } from '@/services/adminService';
 import { AdminDashboardStats, Booking } from '@/types';
-import { formatCurrency, formatDate } from '@/utils/format';
+import {
+  calculateOwnedArea,
+  calculateSharePercentage,
+  formatArea,
+  formatCurrency,
+  formatDate,
+} from '@/utils/format';
 import { Card } from '@/components/common/Card';
 import { Badge, getStatusVariant } from '@/components/common/Badge';
 
@@ -54,14 +60,50 @@ export default function AdminDashboardScreen() {
     user?.username ||
     'Administrator';
 
-  const totalPlots = stats?.properties.plots || 0;
-  const availPct = totalPlots
-    ? Math.round(((stats?.properties.available_plots || 0) / totalPlots) * 100)
+  const totalAreaSqft = Number(stats?.properties.total_area_sqft || 0);
+  const soldAreaSqft = Number(stats?.properties.sold_area_sqft || 0);
+  const reservedAreaSqft = Number(stats?.properties.reserved_area_sqft || 0);
+  const availableAreaSqft = Number(stats?.properties.available_area_sqft || 0);
+
+  const soldAreaPct =
+    totalAreaSqft > 0 ? Math.round((soldAreaSqft / totalAreaSqft) * 100) : 0;
+  const reservedAreaPct =
+    totalAreaSqft > 0
+      ? Math.round((reservedAreaSqft / totalAreaSqft) * 100)
+      : 0;
+  const availAreaPct = Math.max(0, 100 - soldAreaPct - reservedAreaPct);
+
+  const totalBookingsCount = stats?.bookings.total || 0;
+  const settledBookingsCount =
+    (stats?.bookings.confirmed || 0) + (stats?.bookings.paid || 0);
+  const pendingBookingsCount =
+    (stats?.bookings.payment_pending || 0) + (stats?.bookings.pending || 0);
+  const cancelledBookingsCount = stats?.bookings.cancelled || 0;
+
+  const settledBookingsPct = totalBookingsCount
+    ? Math.round((settledBookingsCount / totalBookingsCount) * 100)
     : 0;
-  const reservedPct = totalPlots
-    ? Math.round(((stats?.properties.reserved_plots || 0) / totalPlots) * 100)
+  const pendingBookingsPct = totalBookingsCount
+    ? Math.round((pendingBookingsCount / totalBookingsCount) * 100)
     : 0;
-  const soldPct = Math.max(0, 100 - availPct - reservedPct);
+  const cancelledBookingsPct = Math.max(
+    0,
+    100 - settledBookingsPct - pendingBookingsPct
+  );
+
+  const totalPaymentsCount = stats?.payments.total || 0;
+  const paidPaymentsPct = totalPaymentsCount
+    ? Math.round(((stats?.payments.paid_count || 0) / totalPaymentsCount) * 100)
+    : 0;
+  const pendingPaymentsPct = totalPaymentsCount
+    ? Math.round(
+        ((stats?.payments.pending_count || 0) / totalPaymentsCount) * 100
+      )
+    : 0;
+  const failedPaymentsPct = Math.max(
+    0,
+    100 - paidPaymentsPct - pendingPaymentsPct
+  );
 
   return (
     <View className="flex-1 bg-[#f7f8f4]">
@@ -182,10 +224,7 @@ export default function AdminDashboardScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#c6ad78]">
                         {item.title}
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1 text-lg font-bold text-white"
-                      >
+                      <Text className="mt-1 text-base font-bold text-white">
                         {item.sub}
                       </Text>
                     </View>
@@ -225,10 +264,7 @@ export default function AdminDashboardScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#5C6B62]">
                         Lands & Layouts
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
-                      >
+                      <Text className="mt-1.5 text-xl font-bold text-[#1d4d40]">
                         {stats.properties.projects}
                       </Text>
                       <Text className="mt-1 text-[11px] font-semibold text-[#b69d68]">
@@ -243,10 +279,7 @@ export default function AdminDashboardScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#5C6B62]">
                         Total Plots
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
-                      >
+                      <Text className="mt-1.5 text-xl font-bold text-[#1d4d40]">
                         {stats.properties.plots}
                       </Text>
                       <Text className="mt-1 text-[11px] font-semibold text-[#1d4d40]">
@@ -260,10 +293,7 @@ export default function AdminDashboardScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#5C6B62]">
                         Bookings
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
-                      >
+                      <Text className="mt-1.5 text-xl font-bold text-[#1d4d40]">
                         {stats.bookings.total}
                       </Text>
                       <Text className="mt-1 text-[11px] font-semibold text-[#b69d68]">
@@ -277,10 +307,7 @@ export default function AdminDashboardScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#5C6B62]">
                         Revenue Collected
                       </Text>
-                      <Text
-                        style={SERIF_STYLE}
-                        className="mt-1.5 text-3xl font-bold text-[#1d4d40]"
-                      >
+                      <Text className="mt-1.5 text-xl font-bold text-[#1d4d40]">
                         {formatCurrency(stats.payments.paid_amount)}
                       </Text>
                       <Text className="mt-1 text-[11px] text-[#5C6B62]">
@@ -290,128 +317,200 @@ export default function AdminDashboardScreen() {
                   </View>
                 </View>
 
-                {/* Two-Column Breakdown: Plot Inventory & Bookings/Payments */}
-                <View className="mb-6 flex-col gap-4 md:flex-row">
-                  <Card className="flex-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
-                      INVENTORY & OWNERSHIP
-                    </Text>
-                    <Text
-                      style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#1d4d40]"
-                    >
-                      Plot Distribution
-                    </Text>
+                {/* Two-Column Breakdown: Land Area Distribution & Bookings/Payments Charts */}
+                <View className="mb-6 flex-col gap-4 lg:flex-row">
+                  <Card className="flex-1 p-5">
+                    <View className="flex-row items-start justify-between gap-2">
+                      <View>
+                        <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
+                          INVENTORY &amp; LAND SOLD
+                        </Text>
+                        <Text
+                          style={SERIF_STYLE}
+                          className="mt-1 text-xl font-bold text-[#1d4d40]"
+                        >
+                          Plot &amp; Area Distribution
+                        </Text>
+                      </View>
+                      <View className="rounded-full bg-[#eaf0e8] px-3 py-1">
+                        <Text className="text-[11px] font-bold text-[#1d4d40]">
+                          {formatArea(totalAreaSqft)} Total
+                        </Text>
+                      </View>
+                    </View>
 
-                    {/* Segmented Bar */}
-                    <View className="mt-4 h-2.5 w-full flex-row overflow-hidden rounded-full bg-[#EFEAE0]">
-                      {availPct > 0 && (
+                    {/* Segmented Area Bar (Sold / Reserved / Available) */}
+                    <View className="mt-4 h-3 w-full flex-row overflow-hidden rounded-full bg-[#e7ebe4]">
+                      {soldAreaPct > 0 && (
                         <View
-                          style={{ width: `${availPct}%` }}
+                          style={{ width: `${soldAreaPct}%` }}
                           className="h-full bg-[#1d4d40]"
                         />
                       )}
-                      {reservedPct > 0 && (
+                      {reservedAreaPct > 0 && (
                         <View
-                          style={{ width: `${reservedPct}%` }}
+                          style={{ width: `${reservedAreaPct}%` }}
                           className="h-full bg-[#b69d68]"
                         />
                       )}
-                      {soldPct > 0 && totalPlots > 0 && (
+                      {availAreaPct > 0 && totalAreaSqft > 0 && (
                         <View
-                          style={{ width: `${soldPct}%` }}
-                          className="h-full bg-[#8B968E]"
+                          style={{ width: `${availAreaPct}%` }}
+                          className="h-full bg-[#c9d6cc]"
                         />
                       )}
                     </View>
 
-                    <View className="mt-4 flex-row justify-between">
+                    <View className="mt-4 flex-row flex-wrap justify-between gap-3">
                       <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Available
-                        </Text>
-                        <Text className="text-sm font-extrabold text-[#1d4d40]">
-                          {stats.properties.available_plots}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Reserved
-                        </Text>
-                        <Text className="text-sm font-extrabold text-[#b69d68]">
-                          {stats.properties.reserved_plots}
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-[#1d4d40]" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Sold Area ({soldAreaPct}%)
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                          {formatArea(soldAreaSqft)}
                         </Text>
                       </View>
                       <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Sold
-                        </Text>
-                        <Text className="text-sm font-extrabold text-slate-700">
-                          {stats.properties.sold_plots}
-                        </Text>
-                      </View>
-                      <View className="items-end">
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Transferred
-                        </Text>
-                        <Text className="text-sm font-extrabold text-slate-700">
-                          {stats.ownership.transferred}
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-[#b69d68]" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Held / Pending ({reservedAreaPct}%)
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-[#b69d68]">
+                          {formatArea(reservedAreaSqft)}
                         </Text>
                       </View>
+                      <View>
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-[#c9d6cc]" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Available ({availAreaPct}%)
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-[#5C6B62]">
+                          {formatArea(availableAreaSqft)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className="mt-4 flex-row flex-wrap justify-between gap-2 border-t border-[#e7ebe4] pt-3">
+                      <Text className="text-[11px] text-[#5C6B62]">
+                        Plots: <Text className="font-bold text-[#1d4d40]">{stats.properties.available_plots}</Text> Open •{' '}
+                        <Text className="font-bold text-[#b69d68]">{stats.properties.partially_booked_plots ?? 0}</Text> Partial •{' '}
+                        <Text className="font-bold text-[#1d4d40]">{stats.properties.reserved_plots + stats.properties.sold_plots}</Text> Full •{' '}
+                        <Text className="font-bold text-slate-700">{stats.ownership.transferred}</Text> Transferred
+                      </Text>
                     </View>
                   </Card>
 
-                  <Card className="flex-1">
-                    <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
-                      SETTLEMENT PIPELINE
-                    </Text>
-                    <Text
-                      style={SERIF_STYLE}
-                      className="mt-1 text-xl font-bold text-[#1d4d40]"
-                    >
-                      Bookings & Payments
-                    </Text>
-
-                    <View className="mt-4 flex-row flex-wrap justify-between gap-3">
+                  <Card className="flex-1 p-5">
+                    <View className="flex-row items-start justify-between gap-2">
                       <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Confirmed
+                        <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
+                          SETTLEMENT PIPELINE
                         </Text>
-                        <Text className="text-sm font-extrabold text-[#1d4d40]">
-                          {stats.bookings.confirmed}
+                        <Text
+                          style={SERIF_STYLE}
+                          className="mt-1 text-xl font-bold text-[#1d4d40]"
+                        >
+                          Bookings &amp; Payments
                         </Text>
                       </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Paid Bookings
-                        </Text>
-                        <Text className="text-sm font-extrabold text-emerald-700">
-                          {stats.bookings.paid}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Pending Pay
-                        </Text>
-                        <Text className="text-sm font-extrabold text-[#b69d68]">
-                          {stats.bookings.payment_pending}
-                        </Text>
-                      </View>
-                      <View>
-                        <Text className="text-[10px] uppercase text-[#5C6B62]">
-                          Cancelled
-                        </Text>
-                        <Text className="text-sm font-extrabold text-rose-700">
-                          {stats.bookings.cancelled}
+                      <View className="rounded-full bg-[#faf3e4] px-3 py-1">
+                        <Text className="text-[11px] font-bold text-[#9a7b3e]">
+                          {totalBookingsCount} Total Bookings
                         </Text>
                       </View>
                     </View>
 
-                    <View className="mt-4 border-t border-[#EFEAE0] pt-3 flex-row justify-between">
-                      <Text className="text-xs text-[#5C6B62]">
-                        Payments: {stats.payments.paid_count} paid •{' '}
-                        {stats.payments.pending_count} pending •{' '}
-                        {stats.payments.failed_count} failed
+                    {/* Bookings Status Chart Bar */}
+                    <View className="mt-4 h-3 w-full flex-row overflow-hidden rounded-full bg-[#e7ebe4]">
+                      {settledBookingsPct > 0 && (
+                        <View
+                          style={{ width: `${settledBookingsPct}%` }}
+                          className="h-full bg-[#1d4d40]"
+                        />
+                      )}
+                      {pendingBookingsPct > 0 && (
+                        <View
+                          style={{ width: `${pendingBookingsPct}%` }}
+                          className="h-full bg-[#b69d68]"
+                        />
+                      )}
+                      {cancelledBookingsPct > 0 && totalBookingsCount > 0 && (
+                        <View
+                          style={{ width: `${cancelledBookingsPct}%` }}
+                          className="h-full bg-rose-500"
+                        />
+                      )}
+                    </View>
+
+                    <View className="mt-4 flex-row flex-wrap justify-between gap-3">
+                      <View>
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-[#1d4d40]" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Settled
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                          {settledBookingsCount}
+                        </Text>
+                      </View>
+                      <View>
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-[#b69d68]" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Pending Pay
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-[#b69d68]">
+                          {pendingBookingsCount}
+                        </Text>
+                      </View>
+                      <View>
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="h-2 w-2 rounded-full bg-rose-500" />
+                          <Text className="text-[10px] font-semibold uppercase text-[#5C6B62]">
+                            Cancelled
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-sm font-bold text-rose-700">
+                          {cancelledBookingsCount}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Payments Mini Bar + Summary */}
+                    <View className="mt-4 gap-2 border-t border-[#e7ebe4] pt-3">
+                      <View className="h-1.5 w-full flex-row overflow-hidden rounded-full bg-[#e7ebe4]">
+                        {paidPaymentsPct > 0 && (
+                          <View
+                            style={{ width: `${paidPaymentsPct}%` }}
+                            className="h-full bg-emerald-600"
+                          />
+                        )}
+                        {pendingPaymentsPct > 0 && (
+                          <View
+                            style={{ width: `${pendingPaymentsPct}%` }}
+                            className="h-full bg-[#b69d68]"
+                          />
+                        )}
+                        {failedPaymentsPct > 0 && totalPaymentsCount > 0 && (
+                          <View
+                            style={{ width: `${failedPaymentsPct}%` }}
+                            className="h-full bg-rose-500"
+                          />
+                        )}
+                      </View>
+                      <Text className="text-[11px] text-[#5C6B62]">
+                        Payments: <Text className="font-bold text-emerald-700">{stats.payments.paid_count} paid</Text> •{' '}
+                        <Text className="font-bold text-[#b69d68]">{stats.payments.pending_count} pending</Text> •{' '}
+                        <Text className="font-bold text-rose-700">{stats.payments.failed_count} failed</Text>
                       </Text>
                     </View>
                   </Card>
@@ -420,8 +519,8 @@ export default function AdminDashboardScreen() {
             )}
 
             {/* Recent Bookings */}
-            <Card>
-              <View className="mb-3 flex-row items-center justify-between">
+            <Card className="p-5">
+              <View className="mb-4 flex-row items-center justify-between">
                 <View>
                   <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                     ACTIVITY
@@ -435,7 +534,7 @@ export default function AdminDashboardScreen() {
                 </View>
                 <Pressable
                   onPress={() => router.push('/admin/bookings')}
-                  className="rounded-lg border border-[#e7ebe4] bg-[#f7f8f4] px-3 py-1.5"
+                  className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3.5 py-1.5 hover:bg-[#eaf0e8] active:opacity-80"
                 >
                   <Text className="text-xs font-bold text-[#1d4d40]">
                     View All →
@@ -448,32 +547,84 @@ export default function AdminDashboardScreen() {
                   No bookings recorded yet.
                 </Text>
               ) : (
-                recentBookings.map((b, idx) => (
-                  <View
-                    key={b.id}
-                    className={`flex-row flex-wrap items-center justify-between gap-2 py-2.5 ${
-                      idx > 0 ? 'border-t border-[#EFEAE0]' : ''
-                    }`}
-                  >
-                    <View>
-                      <Text className="text-xs font-bold text-[#1d4d40]">
-                        Booking #{b.id} • Plot #{b.plot} ({b.fraction_units} units)
-                      </Text>
-                      <Text className="text-[11px] text-[#5C6B62]">
-                        User #{b.user} • {formatDate(b.created_at)}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center gap-2.5">
-                      <Text className="text-xs font-extrabold text-[#1d4d40]">
-                        {formatCurrency(b.quoted_amount)}
-                      </Text>
-                      <Badge
-                        label={b.status}
-                        variant={getStatusVariant(b.status)}
-                      />
-                    </View>
-                  </View>
-                ))
+                <View className="gap-2.5">
+                  {recentBookings.map((b) => {
+                    const totalUnits = b.total_fraction_units || 100;
+                    const sharePct = calculateSharePercentage(
+                      b.fraction_units,
+                      totalUnits
+                    );
+                    const soldSqft = calculateOwnedArea(
+                      b.plot_area_sqft || 0,
+                      b.fraction_units,
+                      totalUnits
+                    );
+                    const plotLabel = b.plot_number || `Plot #${b.plot}`;
+                    const landLabel = [b.project_name, b.layout_name]
+                      .filter(Boolean)
+                      .join(' • ');
+                    const buyerLabel = b.username
+                      ? `@${b.username}`
+                      : `User #${b.user}`;
+                    const modeLabel =
+                      b.payment_mode === 'emi'
+                        ? `EMI (${b.emi_months || 12} mo)`
+                        : 'Full Payment';
+
+                    return (
+                      <Pressable
+                        key={b.id}
+                        onPress={() => router.push('/admin/bookings')}
+                        className="flex-col justify-between gap-3 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4]/70 p-3.5 hover:border-[#1d4d40] active:opacity-90 md:flex-row md:items-center"
+                      >
+                        <View className="flex-1 gap-1">
+                          <View className="flex-row flex-wrap items-center gap-2">
+                            <View className="rounded bg-[#1d4d40] px-2 py-0.5">
+                              <Text className="text-[10px] font-bold text-[#c6ad78]">
+                                {b.booking_ref || `BK-${b.id}`}
+                              </Text>
+                            </View>
+                            <Text className="text-sm font-bold text-[#1d4d40]">
+                              {plotLabel}
+                              {landLabel ? ` • ${landLabel}` : ''}
+                            </Text>
+                          </View>
+
+                          <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                            <Text className="text-xs font-semibold text-[#1d4d40]">
+                              {buyerLabel}
+                              {b.user_email ? ` (${b.user_email})` : ''}
+                            </Text>
+                            <Text className="text-xs text-[#5C6B62]">
+                              • {sharePct.toFixed(0)}% Share ({formatArea(soldSqft)})
+                            </Text>
+                            <Text className="text-xs text-[#5C6B62]">
+                              • {formatDate(b.created_at)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View className="flex-row flex-wrap items-center justify-between gap-2.5 md:justify-end">
+                          <View className="items-start md:items-end">
+                            <Text className="text-sm font-bold text-[#1d4d40]">
+                              {formatCurrency(b.quoted_amount)}
+                            </Text>
+                            <Text className="text-[11px] text-[#5C6B62]">
+                              {modeLabel}
+                              {b.payment_method ? ` • ${b.payment_method}` : ''}
+                              {b.invoice_id ? ` • ${b.invoice_id}` : ''}
+                            </Text>
+                          </View>
+
+                          <Badge
+                            label={b.status}
+                            variant={getStatusVariant(b.status)}
+                          />
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               )}
             </Card>
           </View>

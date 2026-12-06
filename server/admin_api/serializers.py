@@ -207,10 +207,24 @@ class AdminPaymentSerializer(serializers.ModelSerializer):
 
 
 class AdminOwnershipSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True)
+    plot_number = serializers.CharField(source="plot.plot_number", read_only=True)
+    plot_area_sqft = serializers.DecimalField(
+        source="plot.area_sqft", max_digits=10, decimal_places=2, read_only=True
+    )
+    total_fraction_units = serializers.IntegerField(
+        source="plot.total_fraction_units", read_only=True
+    )
+    project_id = serializers.SerializerMethodField()
+
     class Meta:
         model = Ownership
         fields = "__all__"
         read_only_fields = ["purchased_at"]
+
+    def get_project_id(self, obj):
+        return obj.plot.layout.project_id if obj.plot and obj.plot.layout else None
 
 
 class AdminDocumentSerializer(serializers.ModelSerializer):

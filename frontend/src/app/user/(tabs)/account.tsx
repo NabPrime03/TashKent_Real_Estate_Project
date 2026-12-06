@@ -252,10 +252,7 @@ export default function UserAccountScreen() {
                     <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {item.title}
                     </Text>
-                    <Text
-                      style={SERIF_STYLE}
-                      className="mt-1 text-lg font-bold text-[#1d4d40]"
-                    >
+                    <Text className="mt-1 text-base font-bold text-[#1d4d40]">
                       {item.sub}
                     </Text>
                   </View>

@@ -586,10 +586,7 @@ export default function LayoutDetailScreen() {
             </View>
 
             <View className="flex-row items-baseline gap-2">
-              <Text
-                style={SERIF_STYLE}
-                className="text-4xl font-bold text-[#1d4d40]"
-              >
+              <Text className="text-2xl font-bold text-[#1d4d40]">
                 {counts.total}
               </Text>
               <Text className="text-xs font-semibold text-[#5c6b62]">

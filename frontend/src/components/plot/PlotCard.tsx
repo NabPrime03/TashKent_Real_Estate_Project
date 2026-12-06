@@ -79,10 +79,7 @@ export function PlotCard({ plot, onPress }: PlotCardProps) {
             <Text className="text-[9px] font-bold uppercase tracking-[1.2px] text-[#6E7F7A]">
               Total Valuation
             </Text>
-            <Text
-              style={SERIF_STYLE}
-              className="mt-0.5 text-lg font-bold text-[#1d4d40]"
-            >
+            <Text className="mt-0.5 text-base font-bold text-[#1d4d40]">
               {formatCurrency(plot.total_price)}
             </Text>
           </View>

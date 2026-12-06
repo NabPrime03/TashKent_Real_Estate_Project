@@ -203,10 +203,7 @@ export default function BuyerRequestsScreen() {
                     <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
                       {s.label}
                     </Text>
-                    <Text
-                      style={SERIF_STYLE}
-                      className="mt-1 text-2xl font-bold text-[#1d4d40]"
-                    >
+                    <Text className="mt-1 text-xl font-bold text-[#1d4d40]">
                       {s.value}
                     </Text>
                   </View>

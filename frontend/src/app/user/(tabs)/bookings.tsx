@@ -372,10 +372,7 @@ export default function UserBookingsScreen() {
                         </Text>
                       </View>
                       <View>
-                        <Text
-                          style={SERIF_STYLE}
-                          className="text-xl font-bold text-[#1d4d40]"
-                        >
+                        <Text className="text-lg font-bold text-[#1d4d40]">
                           {projectTitle}
                         </Text>
                         {!!item.layout_name && (
@@ -688,10 +685,7 @@ export default function UserBookingsScreen() {
                         <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#c6ad78]">
                           BOOKING DETAILS
                         </Text>
-                        <Text
-                          style={SERIF_STYLE}
-                          className="mt-1 text-2xl font-semibold text-white"
-                        >
+                        <Text className="mt-1 text-xl font-bold text-white">
                           {b.plot_number || `Plot #${b.plot}`} •{' '}
                           {b.project_name || 'Verified Land'}
                         </Text>

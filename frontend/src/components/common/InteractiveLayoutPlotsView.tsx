@@ -210,7 +210,7 @@ export function InteractiveLayoutPlotsView({
                               // @ts-ignore web pointerEvents
                               pointerEvents="none"
                             >
-                              {p.plot_number}
+                              {p.plot_number.replace(/^plot\s*/i, '')}
                             </SvgText>
                           </React.Fragment>
                         );

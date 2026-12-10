@@ -12,6 +12,37 @@ import {
 } from '@/types';
 import { apiRequest, PaginatedResponse, unwrapList } from './api';
 
+async function fetchAllPages<T>(initialPath: string): Promise<T[]> {
+  const all: T[] = [];
+  let nextPath: string | null = initialPath;
+  const seen = new Set<string>();
+
+  while (nextPath && !seen.has(nextPath)) {
+    seen.add(nextPath);
+    const res: T[] | PaginatedResponse<T> = await apiRequest<
+      T[] | PaginatedResponse<T>
+    >(nextPath);
+    if (Array.isArray(res)) {
+      return res;
+    }
+    if (res && Array.isArray(res.results)) {
+      all.push(...res.results);
+    }
+    if (res && res.next) {
+      const idx = res.next.indexOf('/api/');
+      nextPath =
+        idx >= 0
+          ? res.next.slice(idx + 4)
+          : res.next.startsWith('/')
+            ? res.next
+            : null;
+    } else {
+      nextPath = null;
+    }
+  }
+  return all;
+}
+
 export const propertyService = {
   async getPublicExplore(): Promise<PublicExploreProject[]> {
     return apiRequest<PublicExploreProject[]>(
@@ -21,25 +52,16 @@ export const propertyService = {
   },
 
   async getProjects(): Promise<Project[]> {
-    const res = await apiRequest<Project[] | PaginatedResponse<Project>>(
-      '/properties/projects/'
-    );
-    return unwrapList(res);
+    return fetchAllPages<Project>('/properties/projects/');
   },
 
   async getLayouts(): Promise<Layout[]> {
-    const res = await apiRequest<Layout[] | PaginatedResponse<Layout>>(
-      '/properties/layouts/'
-    );
-    return unwrapList(res);
+    return fetchAllPages<Layout>('/properties/layouts/');
   },
 
   async getPlots(search?: string): Promise<Plot[]> {
     const query = search ? `?search=${encodeURIComponent(search)}` : '';
-    const res = await apiRequest<Plot[] | PaginatedResponse<Plot>>(
-      `/properties/plots/${query}`
-    );
-    return unwrapList(res);
+    return fetchAllPages<Plot>(`/properties/plots/${query}`);
   },
 
   async getEnrichedPlots(search?: string): Promise<EnrichedPlot[]> {

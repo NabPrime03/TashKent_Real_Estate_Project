@@ -50,6 +50,8 @@ export interface CreatePlotPayload {
   status?: 'available' | 'reserved' | 'sold' | 'blocked';
   latitude?: string | null;
   longitude?: string | null;
+  layout_polygon?: [number, number][];
+  layout_centroid?: [number, number];
 }
 
 export const adminService = {

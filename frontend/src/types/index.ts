@@ -208,6 +208,8 @@ export interface Plot {
   unit_price: number;
   available_area_sqft?: string | number;
   available_price?: string | number;
+  layout_polygon?: [number, number][];
+  layout_centroid?: [number, number];
   tour_photos?: PlotTourPhoto[];
   tour_spots?: PlotTourSpot[];
 }

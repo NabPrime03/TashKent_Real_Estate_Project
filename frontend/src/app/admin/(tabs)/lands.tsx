@@ -41,6 +41,7 @@ import {
 import { Plot3DViewer } from '@/components/plot/Plot3DViewer';
 import { PlotTourViewer } from '@/components/plot/PlotTourViewer';
 import { PlotMapViewer } from '@/components/plot/PlotMapViewer';
+import { InteractiveLayoutPlotsView } from '@/components/common/InteractiveLayoutPlotsView';
 import { useDealerCompliance } from '@/hooks/useDealerCompliance';
 import { useSyncData } from '@/hooks/useSyncData';
 
@@ -1059,230 +1060,122 @@ export default function AdminLandsScreen() {
 
                   return (
                     <>
-                      {/* Top Row: Plots on Left, Layout on Right */}
-                      <View className="mb-4 flex-col gap-4 lg:flex-row lg:items-start">
-                        {/* Left Column: Plots */}
-                        <View className="w-full lg:w-[58%]">
-                          <Card>
-                            <View className="mb-2 flex-row items-center justify-between">
-                              <Text className="text-xs font-bold text-[#1d4d40]">
-                                Plots ({modalPlots.length})
-                              </Text>
-                              <Text className="text-[10px] text-[#5c6b62]">
-                                Tap a plot to inspect
-                              </Text>
-                            </View>
-                            {modalPlots.length === 0 ? (
-                              <View className="items-center justify-center rounded-xl border border-dashed border-[#dce3da] bg-[#f7f8f4] py-12">
-                                <Text className="text-xs font-semibold text-[#5c6b62]">
-                                  No plots added to this land yet.
+                      {/* Top Row: Layout Picture (Left) + Scrollable Plots List (Right) */}
+                      <View className="mb-4">
+                        <InteractiveLayoutPlotsView
+                          layoutImageUrl={landForm.layoutImagePreview || null}
+                          plots={modalPlots}
+                          onSelectPlot={(p) => {
+                            setViewingLand(null);
+                            openPlotModal(p, false);
+                          }}
+                          renderPlotActions={(p) => (
+                            <>
+                              <Pressable
+                                onPress={() => {
+                                  setViewingLand(null);
+                                  openPlotModal(p, false);
+                                }}
+                                className="rounded bg-white px-2.5 py-1 border border-[#dce3da]"
+                              >
+                                <Text className="text-[10px] font-bold text-[#1d4d40]">
+                                  View Details
                                 </Text>
-                              </View>
-                            ) : (
-                              <View className="relative overflow-hidden rounded-xl border border-[#dce3da] bg-[#e9efe4] p-3">
-                                <View className="-mx-1 flex-row flex-wrap">
-                                  {modalPlots.map((p) => {
-                                    const bg =
-                                      p.status === 'available'
-                                        ? 'bg-[#d6e7d3]/95 border-[#9ec198]'
-                                        : p.status === 'reserved'
-                                          ? 'bg-[#f2dab2]/95 border-[#d7af6d]'
-                                          : 'bg-[#dde0df]/95 border-[#b7bcbc]';
-                                    const titleCls =
-                                      p.status === 'available'
-                                        ? 'text-[#1d4d40]'
-                                        : p.status === 'reserved'
-                                          ? 'text-[#6d4512]'
-                                          : 'text-slate-700';
-                                    const thumbUrl = p.tour_photos?.[0]?.image;
-                                    return (
-                                      <View key={p.id} className="mb-2.5 w-1/2 px-1 sm:w-1/3">
-                                        <View
-                                          className={`overflow-hidden rounded-xl border-2 ${bg}`}
-                                        >
-                                          {thumbUrl ? (
-                                            <Image
-                                              source={{ uri: thumbUrl }}
-                                              className="h-24 w-full bg-[#dce6d8]"
-                                              resizeMode="cover"
-                                            />
-                                          ) : (
-                                            <View className="h-24 w-full items-center justify-center bg-white/50">
-                                              <Text className="text-[10px] font-semibold text-[#5c6b62]">
-                                                No 360° photo
-                                              </Text>
-                                            </View>
-                                          )}
-                                          <View className="p-2.5">
-                                            <View className="flex-row items-center justify-between">
-                                              <Text
-                                                numberOfLines={1}
-                                                className={`text-xs font-extrabold ${titleCls}`}
-                                              >
-                                                {p.plot_number}
-                                              </Text>
-                                              {(p.tour_photos?.length || 0) > 0 && (
-                                                <View className="rounded bg-white/85 px-1.5 py-0.5">
-                                                  <Text className="text-[9px] font-bold text-[#1d4d40]">
-                                                    360° ({p.tour_photos?.length})
-                                                  </Text>
-                                                </View>
-                                              )}
-                                            </View>
-                                            <Text
-                                              numberOfLines={1}
-                                              className={`mt-1 text-[10px] font-semibold ${titleCls}`}
-                                            >
-                                              {formatArea(p.area_sqft)} •{' '}
-                                              {formatCurrency(p.total_price)}
-                                            </Text>
-                                            <View className="mt-2 flex-row gap-1">
-                                              <Pressable
-                                                onPress={() => {
-                                                  setViewingLand(null);
-                                                  openPlotModal(p, false);
-                                                }}
-                                                className="flex-1 items-center rounded bg-white/90 py-1"
-                                              >
-                                                <Text className="text-[10px] font-bold text-[#1d4d40]">
-                                                  View
-                                                </Text>
-                                              </Pressable>
-                                              <Pressable
-                                                onPress={() => handleTogglePlotStatus(p)}
-                                                className="flex-1 items-center rounded bg-white/90 py-1"
-                                              >
-                                                <Text className="text-[10px] font-bold text-slate-700">
-                                                  {p.status === 'available'
-                                                    ? 'Block'
-                                                    : 'Unblock'}
-                                                </Text>
-                                              </Pressable>
-                                              <Pressable
-                                                onPress={() => handleDeletePlot(p)}
-                                                className="items-center rounded bg-white/90 px-1.5 py-1"
-                                              >
-                                                <Text className="text-[10px] font-bold text-rose-700">
-                                                  Del
-                                                </Text>
-                                              </Pressable>
-                                            </View>
-                                          </View>
-                                        </View>
-                                      </View>
-                                    );
-                                  })}
-                                </View>
-                              </View>
-                            )}
-                          </Card>
-                        </View>
-
-                        {/* Right Column: Layout */}
-                        <View className="w-full lg:w-[42%]">
-                          <Card>
-                            <View className="mb-2 flex-row items-center justify-between">
-                              <Text className="text-xs font-bold text-[#1d4d40]">
-                                Layout Masterplan
-                              </Text>
-                              {landForm.layoutName ? (
-                                <Text className="text-[10px] font-semibold text-[#5C6B62]">
-                                  {landForm.layoutName}
+                              </Pressable>
+                              <Pressable
+                                onPress={() => handleTogglePlotStatus(p)}
+                                className="rounded bg-white px-2.5 py-1 border border-[#dce3da]"
+                              >
+                                <Text className="text-[10px] font-bold text-slate-700">
+                                  {p.status === 'available' ? 'Block' : 'Unblock'}
                                 </Text>
-                              ) : null}
-                            </View>
-                            {landForm.layoutImagePreview ? (
-                              <Image
-                                source={{ uri: landForm.layoutImagePreview }}
-                                className="h-72 w-full rounded-xl bg-[#dce6d8] lg:h-80"
-                                resizeMode="contain"
-                              />
-                            ) : (
-                              <View className="h-60 w-full items-center justify-center rounded-xl border border-dashed border-[#dce3da] bg-[#f7f8f4]">
-                                <Text className="text-xs font-semibold text-[#5C6B62]">
-                                  No layout masterplan uploaded
+                              </Pressable>
+                              <Pressable
+                                onPress={() => handleDeletePlot(p)}
+                                className="rounded bg-white px-2 py-1 border border-rose-200"
+                              >
+                                <Text className="text-[10px] font-bold text-rose-700">
+                                  Del
                                 </Text>
-                              </View>
-                            )}
-
-                            {/* Basic Land Details under Layout Masterplan */}
-                            {(() => {
-                              const totalLandAreaSqft = modalPlots.reduce(
-                                (sum, p) => sum + Number(p.area_sqft || 0),
-                                0
-                              );
-                              const totalLandValue = modalPlots.reduce(
-                                (sum, p) => sum + Number(p.total_price || 0),
-                                0
-                              );
-                              const availCount = modalPlots.filter(
-                                (p) => p.status === 'available'
-                              ).length;
-                              const soldCount = modalPlots.filter(
-                                (p) => p.status === 'sold'
-                              ).length;
-                              const remainingSqft = Math.max(
-                                0,
-                                totalLandAreaSqft - totalSqftHeld
-                              );
-
-                              return (
-                                <View className="mt-3 border-t border-[#EFEAE0] pt-3">
-                                  <View className="flex-row flex-wrap gap-2">
-                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
-                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
-                                        Total Plots
-                                      </Text>
-                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
-                                        {modalPlots.length}
-                                      </Text>
-                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
-                                        {availCount} avail • {soldCount} sold
-                                      </Text>
-                                    </View>
-
-                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
-                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
-                                        Total Land Area
-                                      </Text>
-                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
-                                        {formatArea(totalLandAreaSqft)}
-                                      </Text>
-                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
-                                        {formatArea(remainingSqft)} remaining
-                                      </Text>
-                                    </View>
-
-                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
-                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
-                                        Area Sold / Held
-                                      </Text>
-                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
-                                        {formatArea(totalSqftHeld)}
-                                      </Text>
-                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
-                                        {uniqueHolders} shareholder{uniqueHolders === 1 ? '' : 's'}
-                                      </Text>
-                                    </View>
-
-                                    <View className="min-w-[46%] flex-1 rounded-xl border border-[#e7ebe4] bg-[#f7f8f4] p-2.5">
-                                      <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
-                                        Total Valuation
-                                      </Text>
-                                      <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
-                                        {formatCurrency(totalLandValue)}
-                                      </Text>
-                                      <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
-                                        {viewingLand.status === 'active' ? 'Live' : 'Draft'}
-                                      </Text>
-                                    </View>
-                                  </View>
-                                </View>
-                              );
-                            })()}
-                          </Card>
-                        </View>
+                              </Pressable>
+                            </>
+                          )}
+                        />
                       </View>
+
+                      {/* Land Summary KPIs */}
+                      {(() => {
+                        const totalLandAreaSqft = modalPlots.reduce(
+                          (sum, p) => sum + Number(p.area_sqft || 0),
+                          0
+                        );
+                        const totalLandValue = modalPlots.reduce(
+                          (sum, p) => sum + Number(p.total_price || 0),
+                          0
+                        );
+                        const availCount = modalPlots.filter(
+                          (p) => p.status === 'available'
+                        ).length;
+                        const soldCount = modalPlots.filter(
+                          (p) => p.status === 'sold'
+                        ).length;
+                        const remainingSqft = Math.max(
+                          0,
+                          totalLandAreaSqft - totalSqftHeld
+                        );
+
+                        return (
+                          <View className="mb-4 flex-row flex-wrap gap-2">
+                            <View className="min-w-[140px] flex-1 rounded-xl border border-[#e7ebe4] bg-white p-3">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Total Plots
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {modalPlots.length}
+                              </Text>
+                              <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                {availCount} avail • {soldCount} sold
+                              </Text>
+                            </View>
+
+                            <View className="min-w-[140px] flex-1 rounded-xl border border-[#e7ebe4] bg-white p-3">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Total Land Area
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {formatArea(totalLandAreaSqft)}
+                              </Text>
+                              <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                {formatArea(remainingSqft)} remaining
+                              </Text>
+                            </View>
+
+                            <View className="min-w-[140px] flex-1 rounded-xl border border-[#e7ebe4] bg-white p-3">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Area Sold / Held
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {formatArea(totalSqftHeld)}
+                              </Text>
+                              <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                {uniqueHolders} shareholder{uniqueHolders === 1 ? '' : 's'}
+                              </Text>
+                            </View>
+
+                            <View className="min-w-[140px] flex-1 rounded-xl border border-[#e7ebe4] bg-white p-3">
+                              <Text className="text-[10px] font-bold uppercase tracking-[0.8px] text-[#5C6B62]">
+                                Total Valuation
+                              </Text>
+                              <Text className="mt-0.5 text-sm font-bold text-[#1d4d40]">
+                                {formatCurrency(totalLandValue)}
+                              </Text>
+                              <Text className="mt-0.5 text-[10px] text-[#5C6B62]">
+                                {viewingLand.status === 'active' ? 'Live' : 'Draft'}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })()}
 
                       {/* Below: Shareholders in This Land */}
                       <Card className="mb-4">
@@ -1882,174 +1775,47 @@ export default function AdminLandsScreen() {
                   </View>
                 )}
 
-                <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[#dce3da] bg-white p-4">
-                  <TextInput
-                    value={modalPlotSearch}
-                    onChangeText={setModalPlotSearch}
-                    placeholder="Search plot # (e.g. P-12)..."
-                    placeholderTextColor="#8B968F"
-                    className="min-w-[180px] flex-1 rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-2 text-xs text-[#1d4d40]"
-                  />
-                  <View className="flex-row flex-wrap gap-1.5">
-                    {(
-                      [
-                        {
-                          key: 'all',
-                          label: `All (${plotsModalAllPlots.length})`,
-                          activeCls: 'bg-[#1d4d40] border-[#1d4d40]',
-                          idleCls: 'bg-[#f7f8f4] border-[#dce3da]',
-                          activeText: 'text-white',
-                          idleText: 'text-[#1d4d40]',
-                        },
-                        {
-                          key: 'available',
-                          label: `Available (${
-                            plotsModalAllPlots.filter(
-                              (p) => p.status === 'available'
-                            ).length
-                          })`,
-                          activeCls: 'bg-[#2d6a4f] border-[#2d6a4f]',
-                          idleCls: 'bg-[#eaf0e8] border-[#b5cfb0]',
-                          activeText: 'text-white',
-                          idleText: 'text-[#2d6a4f]',
-                        },
-                        {
-                          key: 'reserved',
-                          label: `Booked (${
-                            plotsModalAllPlots.filter(
-                              (p) => p.status === 'reserved'
-                            ).length
-                          })`,
-                          activeCls: 'bg-[#9a6521] border-[#9a6521]',
-                          idleCls: 'bg-[#fdf3e3] border-[#e2c28d]',
-                          activeText: 'text-white',
-                          idleText: 'text-[#9a6521]',
-                        },
-                        {
-                          key: 'sold',
-                          label: `Sold / Blocked (${
-                            plotsModalAllPlots.filter(
-                              (p) =>
-                                p.status === 'sold' || p.status === 'blocked'
-                            ).length
-                          })`,
-                          activeCls: 'bg-slate-600 border-slate-600',
-                          idleCls: 'bg-slate-100 border-slate-300',
-                          activeText: 'text-white',
-                          idleText: 'text-slate-600',
-                        },
-                      ] as const
-                    ).map((f) => {
-                      const active = modalPlotStatus === f.key;
-                      return (
+                <ScrollView className="p-4">
+                  <InteractiveLayoutPlotsView
+                    layoutImageUrl={plotsModalLayout?.layout_image || null}
+                    plots={plotsModalAllPlots}
+                    emptyText='No plots added yet. Tap "+ Add Plot" above.'
+                    onSelectPlot={(p) => {
+                      closePlotsModal();
+                      openPlotModal(p, false);
+                    }}
+                    renderPlotActions={(p) => (
+                      <>
                         <Pressable
-                          key={f.key}
-                          onPress={() => setModalPlotStatus(f.key)}
-                          className={`rounded-full border px-2.5 py-1 ${
-                            active ? f.activeCls : f.idleCls
-                          }`}
+                          onPress={() => {
+                            closePlotsModal();
+                            openPlotModal(p, false);
+                          }}
+                          className="rounded border border-[#dce3da] bg-white px-2.5 py-1"
                         >
-                          <Text
-                            className={`text-[11px] font-bold ${
-                              active ? f.activeText : f.idleText
-                            }`}
-                          >
-                            {f.label}
+                          <Text className="text-[10px] font-bold text-[#1d4d40]">
+                            View Details
                           </Text>
                         </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <ScrollView className="p-4">
-                  {plotsModalFiltered.length === 0 ? (
-                    <View className="items-center py-10">
-                      <Text className="text-xs font-semibold text-[#5C6B62]">
-                        {plotsModalAllPlots.length === 0
-                          ? 'No plots added yet. Tap "+ Add Plot" above.'
-                          : 'No plots match your search or filter.'}
-                      </Text>
-                    </View>
-                  ) : (
-                    <View className="flex-row flex-wrap gap-2.5 pb-4">
-                      {plotsModalFiltered.map((p) => {
-                        const cardStyle =
-                          p.status === 'available'
-                            ? 'bg-[#d6e7d3] border-[#9ec198]'
-                            : p.status === 'reserved'
-                              ? 'bg-[#f2dab2] border-[#d7af6d]'
-                              : 'bg-[#dde0df] border-[#b7bcbc]';
-                        const titleStyle =
-                          p.status === 'available'
-                            ? 'text-[#1d4d40]'
-                            : p.status === 'reserved'
-                              ? 'text-[#6d4512]'
-                              : 'text-slate-700';
-
-                        return (
-                          <View
-                            key={p.id}
-                            className={`w-[48%] rounded-xl border-2 p-2.5 sm:w-[31.5%] md:w-[18.8%] ${cardStyle}`}
-                          >
-                            <View className="flex-row items-center justify-between">
-                              <Text
-                                numberOfLines={1}
-                                className={`text-xs font-extrabold ${titleStyle}`}
-                              >
-                                {p.plot_number}
-                              </Text>
-                              {(p.tour_photos?.length || 0) > 0 && (
-                                <View className="rounded bg-white/80 px-1.5 py-0.5">
-                                  <Text className="text-[9px] font-bold text-[#1d4d40]">
-                                    360°
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-                            <Text
-                              numberOfLines={1}
-                              className={`mt-1 text-[10px] font-semibold ${titleStyle}`}
-                            >
-                              {formatArea(p.area_sqft)} •{' '}
-                              {formatCurrency(p.total_price)}
-                            </Text>
-                            <View className="mt-2 flex-row gap-1">
-                              <Pressable
-                                onPress={() => {
-                                  closePlotsModal();
-                                  openPlotModal(p, false);
-                                }}
-                                className="flex-1 items-center rounded bg-white/90 py-1"
-                              >
-                                <Text className="text-[10px] font-bold text-[#1d4d40]">
-                                  View
-                                </Text>
-                              </Pressable>
-                              <Pressable
-                                onPress={() => handleTogglePlotStatus(p)}
-                                className="flex-1 items-center rounded bg-white/90 py-1"
-                              >
-                                <Text className="text-[10px] font-bold text-slate-700">
-                                  {p.status === 'available'
-                                    ? 'Block'
-                                    : 'Unblock'}
-                                </Text>
-                              </Pressable>
-                              <Pressable
-                                onPress={() => handleDeletePlot(p)}
-                                className="items-center rounded bg-white/90 px-1.5 py-1"
-                              >
-                                <Text className="text-[10px] font-bold text-rose-700">
-                                  Del
-                                </Text>
-                              </Pressable>
-                            </View>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  )}
+                        <Pressable
+                          onPress={() => handleTogglePlotStatus(p)}
+                          className="rounded border border-[#dce3da] bg-white px-2.5 py-1"
+                        >
+                          <Text className="text-[10px] font-bold text-slate-700">
+                            {p.status === 'available' ? 'Block' : 'Unblock'}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleDeletePlot(p)}
+                          className="rounded border border-rose-200 bg-white px-2 py-1"
+                        >
+                          <Text className="text-[10px] font-bold text-rose-700">
+                            Del
+                          </Text>
+                        </Pressable>
+                      </>
+                    )}
+                  />
                 </ScrollView>
               </>
             )}

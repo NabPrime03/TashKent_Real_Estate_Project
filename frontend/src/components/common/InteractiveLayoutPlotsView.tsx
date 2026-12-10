@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Image,
   Platform,
@@ -72,6 +72,16 @@ export function InteractiveLayoutPlotsView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [hoveredPlotId, setHoveredPlotId] = useState<number | null>(null);
   const [leftBoxHeight, setLeftBoxHeight] = useState<number>(0);
+  const plotsScrollRef = useRef<ScrollView>(null);
+  const plotOffsetsRef = useRef(new Map<number, number>());
+
+  const handleLayoutPlotHover = (plotId: number) => {
+    setHoveredPlotId(plotId);
+    const offset = plotOffsetsRef.current.get(plotId);
+    if (offset !== undefined) {
+      plotsScrollRef.current?.scrollTo({ y: offset, animated: true });
+    }
+  };
 
   const counts = useMemo(() => {
     const available = plots.filter((p) => p.status === 'available').length;
@@ -191,7 +201,7 @@ export function InteractiveLayoutPlotsView({
                               onPress={() => onSelectPlot(p)}
                               // @ts-ignore web pointer events
                               onClick={() => onSelectPlot(p)}
-                              onMouseEnter={() => setHoveredPlotId(p.id)}
+                              onMouseEnter={() => handleLayoutPlotHover(p.id)}
                               onMouseLeave={() =>
                                 setHoveredPlotId((cur) =>
                                   cur === p.id ? null : cur
@@ -322,6 +332,7 @@ export function InteractiveLayoutPlotsView({
         </View>
 
         <ScrollView
+          ref={plotsScrollRef}
           className="flex-1"
           showsVerticalScrollIndicator={true}
           contentContainerStyle={{ gap: 8, paddingBottom: 8 }}
@@ -347,6 +358,9 @@ export function InteractiveLayoutPlotsView({
               return (
                 <Pressable
                   key={p.id}
+                  onLayout={(e) =>
+                    plotOffsetsRef.current.set(p.id, e.nativeEvent.layout.y)
+                  }
                   onPress={() => onSelectPlot(p)}
                   // @ts-ignore web hover
                   onMouseEnter={() => setHoveredPlotId(p.id)}
@@ -354,16 +368,20 @@ export function InteractiveLayoutPlotsView({
                     setHoveredPlotId((cur) => (cur === p.id ? null : cur))
                   }
                   className={`rounded-xl border px-3.5 py-2.5 transition-colors ${colors.cardCls} ${
-                    isHovered ? 'ring-2 ring-[#1d4d40]/40' : ''
+                    isHovered ? 'bg-[#808000]/80' : ''
                   }`}
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <View className="flex-row items-center gap-2">
-                      <Text className="text-sm font-extrabold text-[#1d4d40]">
+                      <Text className={`text-sm font-extrabold text-[#1d4d40]
+                        ${isHovered ? 'text-[#ffffff]' : ''
+                        }`}>
                         {p.plot_number}
                       </Text>
                       {p.facing ? (
-                        <Text className="text-[11px] font-medium text-[#5C6B62]">
+                        <Text className={`text-[11px] font-medium text-[#5C6B62]
+                        ${isHovered ? 'text-[#ffffff]' : ''
+                        }`}>
                           • {p.facing}
                         </Text>
                       ) : null}
@@ -376,13 +394,17 @@ export function InteractiveLayoutPlotsView({
                   </View>
 
                   <View className="mt-1.5 flex-row flex-wrap items-center justify-between gap-2">
-                    <Text className="text-xs font-semibold text-[#2d4a3e]">
+                    <Text className={`text-xs font-semibold text-[#2d4a3e]
+                    ${isHovered ? 'text-[#ffffff]' : ''
+                    }`}>
                       {formatArea(p.area_sqft)}
                       {p.status === 'available' && totalUnits > 0
                         ? ` • ${formatArea(availArea)} left`
                         : ''}
                     </Text>
-                    <Text className="text-xs font-extrabold text-[#1d4d40]">
+                    <Text className={`text-xs font-extrabold text-[#1d4d40]
+                    ${isHovered ? 'text-[#ffffff]' : ''
+                    } `}>
                       {formatCurrency(p.total_price)}
                     </Text>
                   </View>

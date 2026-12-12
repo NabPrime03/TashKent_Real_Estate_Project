@@ -368,7 +368,7 @@ export function InteractiveLayoutPlotsView({
                     setHoveredPlotId((cur) => (cur === p.id ? null : cur))
                   }
                   className={`rounded-xl border px-3.5 py-2.5 transition-colors ${colors.cardCls} ${
-                    isHovered ? 'bg-[#808000]/80' : ''
+                    isHovered ? 'bg-[#808000]/90' : ''
                   }`}
                 >
                   <View className="flex-row items-center justify-between gap-2">

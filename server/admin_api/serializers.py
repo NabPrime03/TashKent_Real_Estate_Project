@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.db import transaction
 from rest_framework import serializers
 from users.models import User
 from properties.models import Project, LandDocumentAccessLog, BuyerRequest, Layout, Plot
@@ -60,6 +63,20 @@ class AdminProjectSerializer(serializers.ModelSerializer):
         model = Project
         fields = "__all__"
         read_only_fields = ["created_at"]
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        project = super().update(instance, validated_data)
+        rate = project.price_per_sqft
+
+        if rate is None:
+            return project
+
+        for plot in Plot.objects.filter(layout__project=project):
+            plot.total_price = (plot.area_sqft * rate).quantize(Decimal("0.01"))
+            plot.save(update_fields=["total_price"])
+
+        return project
 
 
 class AdminLayoutSerializer(serializers.ModelSerializer):

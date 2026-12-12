@@ -1,11 +1,19 @@
+import hashlib
+import hmac
+
+from django.conf import settings
 from django.db import transaction
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
+
 from bookings.models import Booking
-from notifications.utils import notify_admins
-from .gateway import check_gateway_payment_status, process_gateway_payment
+from .gateway import (
+    check_gateway_payment_status,
+    get_razorpay_client,
+    process_gateway_payment,
+)
 from .models import Payment, SavedPaymentMethod
 from .serializers import PaymentSerializer, SavedPaymentMethodSerializer
 from .services import (
@@ -16,9 +24,25 @@ from .services import (
 )
 
 
+class PaymentGatewayUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Razorpay is not configured."
+    default_code = "payment_gateway_unavailable"
+
+
+def create_emi_plan_if_needed(booking, payment, payment_mode, emi_months):
+    if payment_mode == "emi" and emi_months:
+        create_emi_plan_for_booking(
+            booking,
+            emi_months,
+            autopay_enabled=False,
+            initial_payment=payment,
+        )
+
+
 class SavedPaymentMethodViewSet(viewsets.ModelViewSet):
     serializer_class = SavedPaymentMethodSerializer
-    http_method_names = ['get', 'post', 'delete', 'head', 'options']
+    http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
         return SavedPaymentMethod.objects.filter(user=self.request.user)
@@ -29,151 +53,184 @@ class SavedPaymentMethodViewSet(viewsets.ModelViewSet):
 
 class PaymentViewSet(viewsets.ModelViewSet):
     serializer_class = PaymentSerializer
-    http_method_names = ['get', 'post', 'head', 'options']
+    http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
         return Payment.objects.filter(user=self.request.user).select_related(
-            'booking', 'booking__plot', 'saved_payment_method'
+            "booking", "booking__plot", "saved_payment_method"
+        )
+
+    @action(detail=False, methods=["get"], url_path="gateway-config")
+    def gateway_config(self, request):
+        configured = bool(
+            settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET
+        )
+        return Response(
+            {
+                "provider": "razorpay",
+                "enabled": configured,
+                "key_id": settings.RAZORPAY_KEY_ID if configured else "",
+            }
         )
 
     @transaction.atomic
     def create(self, request, *args, **kwargs):
-        booking_id = request.data.get('booking')
-        b = (
-            Booking.objects.select_related('plot')
+        if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
+            raise PaymentGatewayUnavailable()
+
+        booking_id = request.data.get("booking")
+        booking = (
+            Booking.objects.select_related("plot")
             .filter(pk=booking_id, user=request.user)
             .first()
         )
-        if not b:
-            raise ValidationError('Booking not found.')
-        if b.status != 'payment_pending':
-            raise ValidationError('Booking is not awaiting payment.')
-        if b.payments.filter(status__in=['pending', 'paid']).exists():
-            raise ValidationError('Payment already exists for this booking.')
+        if not booking:
+            raise ValidationError("Booking not found.")
+        if booking.status != "payment_pending":
+            raise ValidationError("Booking is not awaiting payment.")
 
-        payment_method = str(request.data.get('payment_method') or '').strip()[:50]
-        payment_mode = 'emi' if request.data.get('payment_mode') == 'emi' else 'full'
-        raw_emi = request.data.get('emi_months')
-        emi_months = int(raw_emi) if payment_mode == 'emi' and raw_emi else None
-        autopay_enabled = bool(request.data.get('autopay_enabled', False))
-        reference_number = str(request.data.get('reference_number') or '').strip()[:120]
+        existing_payment = (
+            booking.payments.filter(status="pending")
+            .order_by("-id")
+            .first()
+        )
+        if existing_payment:
+            if (
+                existing_payment.provider == "razorpay"
+                and existing_payment.provider_order_id
+            ):
+                data = PaymentSerializer(existing_payment).data
+                data["gateway"] = {
+                    "gateway_connected": True,
+                    "status": "pending",
+                    "code": "ORDER_REUSED",
+                    "message": "Continue the existing Razorpay Checkout.",
+                    "provider_order_id": existing_payment.provider_order_id,
+                    "key_id": settings.RAZORPAY_KEY_ID,
+                    "order_id": existing_payment.provider_order_id,
+                    "amount": int(existing_payment.amount * 100),
+                    "currency": settings.RAZORPAY_CURRENCY,
+                }
+                return Response(data, status=status.HTTP_200_OK)
+            raise ValidationError(
+                "A payment is already in progress for this booking."
+            )
+        if booking.payments.filter(status="paid").exists():
+            raise ValidationError("Payment already exists for this booking.")
 
-        saved_method_obj = None
-        saved_method_id = request.data.get('saved_method_id')
-        if saved_method_id:
-            saved_method_obj = SavedPaymentMethod.objects.filter(
-                pk=saved_method_id, user=request.user
-            ).first()
-
-        # Save masked payment method if requested (CVV is never persisted)
-        if (
-            not saved_method_obj
-            and request.data.get('save_method')
-            and isinstance(request.data.get('saved_method'), dict)
-        ):
-            sm = request.data['saved_method']
-            m_type = sm.get('method_type')
-            label = str(sm.get('label') or '').strip()[:120]
-            if m_type in ('upi', 'card', 'netbanking', 'bank') and label:
-                saved_method_obj, _ = SavedPaymentMethod.objects.get_or_create(
-                    user=request.user,
-                    method_type=m_type,
-                    label=label,
-                    defaults={
-                        'title': str(sm.get('title') or m_type.upper())[:80],
-                        'badge': str(sm.get('badge') or m_type.upper())[:20],
-                        'expiry': str(sm.get('expiry') or '')[:10],
-                        'bank_name': str(sm.get('bank_name') or '')[:100],
-                    },
-                )
-
+        payment_mode = (
+            "emi" if request.data.get("payment_mode") == "emi" else "full"
+        )
+        raw_emi = request.data.get("emi_months")
+        emi_months = (
+            int(raw_emi)
+            if payment_mode == "emi" and raw_emi
+            else None
+        )
         charge_amount = (
-            calculate_monthly_emi(b.quoted_amount, emi_months)
-            if payment_mode == 'emi' and emi_months
-            else b.quoted_amount
+            calculate_monthly_emi(booking.quoted_amount, emi_months)
+            if payment_mode == "emi" and emi_months
+            else booking.quoted_amount
         )
 
         payment = Payment.objects.create(
-            booking=b,
+            booking=booking,
             user=request.user,
             amount=charge_amount,
-            status='pending',
-            provider='not_integrated',
-            payment_method=payment_method,
+            status="pending",
+            provider="razorpay",
+            payment_method="razorpay_checkout",
             payment_mode=payment_mode,
             emi_months=emi_months,
-            autopay_enabled=autopay_enabled if payment_mode == 'emi' else False,
-            saved_payment_method=saved_method_obj,
-            reference_number=reference_number,
+            autopay_enabled=False,
         )
-
-        if payment_mode == 'emi' and emi_months:
-            create_emi_plan_for_booking(
-                b,
-                emi_months,
-                autopay_enabled=autopay_enabled,
-                saved_payment_method=saved_method_obj,
-                initial_payment=payment,
-            )
-
+        create_emi_plan_if_needed(
+            booking,
+            payment,
+            payment_mode,
+            emi_months,
+        )
         gateway_result = process_gateway_payment(payment, request.data)
-        gw_status = gateway_result.get('status', 'pending')
-
-        if gw_status == 'paid':
-            payment.provider_order_id = gateway_result.get('provider_order_id', '')
+        gateway_status = gateway_result.get("status", "pending")
+        if gateway_status == "paid":
             mark_payment_paid(
-                payment, gateway_result.get('provider_payment_id', '')
+                payment,
+                gateway_result.get("provider_payment_id", ""),
             )
-        elif gw_status == 'failed':
+        if gateway_status == "failed":
             mark_payment_failed(payment)
-        else:
-            notify_admins(
-                category='payment',
-                target_page='bookings',
-                target_type='booking',
-                target_id=b.id,
-                title=f'Payment Pending ({b.booking_ref or f"BK-{b.id}"})',
-                message=f'{request.user.username} submitted {payment_method or "payment"} ({payment_mode.upper()}) for Plot #{b.plot.plot_number}.',
-            )
 
         data = PaymentSerializer(payment).data
-        data['gateway'] = gateway_result
+        data["gateway"] = gateway_result
         return Response(data, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def verify(self, request, pk=None):
+        payment = self.get_object()
+        order_id = str(request.data.get("razorpay_order_id") or "")
+        payment_id = str(request.data.get("razorpay_payment_id") or "")
+        signature = str(request.data.get("razorpay_signature") or "")
+
+        if not order_id or not payment_id or not signature:
+            raise ValidationError("Missing Razorpay verification fields.")
+        if payment.provider != "razorpay":
+            raise ValidationError("This payment was not created with Razorpay.")
+        if order_id != payment.provider_order_id:
+            raise ValidationError("Razorpay order does not match this payment.")
+
+        expected_signature = hmac.new(
+            settings.RAZORPAY_KEY_SECRET.encode(),
+            f"{order_id}|{payment_id}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(expected_signature, signature):
+            raise ValidationError("Invalid Razorpay payment signature.")
+
+        provider_payment = get_razorpay_client().payment.fetch(payment_id)
+        if provider_payment["order_id"] != payment.provider_order_id:
+            raise ValidationError("Razorpay payment belongs to another order.")
+        expected_amount = int(payment.amount * 100)
+        if (
+            int(provider_payment["amount"]) != expected_amount
+            or provider_payment["currency"] != settings.RAZORPAY_CURRENCY
+        ):
+            raise ValidationError(
+                "Razorpay payment amount or currency mismatch."
+            )
+
+        payment.provider_payment_id = payment_id
+        payment.save(update_fields=["provider_payment_id", "updated_at"])
+        if provider_payment["status"] == "captured":
+            mark_payment_paid(payment, payment_id)
+        elif provider_payment["status"] == "failed":
+            mark_payment_failed(payment)
+
+        return Response(PaymentSerializer(payment).data)
+
+    @action(detail=True, methods=["post"])
     @transaction.atomic
     def check_status(self, request, pk=None):
         payment = self.get_object()
         gateway_result = check_gateway_payment_status(payment)
-        gw_status = gateway_result.get('status', payment.status)
-        if gw_status == 'paid' and payment.status != 'paid':
+        gateway_status = gateway_result.get("status", payment.status)
+        if gateway_status == "paid" and payment.status != "paid":
             mark_payment_paid(
-                payment, gateway_result.get('provider_payment_id', '')
+                payment,
+                gateway_result.get("provider_payment_id", ""),
             )
-        elif gw_status == 'failed' and payment.status == 'pending':
+        elif gateway_status == "failed" and payment.status == "pending":
             mark_payment_failed(payment)
+
         data = PaymentSerializer(payment).data
-        data['gateway'] = gateway_result
+        data["gateway"] = gateway_result
         return Response(data)
 
-    @action(detail=True, methods=['post'])
-    @transaction.atomic
-    def demo_confirm(self, request, pk=None):
-        payment = self.get_object()
-        if payment.status == 'paid':
-            return Response(PaymentSerializer(payment).data)
-        mark_payment_paid(payment, f'DEMO-{payment.id}')
-        return Response(PaymentSerializer(payment).data)
 
-
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def webhook(request):
-    # Provider-specific signature verification must be implemented when gateway is selected.
     return Response(
-        {
-            'received': True,
-            'message': 'Webhook placeholder. Add provider signature verification before production use.',
-        },
-        status=status.HTTP_200_OK,
+        {"detail": "Razorpay webhook processing is disabled."},
+        status=status.HTTP_501_NOT_IMPLEMENTED,
     )

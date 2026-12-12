@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -20,10 +18,10 @@ import {
   EnrichedPlot,
   PaymentMode,
   PaymentWithGateway,
-  SavedPaymentMethod,
 } from '@/types';
 import { propertyService } from '@/services/propertyService';
 import { bookingService } from '@/services/bookingService';
+import { openRazorpayCheckout } from '@/services/razorpayCheckout';
 import { showAlert } from '@/utils/alert';
 import {
   calculateMonthlyEmi,
@@ -33,19 +31,10 @@ import {
   formatCurrency,
 } from '@/utils/format';
 import { LottieBox } from '@/components/common/LottieBox';
-import { SavedPaymentsModal } from '@/components/common/SavedPaymentsModal';
 
 import { SERIF_STYLE } from '@/constants/theme';
 
-type MethodType = 'upi' | 'card' | 'netbanking' | 'bank';
 type FlowPhase = 'select' | 'processing' | 'success' | 'pending' | 'failed';
-
-const BANK_OPTIONS = [
-  'HDFC Bank',
-  'ICICI Bank',
-  'State Bank of India',
-  'Axis Bank',
-];
 
 export default function PlotPaymentScreen() {
   const { plotId, units, paymentMode: modeParam, emiMonths: emiParam } =
@@ -62,56 +51,26 @@ export default function PlotPaymentScreen() {
 
   const [plot, setPlot] = useState<EnrichedPlot | null>(null);
   const [loading, setLoading] = useState(true);
-  const [savedMethods, setSavedMethods] = useState<SavedPaymentMethod[]>([]);
-  const [manageSavedOpen, setManageSavedOpen] = useState(false);
-
-  // Selected method state
-  const [selectedSavedId, setSelectedSavedId] = useState<number | null>(null);
-  const [savedCardCvv, setSavedCardCvv] = useState('');
-  const [activeType, setActiveType] = useState<MethodType | null>('upi');
-  const [saveMethod, setSaveMethod] = useState(true);
-  const [autoPayEnabled, setAutoPayEnabled] = useState(false);
-
-  // Method-specific inputs
-  const [upiId, setUpiId] = useState('');
-  const [netBank, setNetBank] = useState(BANK_OPTIONS[0]);
-  const [bankRef, setBankRef] = useState('');
-
-  // Add New Card Modal
-  const [addCardOpen, setAddCardOpen] = useState(false);
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const [cardHolder, setCardHolder] = useState('');
-  const [pendingNewCard, setPendingNewCard] = useState<{
-    last4: string;
-    expiry: string;
-  } | null>(null);
-
-  // Processing & Outcome
   const [phase, setPhase] = useState<FlowPhase>('select');
   const [processingMsg, setProcessingMsg] = useState(
     'Creating booking reservation...'
   );
-  const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState('');
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
   const [createdPayment, setCreatedPayment] =
     useState<PaymentWithGateway | null>(null);
-  const [chosenLabel, setChosenLabel] = useState('UPI');
 
   const loadInitial = useCallback(async () => {
     if (!plotId) return;
     try {
-      const [plotData, saved] = await Promise.all([
-        propertyService.getEnrichedPlotById(plotId),
-        bookingService.getSavedPaymentMethods().catch(() => []),
-      ]);
+      const plotData = await propertyService.getEnrichedPlotById(plotId);
       setPlot(plotData);
-      setSavedMethods(saved);
-      if (saved.length > 0) {
-        setSelectedSavedId(saved[0].id);
-        setActiveType(null);
-      }
+    } catch (error) {
+      showAlert(
+        'Unable to load payment',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+      router.back();
     } finally {
       setLoading(false);
     }
@@ -145,117 +104,106 @@ export default function PlotPaymentScreen() {
   const dueNowAmount =
     paymentMode === 'emi' ? emiDetails.monthlyEmi : payableAmount;
 
-  const buildSavePayload = () => {
-    if (selectedSavedId || !saveMethod || !activeType) return undefined;
-    if (activeType === 'upi') {
-      const clean = upiId.trim();
-      if (!clean) return undefined;
-      return {
-        method_type: 'upi' as const,
-        title: 'Saved UPI ID',
-        badge: 'UPI',
-        label: clean,
-      };
+  const launchCheckout = async (payment: PaymentWithGateway) => {
+    const gateway = payment.gateway;
+    if (
+      !gateway?.key_id ||
+      !gateway.order_id ||
+      !gateway.amount ||
+      !gateway.currency
+    ) {
+      throw new Error('Checkout order details were not returned by the server.');
     }
-    if (activeType === 'card' && pendingNewCard) {
-      return {
-        method_type: 'card' as const,
-        title: 'Saved Card',
-        badge: 'CARD',
-        label: `Card ending in ...${pendingNewCard.last4}`,
-        expiry: pendingNewCard.expiry,
-      };
-    }
-    if (activeType === 'netbanking') {
-      return {
-        method_type: 'netbanking' as const,
-        title: 'Saved Net Banking',
-        badge: 'BANK',
-        label: netBank,
-        bank_name: netBank,
-      };
-    }
-    return undefined;
-  };
 
-  const resolveSelectedLabel = (): {
-    methodKey: string;
-    display: string;
-  } | null => {
-    if (selectedSavedId) {
-      const sm = savedMethods.find((m) => m.id === selectedSavedId);
-      if (!sm) return null;
-      if (sm.method_type === 'card' && savedCardCvv.trim().length < 3) {
-        showAlert('CVV Required', 'Please enter the CVV for your saved card.');
-        return null;
-      }
-      return { methodKey: sm.method_type, display: `${sm.title} (${sm.label})` };
-    }
-    if (!activeType) {
-      showAlert('Select Payment Method', 'Please select a payment method.');
-      return null;
-    }
-    if (activeType === 'upi') {
-      if (!upiId.trim()) {
-        showAlert('UPI ID Required', 'Please enter your UPI ID.');
-        return null;
-      }
-      return { methodKey: 'upi', display: `UPI (${upiId.trim()})` };
-    }
-    if (activeType === 'card') {
-      if (!pendingNewCard) {
-        showAlert('Card Required', 'Please click "+ Add New Card" to enter your card details.');
-        return null;
-      }
-      return {
-        methodKey: 'card',
-        display: `Card (•••• ${pendingNewCard.last4})`,
-      };
-    }
-    if (activeType === 'netbanking') {
-      return { methodKey: 'netbanking', display: `Net Banking (${netBank})` };
-    }
-    if (!bankRef.trim()) {
-      showAlert('Reference Required', 'Please enter your UTR / Reference number.');
-      return null;
-    }
-    return {
-      methodKey: 'bank_transfer',
-      display: `Bank Transfer (${bankRef.trim()})`,
+    setPhase('processing');
+    setProcessingMsg('Opening secure Razorpay Checkout...');
+    setCheckoutError('');
+
+    const result = await openRazorpayCheckout({
+      key: gateway.key_id,
+      order_id: gateway.order_id,
+      amount: gateway.amount,
+      currency: gateway.currency,
+      name: 'Tashkent Real Estate',
+      description:
+        paymentMode === 'emi'
+          ? `EMI installment for ${plot.plot_number}`
+          : `Plot ${plot.plot_number} payment`,
+    });
+
+    setProcessingMsg('Verifying payment with the server...');
+    const verifiedPayment = await bookingService.verifyPayment(
+      payment.id,
+      result
+    );
+    const updatedPayment: PaymentWithGateway = {
+      ...payment,
+      ...verifiedPayment,
+      gateway,
     };
+    setCreatedPayment(updatedPayment);
+
+    if (verifiedPayment.status === 'paid') {
+      setPhase('success');
+    } else if (verifiedPayment.status === 'failed') {
+      setPhase('failed');
+    } else {
+      setPhase('pending');
+      setCheckoutError(
+        'Razorpay has not confirmed the payment yet. You can reopen Checkout to try again.'
+      );
+    }
   };
 
   const handlePayNow = async () => {
-    const selected = resolveSelectedLabel();
-    if (!selected) return;
+    if (Platform.OS !== 'web') {
+      showAlert(
+        'Web checkout required',
+        'Razorpay Checkout is set up for the website. Native app payments need a separate Razorpay SDK integration.'
+      );
+      return;
+    }
 
-    setChosenLabel(selected.display);
     setPhase('processing');
-    setProcessingMsg('Creating booking reservation...');
+    setProcessingMsg('Checking payment availability...');
+    setCheckoutError('');
+    let bookingForAttempt = createdBooking;
+    let paymentForAttempt: PaymentWithGateway | null = null;
 
     try {
-      const booking = await bookingService.createBooking(plot.id, fractionUnits);
-      setCreatedBooking(booking);
+      const gatewayConfig = await bookingService.getPaymentGatewayConfig();
+      if (!gatewayConfig.enabled) {
+        setPhase('select');
+        showAlert(
+          'Payments unavailable',
+          'Razorpay test keys are not configured on the server yet.'
+        );
+        return;
+      }
 
-      setProcessingMsg(`Connecting via ${selected.display}...`);
-      const savedMethodPayload = buildSavePayload();
-      const paymentRes = await bookingService.createPayment(booking.id, {
-        payment_method: selected.methodKey,
-        payment_mode: paymentMode,
-        emi_months: paymentMode === 'emi' ? emiMonths : undefined,
-        autopay_enabled: paymentMode === 'emi' ? autoPayEnabled : false,
-        saved_method_id: selectedSavedId || undefined,
-        reference_number:
-          !selectedSavedId && activeType === 'bank'
-            ? bankRef.trim()
-            : undefined,
-        save_method: !!savedMethodPayload,
-        saved_method: savedMethodPayload,
-      });
-      setCreatedPayment(paymentRes);
+      setProcessingMsg('Creating booking reservation...');
+      if (!bookingForAttempt) {
+        bookingForAttempt = await bookingService.createBooking(
+          plot.id,
+          fractionUnits
+        );
+        setCreatedBooking(bookingForAttempt);
+      }
+
+      setProcessingMsg('Creating a secure Razorpay order...');
+      paymentForAttempt = await bookingService.createPayment(
+        bookingForAttempt.id,
+        {
+          payment_method: 'razorpay_checkout',
+          payment_mode: paymentMode,
+          emi_months: paymentMode === 'emi' ? emiMonths : undefined,
+          autopay_enabled: false,
+        }
+      );
+      setCreatedPayment(paymentForAttempt);
 
       await bookingService.saveLocalAgreement({
-        bookingId: booking.id,
+        bookingId: bookingForAttempt.id,
         plotId: plot.id,
         acceptedAt: new Date().toISOString(),
         lockYears: 3,
@@ -264,40 +212,178 @@ export default function PlotPaymentScreen() {
         monthlyEmi: paymentMode === 'emi' ? emiDetails.monthlyEmi : undefined,
       });
 
-      const gw = paymentRes.gateway;
-      if (gw && !gw.gateway_connected) {
-        setGatewayNotice(gw.message);
+      await launchCheckout(paymentForAttempt);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to process payment.';
+      if (paymentForAttempt) {
+        setCreatedPayment(paymentForAttempt);
+        setPhase('pending');
+        setCheckoutError(message);
+      } else if (bookingForAttempt) {
+        setCreatedBooking(bookingForAttempt);
+        setPhase('pending');
+        setCheckoutError(message);
+      } else {
+        setPhase('select');
+        setCheckoutError(message);
       }
+      showAlert('Checkout not completed', message);
+    }
+  };
 
-      if (gw?.status === 'paid') {
+  const handleResumeCheckout = async () => {
+    if (!createdPayment) return;
+    try {
+      await launchCheckout(createdPayment);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to open Checkout.';
+      setPhase('pending');
+      setCheckoutError(message);
+      showAlert('Checkout not completed', message);
+    }
+  };
+
+  const handleCheckPaymentStatus = async () => {
+    if (!createdPayment) return;
+    try {
+      const updatedPayment = await bookingService.checkPaymentStatus(
+        createdPayment.id
+      );
+      setCreatedPayment({
+        ...createdPayment,
+        ...updatedPayment,
+        gateway: createdPayment.gateway,
+      });
+      if (updatedPayment.status === 'paid') {
         setPhase('success');
-      } else if (gw?.status === 'failed') {
+      } else if (updatedPayment.status === 'failed') {
         setPhase('failed');
       } else {
-        setPhase('pending');
+        setCheckoutError(
+          'Razorpay has not confirmed a captured payment yet. You can reopen Checkout if you did not finish paying.'
+        );
       }
-    } catch (err: any) {
-      setPhase('select');
-      showAlert('Payment Failed', err?.message || 'Unable to process payment.');
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to check payment.';
+      setCheckoutError(message);
+      showAlert('Status check failed', message);
     }
   };
 
-  const handleUseNewCard = () => {
-    const digits = cardNumber.replace(/\D/g, '');
-    if (digits.length < 12) {
-      showAlert('Invalid Card', 'Please enter a valid card number.');
-      return;
-    }
-    if (!cardExpiry.trim() || cardCvv.trim().length < 3) {
-      showAlert('Card Details Required', 'Please enter expiry and CVV.');
-      return;
-    }
-    setPendingNewCard({
-      last4: digits.slice(-4),
-      expiry: cardExpiry.trim(),
-    });
-    setAddCardOpen(false);
-  };
+  const goToBookings = () => router.replace('/user/(tabs)/bookings');
+
+  if (phase === 'processing') {
+    return (
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4] px-6">
+        <LottieBox source={paymentLoadingAnim} style={{ width: 220, height: 220 }} />
+        <Text
+          style={SERIF_STYLE}
+          className="mt-4 text-2xl font-bold text-[#1d4d40]"
+        >
+          Secure checkout
+        </Text>
+        <Text className="mt-2 text-center text-sm text-[#5C6B62]">
+          {processingMsg}
+        </Text>
+      </View>
+    );
+  }
+
+  if (phase === 'success') {
+    return (
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4] px-6">
+        <LottieBox source={paymentSuccessAnim} style={{ width: 220, height: 220 }} />
+        <Text
+          style={SERIF_STYLE}
+          className="mt-4 text-center text-3xl font-bold text-[#1d4d40]"
+        >
+          Payment verified
+        </Text>
+        <Text className="mt-2 text-center text-sm text-[#5C6B62]">
+          Your payment was confirmed by Razorpay. Your booking is being updated.
+        </Text>
+        <Pressable
+          onPress={goToBookings}
+          className="mt-8 rounded-xl bg-[#1d4d40] px-8 py-4"
+        >
+          <Text className="font-bold text-white">View My Bookings</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (phase === 'failed') {
+    return (
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4] px-6">
+        <LottieBox source={paymentFailedAnim} style={{ width: 220, height: 220 }} />
+        <Text
+          style={SERIF_STYLE}
+          className="mt-4 text-center text-3xl font-bold text-[#1d4d40]"
+        >
+          Payment not completed
+        </Text>
+        <Text className="mt-2 text-center text-sm text-[#5C6B62]">
+          Razorpay reported that this payment failed. You can return to your
+          bookings and contact the team for another attempt.
+        </Text>
+        <Pressable
+          onPress={goToBookings}
+          className="mt-8 rounded-xl bg-[#1d4d40] px-8 py-4"
+        >
+          <Text className="font-bold text-white">View My Bookings</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (phase === 'pending') {
+    return (
+      <View className="flex-1 items-center justify-center bg-[#f7f8f4] px-6">
+        <LottieBox source={paymentPendingAnim} style={{ width: 220, height: 220 }} />
+        <Text
+          style={SERIF_STYLE}
+          className="mt-4 text-center text-3xl font-bold text-[#1d4d40]"
+        >
+          Payment pending
+        </Text>
+        <Text className="mt-2 max-w-lg text-center text-sm text-[#5C6B62]">
+          {checkoutError ||
+            'Your payment has not been confirmed yet. Do not make a second booking; you can reopen the same secure checkout.'}
+        </Text>
+        {createdPayment && (
+          <Pressable
+            onPress={handleCheckPaymentStatus}
+            className="mt-6 rounded-xl border border-[#1d4d40] px-8 py-4"
+          >
+            <Text className="font-bold text-[#1d4d40]">
+              Check Payment Status
+            </Text>
+          </Pressable>
+        )}
+        {createdPayment?.gateway?.order_id ? (
+          <Pressable
+            onPress={handleResumeCheckout}
+            className="mt-3 rounded-xl bg-[#1d4d40] px-8 py-4"
+          >
+            <Text className="font-bold text-white">Open Checkout Again</Text>
+          </Pressable>
+        ) : createdBooking ? (
+          <Pressable
+            onPress={handlePayNow}
+            className="mt-6 rounded-xl bg-[#1d4d40] px-8 py-4"
+          >
+            <Text className="font-bold text-white">Retry Secure Checkout</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={goToBookings} className="mt-4 px-6 py-3">
+          <Text className="font-bold text-[#1d4d40]">View My Bookings</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#f7f8f4]">
@@ -305,766 +391,155 @@ export default function PlotPaymentScreen() {
         className="flex-1 px-4 sm:px-6 lg:px-8"
         contentContainerStyle={{ paddingTop: 24, paddingBottom: 48 }}
       >
-        <View className="mx-auto w-full max-w-[1440px]">
-          {/* STEP 3: SELECT PAYMENT METHOD */}
-          {phase === 'select' && (
-            <View className="gap-4">
-              <Pressable
-                onPress={() => router.back()}
-                className="self-start rounded-full border border-[#dce3da] bg-white px-4 py-2"
-              >
-                <Text className="text-xs font-bold text-[#1d4d40]">
-                  ← Back to Agreement
-                </Text>
-              </Pressable>
+        <View className="mx-auto w-full max-w-[1120px] gap-6">
+          <Pressable
+            onPress={() => router.back()}
+            className="self-start rounded-full border border-[#dce3da] bg-white px-4 py-2"
+          >
+            <Text className="text-xs font-bold text-[#1d4d40]">
+              ← Back to Agreement
+            </Text>
+          </Pressable>
 
-              <View className="flex-col gap-6 lg:flex-row lg:items-start">
-                {/* Left Column: Saved Payment Methods + Payment Options */}
-                <View className="flex-1 gap-3">
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-xl font-bold text-[#1d4d40]">
-                      Saved Payment Methods
-                    </Text>
-                    <Pressable
-                      onPress={() => setManageSavedOpen(true)}
-                      className="flex-row items-center gap-1.5 rounded-full border border-[#dce3da] bg-white px-3 py-1.5"
-                    >
-                      <CreditCard size={14} color="#1d4d40" strokeWidth={2} />
-                      <Text className="text-xs font-bold text-[#1d4d40]">
-                        Manage ({savedMethods.length})
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  {savedMethods.map((m) => {
-                    const active = selectedSavedId === m.id;
-                    return (
-                      <Pressable
-                        key={m.id}
-                        onPress={() => {
-                          setSelectedSavedId(m.id);
-                          setActiveType(null);
-                        }}
-                        className={`flex-row flex-wrap items-center justify-between gap-3 rounded-xl p-4 ${
-                          active
-                            ? 'border-2 border-[#1d4d40] bg-[#eaf0e8]/55'
-                            : 'border border-[#dce3da] bg-white'
-                        }`}
-                      >
-                        <View className="flex-row items-start gap-3">
-                          <View
-                            className={`mt-0.5 h-4 w-4 rounded-full bg-white ${
-                              active
-                                ? 'border-4 border-[#1d4d40]'
-                                : 'border border-slate-400'
-                            }`}
-                          />
-                          <View>
-                            <Text className="text-sm font-bold text-[#1d4d40]">
-                              {m.title}
-                            </Text>
-                            <View className="mt-1 flex-row items-center gap-2">
-                              <View className="rounded border border-slate-200 bg-white px-1.5 py-0.5">
-                                <Text className="text-[10px] font-extrabold text-[#1d4d40]">
-                                  {m.badge || m.method_type.toUpperCase()}
-                                </Text>
-                              </View>
-                              <Text className="text-xs text-[#5C6B62]">
-                                {m.label}
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-
-                        {m.method_type === 'card' && active && (
-                          <View className="rounded-lg border border-[#dce3da] bg-white px-2.5 py-1">
-                            <Text className="text-[10px] font-semibold text-[#5C6B62]">
-                              CVV
-                            </Text>
-                            <TextInput
-                              value={savedCardCvv}
-                              onChangeText={setSavedCardCvv}
-                              placeholder="•••"
-                              secureTextEntry
-                              maxLength={4}
-                              keyboardType="number-pad"
-                              className="w-12 py-0.5 text-xs font-bold text-[#1d4d40]"
-                            />
-                          </View>
-                        )}
-                      </Pressable>
-                    );
-                  })}
-
-                  {/* Expandable New Payment Methods */}
-                  {/* 1. UPI */}
-                  <View
-                    className={`overflow-hidden rounded-xl bg-white ${
-                      activeType === 'upi'
-                        ? 'border-2 border-[#1d4d40]'
-                        : 'border border-[#dce3da]'
-                    }`}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        setSelectedSavedId(null);
-                        setActiveType('upi');
-                      }}
-                      className="flex-row items-center gap-3 p-4"
-                    >
-                      <View
-                        className={`h-4 w-4 rounded-full bg-white ${
-                          activeType === 'upi'
-                            ? 'border-4 border-[#1d4d40]'
-                            : 'border border-slate-400'
-                        }`}
-                      />
-                      <Text className="text-sm font-semibold text-[#1d4d40]">
-                        UPI (GPay, PhonePe, Paytm)
-                      </Text>
-                    </Pressable>
-                    {activeType === 'upi' && (
-                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
-                        <TextInput
-                          value={upiId}
-                          onChangeText={setUpiId}
-                          placeholder="UPI ID (e.g. rajat1@okaxis)"
-                          autoCapitalize="none"
-                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#1d4d40]"
-                        />
-                        <Pressable
-                          onPress={() => setSaveMethod((v) => !v)}
-                          className="flex-row items-center gap-2"
-                        >
-                          <View
-                            className={`h-4 w-4 items-center justify-center rounded border ${
-                              saveMethod
-                                ? 'border-[#1d4d40] bg-[#1d4d40]'
-                                : 'border-slate-400 bg-white'
-                            }`}
-                          >
-                            {saveMethod && (
-                              <Text className="text-[10px] font-bold text-white">
-                                ✓
-                              </Text>
-                            )}
-                          </View>
-                          <Text className="text-xs font-medium text-[#5C6B62]">
-                            Secure &amp; save this UPI ID for future payments
-                          </Text>
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* 2. Credit / Debit Card (Add New Card Modal) */}
-                  <View
-                    className={`overflow-hidden rounded-xl bg-white ${
-                      activeType === 'card'
-                        ? 'border-2 border-[#1d4d40]'
-                        : 'border border-[#dce3da]'
-                    }`}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        setSelectedSavedId(null);
-                        setActiveType('card');
-                      }}
-                      className="flex-row items-center gap-3 p-4"
-                    >
-                      <View
-                        className={`h-4 w-4 rounded-full bg-white ${
-                          activeType === 'card'
-                            ? 'border-4 border-[#1d4d40]'
-                            : 'border border-slate-400'
-                        }`}
-                      />
-                      <Text className="text-sm font-semibold text-[#1d4d40]">
-                        Credit / Debit Card
-                      </Text>
-                    </Pressable>
-                    {activeType === 'card' && (
-                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
-                        {pendingNewCard && (
-                          <View className="flex-row items-center justify-between rounded-lg border border-[#1d4d40]/30 bg-[#f7f8f4] px-3 py-2.5">
-                            <View>
-                              <Text className="text-xs font-bold text-[#1d4d40]">
-                                Card ending in ...{pendingNewCard.last4}
-                              </Text>
-                              <Text className="text-[11px] text-[#5C6B62]">
-                                Expires {pendingNewCard.expiry} • Ready to pay
-                              </Text>
-                            </View>
-                            <Pressable onPress={() => setAddCardOpen(true)}>
-                              <Text className="text-xs font-bold text-[#1d4d40] underline">
-                                Edit
-                              </Text>
-                            </Pressable>
-                          </View>
-                        )}
-                        <Pressable
-                          onPress={() => setAddCardOpen(true)}
-                          className="items-center rounded-lg border border-dashed border-[#1d4d40]/40 bg-[#f7f8f4] px-3 py-2.5"
-                        >
-                          <Text className="text-xs font-bold text-[#1d4d40]">
-                            {pendingNewCard
-                              ? '+ Add Another Card'
-                              : '+ Add New Card'}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* 3. Net Banking */}
-                  <View
-                    className={`overflow-hidden rounded-xl bg-white ${
-                      activeType === 'netbanking'
-                        ? 'border-2 border-[#1d4d40]'
-                        : 'border border-[#dce3da]'
-                    }`}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        setSelectedSavedId(null);
-                        setActiveType('netbanking');
-                      }}
-                      className="flex-row items-center gap-3 p-4"
-                    >
-                      <View
-                        className={`h-4 w-4 rounded-full bg-white ${
-                          activeType === 'netbanking'
-                            ? 'border-4 border-[#1d4d40]'
-                            : 'border border-slate-400'
-                        }`}
-                      />
-                      <Text className="text-sm font-semibold text-[#1d4d40]">
-                        Net Banking
-                      </Text>
-                    </Pressable>
-                    {activeType === 'netbanking' && (
-                      <View className="gap-3 border-t border-[#dce3da] px-4 pb-4 pt-3">
-                        <View className="flex-row flex-wrap gap-2">
-                          {BANK_OPTIONS.map((bank) => {
-                            const active = netBank === bank;
-                            return (
-                              <Pressable
-                                key={bank}
-                                onPress={() => setNetBank(bank)}
-                                className={`rounded-lg border px-3 py-2 ${
-                                  active
-                                    ? 'border-[#1d4d40] bg-[#1d4d40]'
-                                    : 'border-[#dce3da] bg-[#f7f8f4]'
-                                }`}
-                              >
-                                <Text
-                                  className={`text-xs font-semibold ${
-                                    active ? 'text-white' : 'text-[#1d4d40]'
-                                  }`}
-                                >
-                                  {bank}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                        <Pressable
-                          onPress={() => setSaveMethod((v) => !v)}
-                          className="flex-row items-center gap-2"
-                        >
-                          <View
-                            className={`h-4 w-4 items-center justify-center rounded border ${
-                              saveMethod
-                                ? 'border-[#1d4d40] bg-[#1d4d40]'
-                                : 'border-slate-400 bg-white'
-                            }`}
-                          >
-                            {saveMethod && (
-                              <Text className="text-[10px] font-bold text-white">
-                                ✓
-                              </Text>
-                            )}
-                          </View>
-                          <Text className="text-xs font-medium text-[#5C6B62]">
-                            Secure &amp; save preferred bank
-                          </Text>
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* 4. Bank Transfer (NEFT / RTGS) */}
-                  <View
-                    className={`overflow-hidden rounded-xl bg-white ${
-                      activeType === 'bank'
-                        ? 'border-2 border-[#1d4d40]'
-                        : 'border border-[#dce3da]'
-                    }`}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        setSelectedSavedId(null);
-                        setActiveType('bank');
-                      }}
-                      className="flex-row items-center gap-3 p-4"
-                    >
-                      <View
-                        className={`h-4 w-4 rounded-full bg-white ${
-                          activeType === 'bank'
-                            ? 'border-4 border-[#1d4d40]'
-                            : 'border border-slate-400'
-                        }`}
-                      />
-                      <Text className="text-sm font-semibold text-[#1d4d40]">
-                        Bank Transfer (NEFT / RTGS)
-                      </Text>
-                    </Pressable>
-                    {activeType === 'bank' && (
-                      <View className="border-t border-[#dce3da] px-4 pb-4 pt-3">
-                        <TextInput
-                          value={bankRef}
-                          onChangeText={setBankRef}
-                          placeholder="UTR / Reference Number (e.g. UTR9823712389)"
-                          className="rounded-lg border border-[#dce3da] bg-white px-3 py-2.5 text-xs text-[#1d4d40]"
-                        />
-                      </View>
-                    )}
-                  </View>
-
-                  {/* AutoPay Toggle (EMI Only) */}
-                  {paymentMode === 'emi' && (
-                    <Pressable
-                      onPress={() => setAutoPayEnabled((v) => !v)}
-                      className="flex-row items-center justify-between rounded-xl border border-[#dce3da] bg-white p-4"
-                    >
-                      <View className="flex-1 pr-3">
-                        <Text className="text-sm font-bold text-[#1d4d40]">
-                          Enable AutoPay (UPI AutoPay / e-Mandate)
-                        </Text>
-                        <Text className="mt-0.5 text-xs text-[#5C6B62]">
-                          Automatically debit monthly EMI installments on the due date
-                        </Text>
-                      </View>
-                      <View
-                        className={`h-5 w-5 items-center justify-center rounded border ${
-                          autoPayEnabled
-                            ? 'border-[#1d4d40] bg-[#1d4d40]'
-                            : 'border-slate-400 bg-white'
-                        }`}
-                      >
-                        {autoPayEnabled && (
-                          <Text className="text-xs font-bold text-white">
-                            ✓
-                          </Text>
-                        )}
-                      </View>
-                    </Pressable>
-                  )}
-                </View>
-
-                {/* Right Column: Sticky Order Summary */}
-                <View className="w-full rounded-2xl border border-[#dce3da] bg-white p-5 lg:w-[340px]">
-                  <Text className="text-base font-bold text-[#1d4d40]">
-                    Order Summary
-                  </Text>
-
-                  <View className="mt-4 flex-row items-center gap-3 border-b border-[#f0f3ee] pb-4">
-                    <View className="h-11 w-11 items-center justify-center rounded-xl bg-[#1d4d40]">
-                      <Text className="text-xs font-bold text-[#c6ad78]">
-                        P{plot.plot_number.match(/\d+/)?.[0] || plot.id}
-                      </Text>
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-sm font-bold text-[#1d4d40]">
-                        Plot #{plot.plot_number} •{' '}
-                        {plot.project_obj?.name || 'Land'}
-                      </Text>
-                      <Text className="text-xs text-[#5C6B62]">
-                        {sharePct.toFixed(0)}% Share ({formatArea(ownedArea)})
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View className="mt-4 gap-2.5">
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#5C6B62]">
-                        {paymentMode === 'emi'
-                          ? `First EMI (${emiMonths} mo)`
-                          : 'Share Subtotal'}
-                      </Text>
-                      <Text className="text-xs font-semibold text-[#1d4d40]">
-                        {formatCurrency(dueNowAmount)}
-                      </Text>
-                    </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#5C6B62]">
-                        Platform Fee
-                      </Text>
-                      <Text className="text-xs font-semibold text-[#1d4d40]">
-                        ₹0
-                      </Text>
-                    </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#5C6B62]">
-                        3-Year Covenant
-                      </Text>
-                      <Text className="text-xs font-semibold text-emerald-700">
-                        Included
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View className="mt-4 flex-row items-center justify-between border-t border-[#f0f3ee] pt-4">
-                    <Text className="text-sm font-bold text-[#1d4d40]">
-                      Total
-                    </Text>
-                    <Text className="text-xl font-extrabold text-[#1d4d40]">
-                      {formatCurrency(dueNowAmount)}
-                      {paymentMode === 'emi' ? '/mo' : ''}
-                    </Text>
-                  </View>
-
-                  <Pressable
-                    onPress={handlePayNow}
-                    className="mt-4 flex-row items-center justify-center gap-2 rounded-xl bg-[#1d4d40] px-4 py-3.5 active:opacity-90"
-                  >
-                    <Lock size={15} color="#ffffff" strokeWidth={2} />
-                    <Text className="text-sm font-bold text-white">
-                      Pay {formatCurrency(dueNowAmount)}
-                      {paymentMode === 'emi' ? '/mo' : ''}
-                    </Text>
-                  </Pressable>
-
-                  <View className="mt-3 flex-row items-center justify-center gap-1.5">
-                    <ShieldCheck size={14} color="#5C6B62" strokeWidth={2} />
-                    <Text className="text-[11px] text-[#5C6B62]">
-                      256-bit SSL Secure Checkout
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* STEP 4A: PROCESSING */}
-          {phase === 'processing' && (
-            <View className="mx-auto w-full max-w-xl items-center rounded-2xl border border-[#dce3da] bg-white p-8">
-              <LottieBox animationData={paymentLoadingAnim} loop size={170} />
-              <Text className="mt-2 text-xl font-bold text-[#1d4d40]">
-                Processing Your Payment...
-              </Text>
-              <Text className="mt-1.5 text-center text-xs text-[#5C6B62]">
-                {processingMsg}
-              </Text>
-            </View>
-          )}
-
-          {/* STEP 4B: PENDING */}
-          {phase === 'pending' && (
-            <View className="mx-auto w-full max-w-xl rounded-2xl border border-amber-200 bg-white p-7">
-              <View className="items-center">
-                <LottieBox
-                  animationData={paymentPendingAnim}
-                  loop
-                  size={130}
-                />
-                <Text className="text-xs font-bold uppercase tracking-wider text-amber-700">
-                  PAYMENT PENDING
-                </Text>
+          <View className="flex-col gap-6 lg:flex-row lg:items-start">
+            <View className="flex-1 gap-5 rounded-2xl border border-[#dce3da] bg-white p-5 sm:p-7">
+              <View>
                 <Text
                   style={SERIF_STYLE}
-                  className="mt-1 text-2xl font-semibold text-[#1d4d40]"
+                  className="text-2xl font-bold text-[#1d4d40]"
                 >
-                  Awaiting Confirmation
+                  Pay securely
                 </Text>
-                <Text className="mt-2 text-center text-xs text-[#5C6B62]">
-                  Your reservation is held under{' '}
-                  {createdBooking?.booking_ref || `BK-${createdBooking?.id}`}{' '}
-                  while settlement is verified. We will notify you in My
-                  Bookings once confirmed.
+                <Text className="mt-2 text-sm leading-6 text-[#5C6B62]">
+                  Razorpay Checkout securely collects your payment details.
+                  Choose an available UPI app, card, or netbanking option in
+                  Checkout.
                 </Text>
               </View>
 
-              <View className="mt-5 gap-2.5 rounded-xl bg-[#f7f8f4] p-4">
-                <View className="flex-row justify-between">
-                  <Text className="text-xs text-[#5C6B62]">
-                    Booking Reference
-                  </Text>
-                  <Text className="text-xs font-bold text-[#1d4d40]">
-                    {createdBooking?.booking_ref || `BK-${createdBooking?.id}`}
-                  </Text>
-                </View>
-                <View className="flex-row justify-between">
-                  <Text className="text-xs text-[#5C6B62]">Payment Method</Text>
-                  <Text className="text-xs font-bold text-[#1d4d40]">
-                    {chosenLabel}
-                  </Text>
-                </View>
-                <View className="flex-row justify-between">
-                  <Text className="text-xs text-[#5C6B62]">Status</Text>
-                  <Text className="text-xs font-bold text-amber-700">
-                    Pending Verification
-                  </Text>
-                </View>
-              </View>
-
-              <View className="mt-5 flex-row flex-wrap justify-center gap-3">
-                <Pressable
-                  onPress={() => router.replace('/user/bookings')}
-                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
-                >
-                  <Text className="text-xs font-bold text-white">
-                    Go to My Bookings →
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.replace('/user/layouts')}
-                  className="rounded-xl border border-[#dce3da] px-4 py-3"
-                >
-                  <Text className="text-xs font-bold text-[#1d4d40]">
-                    Browse Plots
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-
-          {/* STEP 4C: SUCCESS */}
-          {phase === 'success' && (
-            <View className="mx-auto w-full max-w-xl rounded-2xl border border-emerald-200 bg-white p-7">
-              <View className="flex-row items-center gap-3">
-                <LottieBox
-                  animationData={paymentSuccessAnim}
-                  loop={false}
-                  size={72}
-                />
+              <View className="flex-row items-start gap-3 rounded-xl bg-[#f3f6f1] p-4">
+                <ShieldCheck size={20} color="#1d4d40" />
                 <View className="flex-1">
-                  <Text className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    PAYMENT SUCCESSFUL
+                  <Text className="text-sm font-bold text-[#1d4d40]">
+                    Payment details stay with Razorpay
                   </Text>
-                  <Text
-                    style={SERIF_STYLE}
-                    className="text-2xl font-semibold text-[#1d4d40]"
-                  >
-                    Ownership Confirmed!
+                  <Text className="mt-1 text-xs leading-5 text-[#5C6B62]">
+                    Card numbers, CVV, and UPI credentials are entered only in
+                    Razorpay Checkout and are not stored by this site.
                   </Text>
                 </View>
               </View>
 
-              <View className="mt-4 gap-2 rounded-xl bg-[#f7f8f4] p-4">
-                <Text className="text-xs font-bold text-[#1d4d40]">
-                  {createdBooking?.booking_ref} • {createdPayment?.invoice_id}
-                </Text>
-                <Text className="text-xs text-[#5C6B62]">
-                  You now own {sharePct.toFixed(0)}% ({formatArea(ownedArea)})
-                  of Plot #{plot.plot_number}.
-                </Text>
-              </View>
-
-              <View className="mt-5 flex-row flex-wrap gap-3">
-                <Pressable
-                  onPress={() => router.replace('/user/bookings')}
-                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
-                >
-                  <Text className="text-xs font-bold text-white">
-                    Go to My Bookings →
+              {paymentMode === 'emi' && (
+                <View className="rounded-xl border border-[#e5e9e2] p-4">
+                  <Text className="text-sm font-bold text-[#1d4d40]">
+                    EMI schedule
                   </Text>
-                </Pressable>
+                  <Text className="mt-2 text-sm text-[#5C6B62]">
+                    {emiMonths} monthly installments of{' '}
+                    <Text className="font-bold text-[#1d4d40]">
+                      {formatCurrency(emiDetails.monthlyEmi)}
+                    </Text>
+                  </Text>
+                  <Text className="mt-1 text-xs text-[#738078]">
+                    Only the first installment is charged now. Future
+                    installments are not collected automatically; AutoPay is
+                    not configured.
+                  </Text>
+                </View>
+              )}
+
+              {checkoutError ? (
+                <Text className="text-sm text-red-700">{checkoutError}</Text>
+              ) : null}
+
+              <Pressable
+                onPress={handlePayNow}
+                className="flex-row items-center justify-center gap-2 rounded-xl bg-[#1d4d40] px-5 py-4"
+              >
+                <Lock size={16} color="#fff" />
+                <Text className="font-bold text-white">
+                  Pay {formatCurrency(dueNowAmount)} with Razorpay
+                </Text>
+              </Pressable>
+
+              <View className="flex-row items-center justify-center gap-2">
+                <CreditCard size={14} color="#738078" />
+                <Text className="text-xs text-[#738078]">
+                  Secure payment processing by Razorpay
+                </Text>
               </View>
             </View>
-          )}
 
-          {/* STEP 4D: FAILED */}
-          {phase === 'failed' && (
-            <View className="mx-auto w-full max-w-xl items-center rounded-2xl border border-rose-200 bg-white p-7">
-              <LottieBox
-                animationData={paymentFailedAnim}
-                loop={false}
-                size={130}
-              />
-              <Text className="text-xs font-bold uppercase tracking-wider text-rose-700">
-                PAYMENT FAILED
-              </Text>
+            <View className="w-full gap-4 rounded-2xl border border-[#dce3da] bg-white p-5 lg:w-[360px]">
               <Text
                 style={SERIF_STYLE}
-                className="mt-1 text-2xl font-semibold text-[#1d4d40]"
+                className="text-xl font-bold text-[#1d4d40]"
               >
-                Transaction Declined
+                Booking summary
               </Text>
-              <Text className="mt-2 text-center text-xs text-[#5C6B62]">
-                Your transaction could not be completed. No amount was deducted.
-              </Text>
-              <View className="mt-5 flex-row gap-3">
-                <Pressable
-                  onPress={() => setPhase('select')}
-                  className="rounded-xl bg-[#1d4d40] px-5 py-3"
-                >
-                  <Text className="text-xs font-bold text-white">
-                    ← Choose Another Method
-                  </Text>
-                </Pressable>
+
+              <View className="gap-1">
+                <Text className="text-xs font-semibold uppercase tracking-wide text-[#738078]">
+                  {plot.project_name || 'Property'}
+                </Text>
+                <Text className="text-base font-bold text-[#1d4d40]">
+                  Plot {plot.plot_number}
+                </Text>
               </View>
+
+              <View className="h-px bg-[#e5e9e2]" />
+              <SummaryLine label="Ownership share" value={`${sharePct}%`} />
+              <SummaryLine label="Area" value={formatArea(ownedArea)} />
+              <SummaryLine
+                label="Payment plan"
+                value={
+                  paymentMode === 'emi'
+                    ? `${emiMonths} month EMI`
+                    : 'Full payment'
+                }
+              />
+              <View className="h-px bg-[#e5e9e2]" />
+              {paymentMode === 'emi' && (
+                <SummaryLine
+                  label="Total plan amount"
+                  value={formatCurrency(emiDetails.totalPayable)}
+                />
+              )}
+              <SummaryLine
+                label={paymentMode === 'emi' ? 'Due today' : 'Total'}
+                value={formatCurrency(dueNowAmount)}
+                strong
+              />
             </View>
-          )}
+          </View>
         </View>
       </ScrollView>
+    </View>
+  );
+}
 
-      {/* No Gateway Integrated Notification Overlay */}
-      <Modal
-        visible={!!gatewayNotice}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setGatewayNotice(null)}
+function SummaryLine({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <View className="flex-row items-center justify-between gap-4">
+      <Text
+        className={`text-sm ${strong ? 'font-bold text-[#1d4d40]' : 'text-[#5C6B62]'}`}
       >
-        <View className="flex-1 items-center justify-center bg-black/45 p-4">
-          <View className="w-full max-w-sm rounded-2xl border border-amber-200 bg-white p-6">
-            <Text className="text-xs font-bold uppercase tracking-wider text-amber-700">
-              GATEWAY NOTICE
-            </Text>
-            <Text className="mt-1 text-lg font-bold text-[#1d4d40]">
-              No Payment Gateway Connected
-            </Text>
-            <Text className="mt-2 text-xs leading-5 text-[#5C6B62]">
-              {gatewayNotice}
-            </Text>
-            <Pressable
-              onPress={() => setGatewayNotice(null)}
-              className="mt-4 items-center rounded-xl bg-[#1d4d40] py-2.5"
-            >
-              <Text className="text-xs font-bold text-white">Okay</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Add New Card Modal */}
-      <Modal
-        visible={addCardOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAddCardOpen(false)}
+        {label}
+      </Text>
+      <Text
+        className={`text-right ${strong ? 'text-lg font-extrabold text-[#1d4d40]' : 'text-sm font-semibold text-[#1d4d40]'}`}
       >
-        <View className="flex-1 items-center justify-center bg-black/45 p-4">
-          <View className="w-full max-w-md rounded-2xl border border-[#dce3da] bg-white p-6">
-            <View className="flex-row items-start justify-between gap-3">
-              <View>
-                <Text className="text-xs font-bold uppercase tracking-[1.6px] text-[#b69d68]">
-                  NEW CARD
-                </Text>
-                <Text className="mt-0.5 text-lg font-bold text-[#1d4d40]">
-                  Add Credit / Debit Card
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setAddCardOpen(false)}
-                className="rounded-full border border-[#dce3da] px-3 py-1"
-              >
-                <Text className="text-xs font-semibold text-[#5C6B62]">
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-
-            <View className="mt-4 gap-3">
-              <View>
-                <Text className="text-xs font-semibold text-[#1d4d40]">
-                  Card Number
-                </Text>
-                <TextInput
-                  value={cardNumber}
-                  onChangeText={setCardNumber}
-                  placeholder="4532 1100 2200 8899"
-                  keyboardType="number-pad"
-                  maxLength={19}
-                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
-                />
-              </View>
-
-              <View className="flex-row gap-2.5">
-                <View className="flex-1">
-                  <Text className="text-xs font-semibold text-[#1d4d40]">
-                    Expiry (MM/YY)
-                  </Text>
-                  <TextInput
-                    value={cardExpiry}
-                    onChangeText={setCardExpiry}
-                    placeholder="08/29"
-                    maxLength={5}
-                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-xs font-semibold text-[#1d4d40]">
-                    CVV
-                  </Text>
-                  <TextInput
-                    value={cardCvv}
-                    onChangeText={setCardCvv}
-                    placeholder="•••"
-                    secureTextEntry
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
-                  />
-                </View>
-              </View>
-
-              <View>
-                <Text className="text-xs font-semibold text-[#1d4d40]">
-                  Name on Card
-                </Text>
-                <TextInput
-                  value={cardHolder}
-                  onChangeText={setCardHolder}
-                  placeholder="Rajat Sharma"
-                  className="mt-1 rounded-lg border border-[#dce3da] px-3 py-2 text-xs text-[#1d4d40]"
-                />
-              </View>
-
-              <Pressable
-                onPress={() => setSaveMethod((v) => !v)}
-                className="flex-row items-center gap-2 pt-1"
-              >
-                <View
-                  className={`h-4 w-4 items-center justify-center rounded border ${
-                    saveMethod
-                      ? 'border-[#1d4d40] bg-[#1d4d40]'
-                      : 'border-slate-400 bg-white'
-                  }`}
-                >
-                  {saveMethod && (
-                    <Text className="text-[10px] font-bold text-white">✓</Text>
-                  )}
-                </View>
-                <Text className="text-xs font-medium text-[#5C6B62]">
-                  Secure &amp; save card (tokenized, CVV not stored)
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={handleUseNewCard}
-                className="mt-2 items-center rounded-xl bg-[#1d4d40] py-3"
-              >
-                <Text className="text-xs font-bold text-white">
-                  Use This Card
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Manage Saved Payments Modal (view & delete) */}
-      <SavedPaymentsModal
-        visible={manageSavedOpen}
-        onClose={() => setManageSavedOpen(false)}
-        onChanged={(next) => {
-          setSavedMethods(next);
-          if (selectedSavedId && !next.some((m) => m.id === selectedSavedId)) {
-            setSelectedSavedId(next[0]?.id ?? null);
-          }
-        }}
-      />
+        {value}
+      </Text>
     </View>
   );
 }

@@ -3,7 +3,6 @@ from django.db.models import Count, Exists, F, OuterRef, Sum
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 
@@ -292,6 +291,10 @@ class AdminBookingViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             payment = booking.payments.filter(status="pending").order_by("-id").first()
             if payment:
+                if payment.provider == "razorpay":
+                    raise ValidationError(
+                        "Razorpay payments must be confirmed by provider verification."
+                    )
                 mark_payment_paid(payment, f"ADMIN-{request.user.id}-{payment.id}")
             booking.refresh_from_db()
         return Response(self.get_serializer(booking).data)
@@ -305,6 +308,10 @@ class AdminBookingViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             payment = booking.payments.filter(status="pending").order_by("-id").first()
             if payment:
+                if payment.provider == "razorpay":
+                    raise ValidationError(
+                        "Razorpay payment failures must be confirmed by the provider."
+                    )
                 mark_payment_failed(payment)
             booking.refresh_from_db()
         return Response(self.get_serializer(booking).data)
@@ -319,6 +326,22 @@ class AdminPaymentViewSet(viewsets.ModelViewSet):
     serializer_class = AdminPaymentSerializer
     permission_classes = [IsAdminOrManager]
     http_method_names = ["get", "patch", "put", "head", "options"]
+
+    def perform_update(self, serializer):
+        payment = serializer.instance
+        protected_fields = {
+            "provider",
+            "provider_order_id",
+            "provider_payment_id",
+            "status",
+        }
+        if payment.provider == "razorpay" and protected_fields.intersection(
+            serializer.validated_data
+        ):
+            raise ValidationError(
+                "Razorpay payment state is managed by provider verification."
+            )
+        serializer.save()
 
 
 class AdminOwnershipViewSet(viewsets.ModelViewSet):

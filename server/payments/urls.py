@@ -5,4 +5,4 @@ from .views import PaymentViewSet, SavedPaymentMethodViewSet, webhook
 router = DefaultRouter()
 router.register('saved-methods', SavedPaymentMethodViewSet, basename='saved-method')
 router.register('', PaymentViewSet, basename='payment')
-urlpatterns = router.urls + [path('webhook/', webhook)]
+urlpatterns = [path('webhook/', webhook)] + router.urls

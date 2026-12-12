@@ -293,6 +293,10 @@ export interface GatewayResult {
   message: string;
   provider_order_id?: string;
   provider_payment_id?: string;
+  key_id?: string;
+  order_id?: string;
+  amount?: number;
+  currency?: string;
 }
 
 export interface PaymentWithGateway extends Payment {

@@ -73,6 +73,9 @@ export default function AdminLandsScreen() {
     latitude: '',
     longitude: '',
     description: '',
+    totalAreaSqft: '',
+    pricePerSqft: '',
+    totalPrice: '',
     layoutName: '',
     layoutImagePreview: '' as string,
     layoutImageFile: null as any,
@@ -86,6 +89,7 @@ export default function AdminLandsScreen() {
     plotNumber: '',
     areaSqft: '',
     totalPrice: '',
+    pricePerSqft: '',
     status: 'available' as Plot['status'],
   });
   const [savingPlot, setSavingPlot] = useState(false);
@@ -258,12 +262,20 @@ export default function AdminLandsScreen() {
         verified: true,
       };
     });
+    const totalAreaSqft = String(project.total_area_sqft || '');
+    const pricePerSqft = String(project.price_per_sqft || '');
     setLandForm({
       name: project.name || '',
       location: project.location || '',
       latitude: project.latitude || '',
       longitude: project.longitude || '',
       description: project.description || '',
+      totalAreaSqft,
+      pricePerSqft,
+      totalPrice:
+        Number(totalAreaSqft) > 0 && Number(pricePerSqft) > 0
+          ? (Number(totalAreaSqft) * Number(pricePerSqft)).toFixed(2)
+          : '',
       layoutName: layout?.name || `${project.name} Main Layout`,
       layoutImagePreview: layout?.layout_image || '',
       layoutImageFile: null,
@@ -273,10 +285,93 @@ export default function AdminLandsScreen() {
     setViewingLand(project);
   };
 
+  const updateLandArea = (totalAreaSqft: string) => {
+    setLandForm((form) => {
+      const area = Number(totalAreaSqft);
+      const rate = Number(form.pricePerSqft);
+      return {
+        ...form,
+        totalAreaSqft,
+        totalPrice:
+          totalAreaSqft.trim() &&
+          form.pricePerSqft.trim() &&
+          area > 0 &&
+          Number.isFinite(rate)
+            ? (area * rate).toFixed(2)
+            : '',
+      };
+    });
+  };
+
+  const updateLandPricePerSqft = (pricePerSqft: string) => {
+    setLandForm((form) => {
+      const area = Number(form.totalAreaSqft);
+      const rate = Number(pricePerSqft);
+      return {
+        ...form,
+        pricePerSqft,
+        totalPrice:
+          pricePerSqft.trim() &&
+          form.totalAreaSqft.trim() &&
+          area > 0 &&
+          Number.isFinite(rate)
+            ? (area * rate).toFixed(2)
+            : '',
+      };
+    });
+  };
+
+  const updateLandTotalPrice = (totalPrice: string) => {
+    setLandForm((form) => {
+      const area = Number(form.totalAreaSqft);
+      const price = Number(totalPrice);
+      return {
+        ...form,
+        totalPrice,
+        pricePerSqft:
+          totalPrice.trim() &&
+          form.totalAreaSqft.trim() &&
+          area > 0 &&
+          Number.isFinite(price)
+            ? (price / area).toFixed(2)
+            : totalPrice.trim()
+              ? form.pricePerSqft
+              : '',
+      };
+    });
+  };
+
   const handleSaveLandEdit = async () => {
     if (!viewingLand) return;
     if (!landForm.name.trim() || !landForm.location.trim()) {
       showAlert('Missing Land Info', 'Land Name and Address are required.');
+      return;
+    }
+    const totalArea = Number(landForm.totalAreaSqft);
+    const pricePerSqft = Number(landForm.pricePerSqft);
+    const totalPrice = Number(landForm.totalPrice);
+    if (
+      (landForm.totalAreaSqft.trim() &&
+        (!Number.isFinite(totalArea) || totalArea <= 0)) ||
+      (landForm.pricePerSqft.trim() &&
+        (!Number.isFinite(pricePerSqft) || pricePerSqft < 0)) ||
+      (landForm.totalPrice.trim() &&
+        (!Number.isFinite(totalPrice) || totalPrice < 0))
+    ) {
+      showAlert(
+        'Invalid Land Pricing',
+        'Enter a positive land area and a valid price per sq.ft.'
+      );
+      return;
+    }
+    if (
+      landForm.totalPrice.trim() &&
+      totalArea <= 0
+    ) {
+      showAlert(
+        'Land Area Required',
+        'Enter the total land area before setting a total land price.'
+      );
       return;
     }
     setSavingLand(true);
@@ -287,6 +382,12 @@ export default function AdminLandsScreen() {
         latitude: landForm.latitude.trim() || null,
         longitude: landForm.longitude.trim() || null,
         description: landForm.description.trim(),
+        total_area_sqft: landForm.totalAreaSqft.trim()
+          ? String(Number(landForm.totalAreaSqft))
+          : null,
+        price_per_sqft: landForm.pricePerSqft.trim()
+          ? String(Number(landForm.pricePerSqft))
+          : null,
       });
       for (const doc of landEditDocs) {
         if (doc.fileObj) {
@@ -326,10 +427,66 @@ export default function AdminLandsScreen() {
       plotNumber: plot.plot_number,
       areaSqft: String(plot.area_sqft || ''),
       totalPrice: String(plot.total_price || ''),
+      pricePerSqft:
+        Number(plot.area_sqft) > 0
+          ? (
+              Number(plot.total_price || 0) /
+              Number(plot.area_sqft)
+            ).toFixed(2)
+          : '',
       status: plot.status,
     });
     setEditingPlotMode(startInEdit);
     setViewingPlot(plot);
+  };
+
+  const updatePlotArea = (areaSqft: string) => {
+    setPlotForm((form) => {
+      const rate = Number(form.pricePerSqft);
+      const area = Number(areaSqft);
+      return {
+        ...form,
+        areaSqft,
+        totalPrice:
+          form.pricePerSqft.trim() &&
+          area > 0 &&
+          Number.isFinite(rate)
+            ? (rate * area).toFixed(2)
+            : form.totalPrice,
+      };
+    });
+  };
+
+  const updatePlotTotalPrice = (totalPrice: string) => {
+    setPlotForm((form) => {
+      const area = Number(form.areaSqft);
+      const price = Number(totalPrice);
+      return {
+        ...form,
+        totalPrice,
+        pricePerSqft:
+          area > 0 && Number.isFinite(price)
+            ? (price / area).toFixed(2)
+            : '',
+      };
+    });
+  };
+
+  const updatePlotPricePerSqft = (pricePerSqft: string) => {
+    setPlotForm((form) => {
+      const area = Number(form.areaSqft);
+      const rate = Number(pricePerSqft);
+      return {
+        ...form,
+        pricePerSqft,
+        totalPrice:
+          pricePerSqft.trim() && area > 0 && Number.isFinite(rate)
+            ? (rate * area).toFixed(2)
+            : pricePerSqft.trim()
+              ? form.totalPrice
+              : '',
+      };
+    });
   };
 
   const handleSavePlotEdit = async () => {
@@ -942,6 +1099,32 @@ export default function AdminLandsScreen() {
                   />
                   <View className="flex-row gap-3">
                     <Input
+                      label="Total Land Area (sq.ft)"
+                      keyboardType="numeric"
+                      value={landForm.totalAreaSqft}
+                      onChangeText={updateLandArea}
+                      containerClassName="flex-1"
+                    />
+                    <Input
+                      label="Price per sq.ft (₹)"
+                      keyboardType="numeric"
+                      value={landForm.pricePerSqft}
+                      onChangeText={updateLandPricePerSqft}
+                      containerClassName="flex-1"
+                    />
+                  </View>
+                  <Input
+                    label="Total Land Price (₹)"
+                    keyboardType="numeric"
+                    value={landForm.totalPrice}
+                    onChangeText={updateLandTotalPrice}
+                  />
+                  <Text className="mb-3 text-xs text-[#5C6B62]">
+                    Total land price is calculated from area × price per sq.ft.
+                    Editing the total adjusts the per-sq.ft rate.
+                  </Text>
+                  <View className="flex-row gap-3">
+                    <Input
                       label="Latitude"
                       keyboardType="numeric"
                       value={landForm.latitude}
@@ -1400,17 +1583,23 @@ export default function AdminLandsScreen() {
                         label="Area (sq.ft)"
                         keyboardType="numeric"
                         value={plotForm.areaSqft}
-                        onChangeText={(v) => setPlotForm((f) => ({ ...f, areaSqft: v }))}
+                        onChangeText={updatePlotArea}
                         containerClassName="flex-1"
                       />
                       <Input
                         label="Total Price (₹)"
                         keyboardType="numeric"
                         value={plotForm.totalPrice}
-                        onChangeText={(v) => setPlotForm((f) => ({ ...f, totalPrice: v }))}
+                        onChangeText={updatePlotTotalPrice}
                         containerClassName="flex-1"
                       />
                     </View>
+                    <Input
+                      label="Price per sq.ft (₹)"
+                      keyboardType="numeric"
+                      value={plotForm.pricePerSqft}
+                      onChangeText={updatePlotPricePerSqft}
+                    />
                     <Text className="mb-1.5 text-xs font-bold text-[#1d4d40]">
                       Status
                     </Text>

@@ -120,17 +120,6 @@ export default function UserBookingsScreen() {
     enabled: !docsBooking && !detailsBooking && !savedPaymentsOpen,
   });
 
-  const handlePayNow = async (booking: Booking) => {
-    try {
-      const payment = await bookingService.createPayment(booking.id);
-      await bookingService.confirmDemoPayment(payment.id);
-      showAlert('Payment Complete', 'Your ownership share is now active.');
-      loadBookings();
-    } catch (err: any) {
-      showAlert('Payment Error', err?.message || 'Could not process payment.');
-    }
-  };
-
   const paidBookings = useMemo(
     () => bookings.filter((b) => b.status === 'paid' || b.status === 'confirmed'),
     [bookings]
@@ -480,8 +469,13 @@ export default function UserBookingsScreen() {
                       {item.status === 'payment_pending' &&
                       item.payment_status !== 'pending' ? (
                         <Button
-                          title="Complete Payment"
-                          onPress={() => handlePayNow(item)}
+                          title="Contact Admin"
+                          onPress={() =>
+                            showAlert(
+                              'Payment Not Available',
+                              'Online payment is not set up yet. Please contact the admin to arrange payment. This booking will remain pending until an admin verifies it.'
+                            )
+                          }
                         />
                       ) : item.status === 'paid' ||
                         item.status === 'confirmed' ? (

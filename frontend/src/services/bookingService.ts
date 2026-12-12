@@ -70,6 +70,35 @@ export const bookingService = {
     });
   },
 
+  async getPaymentGatewayConfig(): Promise<{
+    provider: string;
+    enabled: boolean;
+    key_id: string;
+  }> {
+    return apiRequest('/payments/gateway-config/');
+  },
+
+  async verifyPayment(
+    paymentId: number,
+    details: {
+      razorpay_order_id: string;
+      razorpay_payment_id: string;
+      razorpay_signature: string;
+    }
+  ): Promise<Payment> {
+    return apiRequest<Payment>(`/payments/${paymentId}/verify/`, {
+      method: 'POST',
+      body: JSON.stringify(details),
+    });
+  },
+
+  async checkPaymentStatus(paymentId: number): Promise<Payment> {
+    return apiRequest<Payment>(`/payments/${paymentId}/check_status/`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
   async getSavedPaymentMethods(): Promise<SavedPaymentMethod[]> {
     const res = await apiRequest<
       SavedPaymentMethod[] | PaginatedResponse<SavedPaymentMethod>
@@ -80,12 +109,6 @@ export const bookingService = {
   async deleteSavedPaymentMethod(id: number): Promise<void> {
     await apiRequest(`/payments/saved-methods/${id}/`, {
       method: 'DELETE',
-    });
-  },
-
-  async confirmDemoPayment(paymentId: number): Promise<Payment> {
-    return apiRequest<Payment>(`/payments/${paymentId}/demo_confirm/`, {
-      method: 'POST',
     });
   },
 

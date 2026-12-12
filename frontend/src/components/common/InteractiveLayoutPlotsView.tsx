@@ -367,9 +367,16 @@ export function InteractiveLayoutPlotsView({
                   onMouseLeave={() =>
                     setHoveredPlotId((cur) => (cur === p.id ? null : cur))
                   }
-                  className={`rounded-xl border px-3.5 py-2.5 transition-colors ${colors.cardCls} ${
-                    isHovered ? 'bg-[#808000]' : ''
-                  }`}
+                  className={`rounded-xl border px-3.5 py-2.5 transition-colors ${colors.cardCls}`}
+                  style={isHovered ? {
+                    backgroundColor: 'rgba(128, 128, 0, 0.8)',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.2,
+                    shadowRadius: 6,
+                    elevation: 5,
+                  }
+                : undefined}
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <View className="flex-row items-center gap-2">

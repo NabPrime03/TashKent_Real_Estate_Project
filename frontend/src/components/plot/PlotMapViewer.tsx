@@ -8,6 +8,8 @@ interface PlotMapViewerProps {
   longitude: string | number | null;
   addressLabel?: string;
   height?: number;
+  eyebrow?: string;
+  title?: string;
 }
 
 import { SERIF_STYLE } from '@/constants/theme';
@@ -74,6 +76,8 @@ export function PlotMapViewer({
   longitude,
   addressLabel,
   height = 310,
+  eyebrow = 'SITE LOCATION',
+  title = 'Interactive Map',
 }: PlotMapViewerProps) {
   const [maximised, setMaximised] = useState(false);
 
@@ -125,13 +129,13 @@ export function PlotMapViewer({
         <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[#EAE5DA] bg-white px-4 py-3">
           <View>
             <Text className="text-[9px] font-bold uppercase tracking-[1.4px] text-[#b69d68]">
-              SITE LOCATION
+              {eyebrow}
             </Text>
             <Text
               style={SERIF_STYLE}
               className="text-lg font-semibold text-[#1d4d40]"
             >
-              Interactive Map
+              {title}
             </Text>
           </View>
 

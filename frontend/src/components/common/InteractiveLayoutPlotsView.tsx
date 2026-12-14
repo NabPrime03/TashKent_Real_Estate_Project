@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   Platform,
@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Svg, { Polygon, Text as SvgText } from 'react-native-svg';
 import { EnrichedPlot } from '@/types';
+import { SERIF_STYLE } from '@/constants/theme';
 import { formatArea, formatCurrency } from '@/utils/format';
 
 type StatusFilter = 'all' | 'available' | 'reserved' | 'sold';
@@ -21,6 +22,10 @@ export interface InteractiveLayoutPlotsViewProps {
   onExpandImage?: () => void;
   renderPlotActions?: (plot: EnrichedPlot) => React.ReactNode;
   emptyText?: string;
+  eyebrow?: string;
+  title?: string;
+  showBoxesOnlyOnHover?: boolean;
+  enablePanZoom?: boolean;
 }
 
 function getPlotColors(status: EnrichedPlot['status']) {
@@ -67,13 +72,83 @@ export function InteractiveLayoutPlotsView({
   onExpandImage,
   renderPlotActions,
   emptyText = 'No plots added to this land yet.',
+  eyebrow,
+  title = 'Layout Masterplan',
+  showBoxesOnlyOnHover = false,
+  enablePanZoom = true,
 }: InteractiveLayoutPlotsViewProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [hoveredPlotId, setHoveredPlotId] = useState<number | null>(null);
   const [leftBoxHeight, setLeftBoxHeight] = useState<number>(0);
-  const plotsScrollRef = useRef<ScrollView>(null);
+  const [zoom, setZoom] = useState<number>(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const plotsScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const plotOffsetsRef = useRef(new Map<number, number>());
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragStartRef = useRef({ x: 0, y: 0 });
+  const dragOriginPanRef = useRef({ x: 0, y: 0 });
+  const dragDistanceRef = useRef(0);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+
+  const setZoomLevel = (nextZoom: number) => {
+    const clamped = Math.max(1, Math.min(4, Number(nextZoom.toFixed(2))));
+    setZoom(clamped);
+    if (clamped === 1) {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !enablePanZoom) return;
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom((prev) => {
+        const next = Math.max(1, Math.min(4, Number((prev + delta).toFixed(2))));
+        if (next === 1) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [enablePanZoom, layoutImageUrl]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !enablePanZoom) return;
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      const dx = e.clientX - dragStartRef.current.x;
+      const dy = e.clientY - dragStartRef.current.y;
+      dragDistanceRef.current = Math.max(
+        dragDistanceRef.current,
+        Math.hypot(dx, dy)
+      );
+      const maxPan = 260 * zoomRef.current;
+      setPan({
+        x: Math.max(-maxPan, Math.min(maxPan, dragOriginPanRef.current.x + dx)),
+        y: Math.max(-maxPan, Math.min(maxPan, dragOriginPanRef.current.y + dy)),
+      });
+    };
+    const onMouseUp = () => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, [enablePanZoom]);
 
   const handleLayoutPlotHover = (plotId: number) => {
     setHoveredPlotId(plotId);
@@ -130,32 +205,102 @@ export function InteractiveLayoutPlotsView({
         className="w-full rounded-2xl border border-[#dce3da] bg-white p-3.5 shadow-sm lg:w-[56%]"
       >
         <View className="mb-2.5 flex-row flex-wrap items-center justify-between gap-2">
-          <View className="flex-1">
-            <Text className="text-sm font-bold text-[#1d4d40]">
-              Layout Masterplan
+          <View className="flex-1 pr-2">
+            {eyebrow ? (
+              <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#8c6d46]">
+                {eyebrow}
+              </Text>
+            ) : null}
+            <Text
+              style={eyebrow ? SERIF_STYLE : undefined}
+              className={
+                eyebrow
+                  ? 'text-lg font-semibold text-[#1d4d40]'
+                  : 'text-sm font-bold text-[#1d4d40]'
+              }
+            >
+              {title}
             </Text>
             <Text className="text-[11px] text-[#5C6B62]">
-              {hasClickablePolygons
-                ? 'Click any plot on the layout to open its details'
-                : 'Layout drawing preview'}
+              {Platform.OS === 'web' && enablePanZoom && layoutImageUrl
+                ? 'Scroll to zoom • Click & hold to move • Tap any plot for details'
+                : hasClickablePolygons
+                  ? 'Click any plot on the layout to open its details'
+                  : 'Layout drawing preview'}
             </Text>
           </View>
-          {layoutImageUrl && onExpandImage && (
-            <Pressable
-              onPress={onExpandImage}
-              className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1"
-            >
-              <Text className="text-[11px] font-bold text-[#1d4d40]">
-                Expand ↗
-              </Text>
-            </Pressable>
-          )}
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            {Platform.OS === 'web' && enablePanZoom && layoutImageUrl && (
+              <View className="flex-row items-center rounded-lg border border-[#dce3da] bg-[#f7f8f4]">
+                <Pressable
+                  onPress={() => setZoomLevel(zoom - 0.35)}
+                  className="px-2 py-1"
+                >
+                  <Text className="text-xs font-bold text-[#1d4d40]">−</Text>
+                </Pressable>
+                <Text className="min-w-[40px] text-center text-[11px] font-bold text-[#1d4d40]">
+                  {Math.round(zoom * 100)}%
+                </Text>
+                <Pressable
+                  onPress={() => setZoomLevel(zoom + 0.35)}
+                  className="px-2 py-1"
+                >
+                  <Text className="text-xs font-bold text-[#1d4d40]">+</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  className="border-l border-[#dce3da] px-2 py-1"
+                >
+                  <Text className="text-[11px] font-semibold text-[#5c6b62]">
+                    Reset
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+            {layoutImageUrl && onExpandImage && (
+              <Pressable
+                onPress={onExpandImage}
+                className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-2.5 py-1"
+              >
+                <Text className="text-[11px] font-bold text-[#1d4d40]">
+                  Expand ↗
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {layoutImageUrl ? (
           Platform.OS === 'web' ? (
-            <div className="flex w-full items-center justify-center overflow-hidden rounded-xl border border-[#dce3da] bg-[#eef2ea] p-2">
-              <div className="relative inline-block max-w-full overflow-hidden rounded">
+            <div
+              ref={viewportRef}
+              onMouseDown={(e) => {
+                if (!enablePanZoom) return;
+                isDraggingRef.current = true;
+                setIsDragging(true);
+                dragDistanceRef.current = 0;
+                dragStartRef.current = { x: e.clientX, y: e.clientY };
+                dragOriginPanRef.current = { ...pan };
+              }}
+              style={{
+                touchAction: enablePanZoom ? 'none' : 'auto',
+                cursor: enablePanZoom ? (isDragging ? 'grabbing' : 'grab') : 'default',
+              }}
+              className="flex w-full select-none items-center justify-center overflow-hidden rounded-xl border border-[#dce3da] bg-[#eef2ea] p-2"
+            >
+              <div
+                style={{
+                  transformOrigin: 'center center',
+                  transform: enablePanZoom
+                    ? `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`
+                    : undefined,
+                  transition: isDragging ? 'none' : 'transform 75ms ease-out',
+                }}
+                className="relative inline-block max-w-full overflow-hidden rounded"
+              >
                 <img
                   src={layoutImageUrl}
                   alt="Layout Masterplan"
@@ -191,16 +336,47 @@ export function InteractiveLayoutPlotsView({
                           centroid && centroid.length === 2
                             ? centroid[1]
                             : poly.reduce((s, pt) => s + pt[1], 0) / poly.length;
+                        const plotLabel = p.plot_number.replace(/^plot\s*/i, '');
+                        const polyFill = showBoxesOnlyOnHover
+                          ? isHovered
+                            ? colors.fill
+                            : 'transparent'
+                          : isHovered
+                            ? colors.hoverFill
+                            : colors.fill;
+                        const polyStroke = showBoxesOnlyOnHover
+                          ? isHovered
+                            ? colors.stroke
+                            : 'none'
+                          : colors.stroke;
+                        const polyStrokeWidth = showBoxesOnlyOnHover
+                          ? isHovered
+                            ? 0.45
+                            : 0
+                          : isHovered
+                            ? 0.55
+                            : 0.3;
+                        const fontSize = showBoxesOnlyOnHover
+                          ? isHovered
+                            ? '2.85'
+                            : '2.35'
+                          : '2.1';
                         return (
                           <React.Fragment key={p.id}>
                             <Polygon
                               points={pts}
-                              fill={isHovered ? colors.hoverFill : colors.fill}
-                              stroke={colors.stroke}
-                              strokeWidth={isHovered ? 0.55 : 0.3}
-                              onPress={() => onSelectPlot(p)}
+                              fill={polyFill}
+                              stroke={polyStroke}
+                              strokeWidth={polyStrokeWidth}
+                              onPress={() => {
+                                if (dragDistanceRef.current > 5) return;
+                                onSelectPlot(p);
+                              }}
                               // @ts-ignore web pointer events
-                              onClick={() => onSelectPlot(p)}
+                              onClick={() => {
+                                if (dragDistanceRef.current > 5) return;
+                                onSelectPlot(p);
+                              }}
                               onMouseEnter={() => handleLayoutPlotHover(p.id)}
                               onMouseLeave={() =>
                                 setHoveredPlotId((cur) =>
@@ -209,18 +385,41 @@ export function InteractiveLayoutPlotsView({
                               }
                               style={{ cursor: 'pointer' } as any}
                             />
+                            {showBoxesOnlyOnHover && (
+                              <SvgText
+                                x={cx}
+                                y={cy}
+                                fill="rgba(255,255,255,0.95)"
+                                stroke="rgba(255,255,255,0.95)"
+                                strokeWidth={0.55}
+                                fontSize={fontSize}
+                                fontWeight="bold"
+                                textAnchor="middle"
+                                alignmentBaseline="central"
+                                // @ts-ignore web pointerEvents
+                                pointerEvents="none"
+                              >
+                                {plotLabel}
+                              </SvgText>
+                            )}
                             <SvgText
                               x={cx}
                               y={cy}
-                              fill={colors.textColor}
-                              fontSize="2.1"
+                              fill={
+                                showBoxesOnlyOnHover
+                                  ? isHovered
+                                    ? '#8c6d46'
+                                    : colors.stroke
+                                  : colors.textColor
+                              }
+                              fontSize={fontSize}
                               fontWeight="bold"
                               textAnchor="middle"
                               alignmentBaseline="central"
                               // @ts-ignore web pointerEvents
                               pointerEvents="none"
                             >
-                              {p.plot_number.replace(/^plot\s*/i, '')}
+                              {plotLabel}
                             </SvgText>
                           </React.Fragment>
                         );

@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Image,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -13,7 +14,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
-import { EnrichedLayout, EnrichedPlot, ServerLandDocument } from '@/types';
+import { EnrichedLayout, ServerLandDocument } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncData } from '@/hooks/useSyncData';
 import { propertyService } from '@/services/propertyService';
@@ -25,8 +26,6 @@ import { formatCurrency } from '@/utils/format';
 
 import { SERIF_STYLE } from '@/constants/theme';
 
-type StatusFilter = 'all' | 'available' | 'reserved' | 'sold';
-
 function formatShortPrice(val: string | number): string {
   const n = Number(val || 0);
   if (!n) return '—';
@@ -34,59 +33,9 @@ function formatShortPrice(val: string | number): string {
     return `₹${(n / 10000000).toFixed(2).replace(/\.00$/, '')} Cr`;
   }
   if (n >= 100000) {
-    return `₹${(n / 100000).toFixed(1).replace(/\.0$/, '')}L`;
+    return `₹${(n / 100000).toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}L`;
   }
   return formatCurrency(n);
-}
-
-function getStatusLabel(status: EnrichedPlot['status']): string {
-  if (status === 'available') return 'AVAILABLE';
-  if (status === 'reserved') return 'BOOKED';
-  return 'SOLD';
-}
-
-function getBlockColors(plot: EnrichedPlot) {
-  const total = plot.total_fraction_units || 0;
-  const avail = plot.available_fraction_units || 0;
-  const ratio =
-    plot.status === 'sold' || plot.status === 'blocked' || total <= 0
-      ? 0
-      : Math.max(0, Math.min(1, avail / total));
-
-  if (ratio <= 0) {
-    return {
-      container: 'bg-[#fee2e2]/95 border-[#ef4444]',
-      text: 'text-[#991b1b]',
-    };
-  }
-  if (ratio <= 0.25) {
-    return {
-      container: 'bg-[#ffedd5]/95 border-[#f97316]',
-      text: 'text-[#9a3412]',
-    };
-  }
-  if (ratio <= 0.5) {
-    return {
-      container: 'bg-[#fef3c7]/95 border-[#eab308]',
-      text: 'text-[#854d0e]',
-    };
-  }
-  if (ratio <= 0.75) {
-    return {
-      container: 'bg-[#ecfccb]/95 border-[#84cc16]',
-      text: 'text-[#3f6212]',
-    };
-  }
-  if (ratio < 1) {
-    return {
-      container: 'bg-[#dcfce7]/95 border-[#4ade80]',
-      text: 'text-[#166534]',
-    };
-  }
-  return {
-    container: 'bg-[#d6e7d3]/95 border-[#22c55e]',
-    text: 'text-[#1d4d40]',
-  };
 }
 
 export default function LayoutDetailScreen() {
@@ -94,9 +43,24 @@ export default function LayoutDetailScreen() {
   const { user } = useAuth();
   const [layout, setLayout] = useState<EnrichedLayout | null>(null);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [blockSearch, setBlockSearch] = useState('');
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  //  -nudge prompt state & refs
+  const [peekToastVisible, setPeekToastVisible] = useState(false);
+  const peekTranslateY = useRef(new Animated.Value(0)).current;
+  const peekToastAnim = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollYRef = useRef(0);
+  const viewportHeightRef = useRef(0);
+  const contentHeightRef = useRef(0);
+  const plotsSectionYRef = useRef(0);
+  const plotsSectionHeightRef = useRef(0);
+  const hasSeenPlotsRef = useRef(false);
+  const isPeekingRef = useRef(false);
+  const activeAbortRef = useRef(false);
+  const peekRafRef = useRef<number | null>(null);
+  const nudgeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const peekAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   // Legal Documents Access Modal
   const [docsModalOpen, setDocsModalOpen] = useState(false);
@@ -132,21 +96,181 @@ export default function LayoutDetailScreen() {
       .filter((n) => n > 0);
     const minPrice = prices.length ? Math.min(...prices) : 0;
     const maxPrice = prices.length ? Math.max(...prices) : 0;
-    return { total: plots.length, available, booked, sold, minPrice, maxPrice };
+    const sumPlotArea = plots.reduce(
+      (sum, p) => sum + Number(p.area_sqft || 0),
+      0
+    );
+    const totalAreaSqft =
+      sumPlotArea > 0
+        ? sumPlotArea
+        : Number(layout?.project_obj?.total_area_sqft || 0);
+    return {
+      total: plots.length,
+      available,
+      booked,
+      sold,
+      minPrice,
+      maxPrice,
+      totalAreaSqft,
+    };
   }, [layout]);
 
-  const visibleBlocks = useMemo(() => {
-    const plots = layout?.plots || [];
-    const q = blockSearch.trim().toLowerCase();
-    return plots.filter((p) => {
-      if (q && !p.plot_number.toLowerCase().includes(q)) return false;
-      if (statusFilter === 'all') return true;
-      if (statusFilter === 'sold') {
-        return p.status === 'sold' || p.status === 'blocked';
+  const showToast = useCallback(
+    (show: boolean) => {
+      if (show) {
+        setPeekToastVisible(true);
       }
-      return p.status === statusFilter;
-    });
-  }, [layout, statusFilter, blockSearch]);
+      peekToastAnim.stopAnimation();
+      Animated.timing(peekToastAnim, {
+        toValue: show ? 1 : 0,
+        duration: show ? 220 : 480,
+        useNativeDriver: false,
+      }).start(({ finished }) => {
+        if (finished && !show) {
+          setPeekToastVisible(false);
+        }
+      });
+    },
+    [peekToastAnim]
+  );
+
+  const stopActivePeek = useCallback(() => {
+    activeAbortRef.current = true;
+    isPeekingRef.current = false;
+    if (peekRafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(peekRafRef.current);
+      peekRafRef.current = null;
+    }
+    peekAnimRef.current?.stop();
+    peekTranslateY.setValue(0);
+    showToast(false);
+  }, [peekTranslateY, showToast]);
+
+  const markPlotsSeen = useCallback(() => {
+    if (hasSeenPlotsRef.current) return;
+    hasSeenPlotsRef.current = true;
+    stopActivePeek();
+    if (nudgeIntervalRef.current) {
+      clearInterval(nudgeIntervalRef.current);
+      nudgeIntervalRef.current = null;
+    }
+  }, [stopActivePeek]);
+
+  const runPeekNudge = useCallback(() => {
+    if (
+      hasSeenPlotsRef.current ||
+      isPeekingRef.current ||
+      scrollYRef.current > 40
+    ) {
+      return;
+    }
+    isPeekingRef.current = true;
+    activeAbortRef.current = false;
+    showToast(true);
+
+    peekTranslateY.setValue(0);
+    peekAnimRef.current = Animated.sequence([
+      Animated.timing(peekTranslateY, {
+        toValue: -28,
+        duration: 570,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.timing(peekTranslateY, {
+        toValue: 0,
+        duration: 510,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.timing(peekTranslateY, {
+        toValue: -9,
+        duration: 210,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+      Animated.timing(peekTranslateY, {
+        toValue: 0,
+        duration: 210,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: false,
+      }),
+    ]);
+    peekAnimRef.current.start();
+
+    const duration = 1500;
+    const maxPeek = 95;
+    const start = Date.now();
+
+    if (typeof requestAnimationFrame === 'function') {
+      const step = () => {
+        if (activeAbortRef.current || hasSeenPlotsRef.current) {
+          isPeekingRef.current = false;
+          showToast(false);
+          return;
+        }
+        const t = Math.min(1, (Date.now() - start) / duration);
+        const ease = Math.sin(t * Math.PI);
+        if (contentHeightRef.current > viewportHeightRef.current + 40) {
+          scrollRef.current?.scrollTo({
+            y: Math.round(maxPeek * ease * ease),
+            animated: false,
+          });
+        }
+        if (t < 1) {
+          peekRafRef.current = requestAnimationFrame(step);
+        } else {
+          peekRafRef.current = null;
+          isPeekingRef.current = false;
+          showToast(false);
+        }
+      };
+      peekRafRef.current = requestAnimationFrame(step);
+    } else {
+      setTimeout(() => {
+        isPeekingRef.current = false;
+        showToast(false);
+      }, duration);
+    }
+  }, [peekTranslateY, showToast]);
+
+  useEffect(() => {
+    hasSeenPlotsRef.current = false;
+    if (loading || !layout) return;
+
+    const initialTimer = setTimeout(runPeekNudge, 700);
+    nudgeIntervalRef.current = setInterval(runPeekNudge, 5500);
+
+    const handleUserInteract = () => {
+      if (isPeekingRef.current) stopActivePeek();
+    };
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const evts = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+      evts.forEach((evt) =>
+        window.addEventListener(evt, handleUserInteract, { passive: true })
+      );
+      return () => {
+        clearTimeout(initialTimer);
+        if (nudgeIntervalRef.current) {
+          clearInterval(nudgeIntervalRef.current);
+          nudgeIntervalRef.current = null;
+        }
+        stopActivePeek();
+        evts.forEach((evt) =>
+          window.removeEventListener(evt, handleUserInteract)
+        );
+      };
+    }
+
+    return () => {
+      clearTimeout(initialTimer);
+      if (nudgeIntervalRef.current) {
+        clearInterval(nudgeIntervalRef.current);
+        nudgeIntervalRef.current = null;
+      }
+      stopActivePeek();
+    };
+  }, [id, loading, Boolean(layout), runPeekNudge, stopActivePeek]);
 
   if (loading) {
     return (
@@ -175,8 +299,25 @@ export default function LayoutDetailScreen() {
   }
 
   const address = layout.project_obj?.location || 'Address on file';
+  const shortLocationTitle =
+    address
+      .split(',')
+      .slice(0, 2)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(', ') || 'Interactive Map';
   const layoutBgUri = layout.layout_image || layout.cover_image || null;
   const projectId = layout.project_obj?.id ?? layout.project;
+  const docsVerified =
+    (layout.project_obj?.verified_doc_keys?.length ||
+      layout.project_obj?.land_documents?.length ||
+      0) > 0;
+  const priceRangeText =
+    counts.minPrice > 0
+      ? counts.minPrice === counts.maxPrice
+        ? formatShortPrice(counts.minPrice)
+        : `${formatShortPrice(counts.minPrice)} – ${formatShortPrice(counts.maxPrice)}`
+      : 'On Request';
 
   const accountFullName = user
     ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
@@ -235,145 +376,220 @@ export default function LayoutDetailScreen() {
   };
 
   return (
-    <ScrollView
-      className="flex-1 bg-[#f7f8f4]"
-      contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
-    >
-      <View className="mx-auto w-full max-w-[1440px] gap-5">
-        {/* Emerald Hero Header */}
-        <View className="rounded-2xl bg-[#1d4d40] p-5">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Pressable
-              onPress={() => router.push('/user/layouts')}
-              className="rounded-full border border-white/25 px-3 py-1"
-            >
-              <Text className="text-xs font-semibold text-white">
-                ← All layouts
-              </Text>
-            </Pressable>
-            <View className="rounded-full bg-white/10 px-2.5 py-1">
-              <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
-                {(layout.project_obj?.name || 'VERIFIED LAND').toUpperCase()} • 📍{' '}
-                {address}
-              </Text>
-            </View>
-            <View className="ml-auto flex-row flex-wrap items-center gap-2">
-              <Pressable
-                onPress={() => {
-                  if (!user) {
-                    showAlert(
-                      'Sign In Required',
-                      'Please sign in to send a request.'
-                    );
-                    router.push('/auth/login');
-                    return;
-                  }
-                  setReqModalOpen(true);
-                }}
-                className="rounded-xl border border-white/25 bg-white/10 px-4 py-2"
-              >
-                <Text className="text-xs font-bold text-white">
-                  💬 Request / Contact Admin
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleOpenLegalDocs}
-                className="rounded-xl bg-[#c6ad78] px-4 py-2"
-              >
-                <Text className="text-xs font-extrabold text-[#1d4d40]">
-                  🛡️ Legal Documents ↗
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <Text
-            style={SERIF_STYLE}
-            className="mt-2.5 text-3xl font-medium text-white md:text-4xl"
+    <View className="relative flex-1 bg-[#f7f8f4]">
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1 bg-[#f7f8f4]"
+        contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+        scrollEventThrottle={16}
+        onLayout={(e) => {
+          viewportHeightRef.current = e.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_w, h) => {
+          contentHeightRef.current = h;
+        }}
+        onScrollBeginDrag={() => {
+          if (isPeekingRef.current) stopActivePeek();
+        }}
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          scrollYRef.current = y;
+          if (!isPeekingRef.current && !hasSeenPlotsRef.current) {
+            const pY = plotsSectionYRef.current;
+            const pH = plotsSectionHeightRef.current;
+            const vH = viewportHeightRef.current;
+            const seenSection =
+              pH > 0 && y > 40 && y + vH >= pY + pH * 0.35;
+            if (y > 140 || seenSection) {
+              markPlotsSeen();
+            }
+          }
+        }}
+      >
+        <Animated.View
+          style={{ width: '100%', transform: [{ translateY: peekTranslateY }] }}
+        >
+          <View
+            style={{ gap: 20 }}
+            className="mx-auto w-full max-w-[1440px] gap-5"
           >
-            {layout.name}
-          </Text>
-          <Text className="mt-1 text-xs text-[#c4d0c9]">
-            Review the masterplan drawing and site location, then tap any plot
-            block below to open its details.
-          </Text>
-        </View>
-
-        {/* Top Row: 01. Masterplan Drawing | 02. Site Location */}
-        <View className="flex-col items-stretch gap-4 lg:flex-row">
-          {/* Card 1: Masterplan Drawing */}
-          <View className="flex-1 justify-between gap-3 rounded-2xl border border-[#dce3da] bg-white p-4 shadow-sm">
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1 pr-2">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#8c6d46]">
-                  01 • MASTERPLAN DRAWING
+          {/* Emerald Hero Header */}
+          <View className="rounded-2xl bg-[#1d4d40] p-5">
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Pressable
+                onPress={() => router.push('/user/layouts')}
+                className="rounded-full border border-white/25 px-3 py-1"
+              >
+                <Text className="text-xs font-semibold text-white">
+                  ← All layouts
                 </Text>
-                <Text
-                  style={SERIF_STYLE}
-                  className="text-lg font-semibold text-[#1d4d40]"
-                  numberOfLines={1}
-                >
-                  {layout.name}
+              </Pressable>
+              <View className="rounded-full bg-white/10 px-2.5 py-1">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.8px] text-[#c6ad78]">
+                  {(layout.project_obj?.name || 'VERIFIED LAND').toUpperCase()} • 📍{' '}
+                  {address}
                 </Text>
               </View>
-              {layoutBgUri && (
+              <View className="ml-auto flex-row flex-wrap items-center gap-2">
                 <Pressable
-                  onPress={() => setLightboxOpen(true)}
-                  className="rounded-lg border border-[#dce3da] bg-[#f7f8f4] px-3 py-1"
+                  onPress={() => {
+                    if (!user) {
+                      showAlert(
+                        'Sign In Required',
+                        'Please sign in to send a request.'
+                      );
+                      router.push('/auth/login');
+                      return;
+                    }
+                    setReqModalOpen(true);
+                  }}
+                  className="rounded-xl border border-white/25 bg-white/10 px-4 py-2"
                 >
-                  <Text className="text-[11px] font-bold text-[#1d4d40]">
-                    Expand ↗
+                  <Text className="text-xs font-bold text-white">
+                    💬 Request / Contact Admin
                   </Text>
                 </Pressable>
-              )}
+                <Pressable
+                  onPress={handleOpenLegalDocs}
+                  className="rounded-xl bg-[#c6ad78] px-4 py-2"
+                >
+                  <Text className="text-xs font-extrabold text-[#1d4d40]">
+                    🛡️ Legal Documents ↗
+                  </Text>
+                </Pressable>
+              </View>
             </View>
 
-            <Pressable
-              onPress={() => layoutBgUri && setLightboxOpen(true)}
-              className="relative min-h-[210px] flex-1 overflow-hidden rounded-xl border border-[#dce3da] bg-[#dce6d7]"
+            <Text
+              style={SERIF_STYLE}
+              className="mt-2.5 text-3xl font-medium text-white md:text-4xl"
             >
-              {layoutBgUri ? (
-                <Image
-                  source={{ uri: layoutBgUri }}
-                  className="h-full w-full"
-                  resizeMode="cover"
-                />
-              ) : (
-                <View className="flex-1 items-center justify-center">
-                  <Text className="text-xs text-[#5c6b62]">
-                    Masterplan Preview
-                  </Text>
-                </View>
-              )}
-              {layoutBgUri && (
-                <View className="absolute bottom-2.5 right-2.5 rounded-lg bg-black/75 px-2.5 py-1">
-                  <Text className="text-[10px] font-bold text-white">
-                    🔍 View Drawing
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+              {layout.name}
+            </Text>
+            <Text className="mt-1 text-xs text-[#c4d0c9]">
+              Review the site location and land details below, then scroll down
+              to explore the interactive masterplan and plots.
+            </Text>
           </View>
 
-          {/* Card 2: Site Location (Leaflet Map + Maximise + Open in Google Maps) */}
-          <View className="flex-1">
-            <PlotMapViewer
-              latitude={layout.project_obj?.latitude ?? null}
-              longitude={layout.project_obj?.longitude ?? null}
-              addressLabel={address}
-              height={210}
+          {/* Top Row: 01 • Site Location (Left) | 02 • Land Details (Right) */}
+          <View className="flex-col items-stretch gap-4 lg:flex-row">
+            {/* Left: 01 • Site Location */}
+            <View className="flex-1">
+              <PlotMapViewer
+                eyebrow="01 • SITE LOCATION"
+                title={shortLocationTitle}
+                latitude={layout.project_obj?.latitude ?? null}
+                longitude={layout.project_obj?.longitude ?? null}
+                addressLabel={address}
+                height={220}
+              />
+            </View>
+
+            {/* Right: 02 • Land Details */}
+            <View className="flex-1 justify-between gap-3.5 rounded-2xl border border-[#dce3da] bg-white p-4 shadow-sm">
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-1 pr-2">
+                  <Text className="text-[10px] font-bold uppercase tracking-[1.6px] text-[#8c6d46]">
+                    02 • LAND DETAILS
+                  </Text>
+                  <Text
+                    style={SERIF_STYLE}
+                    className="text-lg font-semibold text-[#1d4d40]"
+                  >
+                    Layout Snapshot & Extent
+                  </Text>
+                </View>
+                <View className="rounded bg-[#eaf0e8] px-2.5 py-1">
+                  <Text className="text-[11px] font-bold text-[#2d6a4f]">
+                    {docsVerified ? 'Docs Verified ✓' : 'Verified Registry'}
+                  </Text>
+                </View>
+              </View>
+
+              <View className="flex-row gap-2">
+                <View className="flex-1 items-center rounded-xl bg-[#eaf0e8] p-2.5">
+                  <Text className="text-lg font-extrabold text-[#2d6a4f]">
+                    {counts.available}
+                  </Text>
+                  <Text className="text-[11px] font-semibold text-[#2d6a4f]">
+                    Available
+                  </Text>
+                </View>
+                <View className="flex-1 items-center rounded-xl bg-[#fdf3e3] p-2.5">
+                  <Text className="text-lg font-extrabold text-[#9a6521]">
+                    {counts.booked}
+                  </Text>
+                  <Text className="text-[11px] font-semibold text-[#9a6521]">
+                    Booked
+                  </Text>
+                </View>
+                <View className="flex-1 items-center rounded-xl bg-slate-100 p-2.5">
+                  <Text className="text-lg font-extrabold text-slate-600">
+                    {counts.sold}
+                  </Text>
+                  <Text className="text-[11px] font-semibold text-slate-600">
+                    Sold
+                  </Text>
+                </View>
+              </View>
+
+              <View className="gap-2 border-t border-[#edf0eb] pt-3">
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-xs text-[#5c6b62]">Total Plots</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">
+                    {counts.total} Plots
+                  </Text>
+                </View>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-xs text-[#5c6b62]">Total Plot Area</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">
+                    {counts.totalAreaSqft > 0
+                      ? `${counts.totalAreaSqft.toLocaleString('en-IN', {
+                          maximumFractionDigits: 2,
+                        })} sq.ft`
+                      : 'On file'}
+                  </Text>
+                </View>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-xs text-[#5c6b62]">Price Range</Text>
+                  <Text className="text-xs font-bold text-[#1d4d40]">
+                    {priceRangeText}
+                  </Text>
+                </View>
+                <View className="flex-row items-start justify-between gap-3">
+                  <Text className="text-xs text-[#5c6b62]">Location</Text>
+                  <Text
+                    className="flex-1 text-right text-xs font-bold text-[#1d4d40]"
+                    numberOfLines={2}
+                  >
+                    📍 {address}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          {/* Bottom Row: 03 • Single Interactive Masterplan Drawing (Left) + Scrollable Plots List (Right) */}
+          <View
+            onLayout={(e) => {
+              plotsSectionYRef.current = e.nativeEvent.layout.y;
+              plotsSectionHeightRef.current = e.nativeEvent.layout.height;
+            }}
+          >
+            <InteractiveLayoutPlotsView
+              eyebrow="03 • MASTERPLAN DRAWING"
+              title={layout.name}
+              showBoxesOnlyOnHover={true}
+              enablePanZoom={true}
+              layoutImageUrl={layoutBgUri || null}
+              plots={layout.plots || []}
+              onSelectPlot={(p) => router.push(`/user/plot/${p.id}`)}
+              onExpandImage={layoutBgUri ? () => setLightboxOpen(true) : undefined}
             />
           </View>
-        </View>
-
-        {/* Interactive Layout Picture (Left) + Scrollable Plots List (Right) */}
-        <InteractiveLayoutPlotsView
-          layoutImageUrl={layoutBgUri || null}
-          plots={layout.plots || []}
-          onSelectPlot={(p) => router.push(`/user/plot/${p.id}`)}
-          onExpandImage={layoutBgUri ? () => setLightboxOpen(true) : undefined}
-        />
-      </View>
+          </View>
+        </Animated.View>
 
       {/* Masterplan Fullscreen Modal */}
       <Modal
@@ -638,6 +854,59 @@ export default function LayoutDetailScreen() {
           )
         }
       />
-    </ScrollView>
+      </ScrollView>
+
+      {peekToastVisible && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: Platform.OS === 'web' ? ('fixed' as any) : 'absolute',
+            bottom: 24,
+            left: 0,
+            right: 0,
+            zIndex: 9999,
+            alignItems: 'center',
+          }}
+        >
+          <Animated.View
+            style={{
+              opacity: peekToastAnim,
+              transform: [
+                {
+                  translateY: peekToastAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [12, 0],
+                  }),
+                },
+              ],
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: 'rgba(29, 77, 64, 0.96)',
+                borderColor: 'rgba(198, 173, 120, 0.75)',
+                borderWidth: 1,
+                borderRadius: 9999,
+                paddingHorizontal: 18,
+                paddingVertical: 10,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.25,
+                shadowRadius: 12,
+                elevation: 8,
+              }}
+            >
+              <Text className="text-xs font-semibold text-white">
+                Scroll down to check & select plots
+              </Text>
+              <Text className="text-sm font-bold text-[#c6ad78]">↓</Text>
+            </View>
+          </Animated.View>
+        </View>
+      )}
+    </View>
   );
 }

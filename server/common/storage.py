@@ -42,7 +42,7 @@ def ensure_supabase_bucket():
                 f"Failed to check bucket: {err.code} {err.read().decode()}"
             )
 
-    payload = json.dumps({"id": bucket, "name": bucket, "public": True}).encode("utf-8")
+    payload = json.dumps({"id": bucket, "name": bucket, "public": False}).encode("utf-8")
     create_req = urllib.request.Request(
         f"{base_url}/storage/v1/bucket",
         data=payload,
@@ -120,4 +120,29 @@ class SupabaseStorage(Storage):
 
     def url(self, name):
         encoded = self._encode_path(name)
-        return f"{self.base_url}/storage/v1/object/public/{urllib.parse.quote(self.bucket)}/{encoded}"
+        req = urllib.request.Request(
+            f"{self.base_url}/storage/v1/object/sign/"
+            f"{urllib.parse.quote(self.bucket)}/{encoded}",
+            data=json.dumps({"expiresIn": 300}).encode("utf-8"),
+            headers=_supabase_headers({"Content-Type": "application/json"}),
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                payload = json.load(response)
+        except urllib.error.HTTPError as err:
+            raise RuntimeError(
+                f"Supabase signed URL request failed "
+                f"({err.code}): {err.read().decode()}"
+            )
+
+        signed_url = payload.get("signedURL")
+        if not signed_url:
+            raise RuntimeError("Supabase did not return a signed URL.")
+
+        if signed_url.startswith("https://") or signed_url.startswith("http://"):
+            return signed_url
+        if signed_url.startswith("/storage/v1/"):
+            return f"{self.base_url}{signed_url}"
+        return f"{self.base_url}/storage/v1/{signed_url.lstrip('/')}"

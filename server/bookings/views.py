@@ -1,10 +1,14 @@
 from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import permissions, viewsets
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from common.cron import authorize_cron_request
 from .models import Booking
 from .serializers import BookingSerializer
+from .services import check_booking_locks
 from notifications.utils import notify_admins
 class BookingViewSet(viewsets.ModelViewSet):
     serializer_class=BookingSerializer
@@ -45,3 +49,13 @@ class BookingViewSet(viewsets.ModelViewSet):
             title=f'New Plot Booking #{booking.id}',
             message=f'{self.request.user.username} booked {units} units on Plot #{plot.plot_number}.',
         )
+
+
+@api_view(['POST', 'GET'])
+@permission_classes([permissions.AllowAny])
+def cron_check_locks(request):
+    auth_error = authorize_cron_request(request)
+    if auth_error is not None:
+        return auth_error
+    summary = check_booking_locks()
+    return Response({'ok': True, 'job': 'check_booking_locks', **summary})

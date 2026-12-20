@@ -3,24 +3,28 @@ import hmac
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 
 from bookings.models import Booking
+from common.cron import authorize_cron_request
 from .gateway import (
     check_gateway_payment_status,
     get_razorpay_client,
     process_gateway_payment,
 )
-from .models import Payment, SavedPaymentMethod
+from .models import EmiInstallment, Payment, SavedPaymentMethod
 from .serializers import PaymentSerializer, SavedPaymentMethodSerializer
 from .services import (
     calculate_monthly_emi,
     create_emi_plan_for_booking,
     mark_payment_failed,
     mark_payment_paid,
+    process_emi_installments,
+    reconcile_pending_payments,
 )
 
 
@@ -226,6 +230,104 @@ class PaymentViewSet(viewsets.ModelViewSet):
         data["gateway"] = gateway_result
         return Response(data)
 
+    @action(detail=False, methods=["post"], url_path="pay-installment")
+    @transaction.atomic
+    def pay_installment(self, request):
+        if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
+            raise PaymentGatewayUnavailable()
+
+        installment_id = request.data.get("installment_id")
+        booking_id = request.data.get("booking")
+
+        if installment_id:
+            inst = (
+                EmiInstallment.objects.select_for_update()
+                .select_related("plan", "plan__booking")
+                .filter(pk=installment_id, plan__user=request.user)
+                .first()
+            )
+        elif booking_id:
+            inst = (
+                EmiInstallment.objects.select_for_update()
+                .select_related("plan", "plan__booking")
+                .filter(
+                    plan__booking_id=booking_id,
+                    plan__user=request.user,
+                    status__in=("overdue", "pending", "upcoming"),
+                )
+                .order_by("installment_number")
+                .first()
+            )
+        else:
+            raise ValidationError("Provide either installment_id or booking.")
+
+        if not inst:
+            raise ValidationError("No payable EMI installment found.")
+
+        plan = inst.plan
+        booking = plan.booking
+        if plan.status != "active" or booking.status not in ("paid", "confirmed"):
+            raise ValidationError("EMI plan is not active.")
+        if inst.status == "paid":
+            raise ValidationError("This EMI installment is already paid.")
+        if inst.status == "cancelled":
+            raise ValidationError("This EMI installment has been cancelled.")
+
+        if (
+            inst.payment
+            and inst.payment.status == "pending"
+            and inst.payment.provider == "razorpay"
+            and inst.payment.provider_order_id
+        ):
+            data = PaymentSerializer(inst.payment).data
+            data["installment_id"] = inst.id
+            data["installment_number"] = inst.installment_number
+            data["gateway"] = {
+                "gateway_connected": True,
+                "status": "pending",
+                "code": "ORDER_REUSED",
+                "message": "Continue the existing Razorpay Checkout.",
+                "provider_order_id": inst.payment.provider_order_id,
+                "key_id": settings.RAZORPAY_KEY_ID,
+                "order_id": inst.payment.provider_order_id,
+                "amount": int(inst.payment.amount * 100),
+                "currency": settings.RAZORPAY_CURRENCY,
+            }
+            return Response(data, status=status.HTTP_200_OK)
+
+        payment = Payment.objects.create(
+            booking=booking,
+            user=request.user,
+            amount=inst.amount,
+            status="pending",
+            provider="razorpay",
+            payment_method="razorpay_checkout",
+            payment_mode="emi",
+            emi_months=plan.total_months,
+            autopay_enabled=False,
+        )
+        inst.payment = payment
+        inst.attempt_count = F("attempt_count") + 1
+        if inst.status == "upcoming":
+            inst.status = "pending"
+        inst.save(update_fields=["payment", "attempt_count", "status"])
+
+        gateway_result = process_gateway_payment(payment, request.data)
+        gateway_status = gateway_result.get("status", "pending")
+        if gateway_status == "paid":
+            mark_payment_paid(
+                payment,
+                gateway_result.get("provider_payment_id", ""),
+            )
+        elif gateway_status == "failed":
+            mark_payment_failed(payment)
+
+        data = PaymentSerializer(payment).data
+        data["installment_id"] = inst.id
+        data["installment_number"] = inst.installment_number
+        data["gateway"] = gateway_result
+        return Response(data, status=status.HTTP_201_CREATED)
+
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
@@ -234,3 +336,23 @@ def webhook(request):
         {"detail": "Razorpay webhook processing is disabled."},
         status=status.HTTP_501_NOT_IMPLEMENTED,
     )
+
+
+@api_view(["POST", "GET"])
+@permission_classes([permissions.AllowAny])
+def cron_reconcile_pending(request):
+    auth_error = authorize_cron_request(request)
+    if auth_error is not None:
+        return auth_error
+    summary = reconcile_pending_payments()
+    return Response({"ok": True, "job": "reconcile_pending_payments", **summary})
+
+
+@api_view(["POST", "GET"])
+@permission_classes([permissions.AllowAny])
+def cron_process_emi(request):
+    auth_error = authorize_cron_request(request)
+    if auth_error is not None:
+        return auth_error
+    summary = process_emi_installments()
+    return Response({"ok": True, "job": "process_emi_installments", **summary})

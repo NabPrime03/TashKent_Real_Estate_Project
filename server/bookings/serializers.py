@@ -60,13 +60,16 @@ class BookingSerializer(serializers.ModelSerializer):
         plan = getattr(obj, 'emi_plan', None)
         if not plan:
             return None
-        installments = list(plan.installments.all())
+        installments = sorted(
+            plan.installments.all(), key=lambda i: i.installment_number
+        )
         next_inst = next(
-            (i for i in installments if i.status in ('upcoming', 'pending', 'overdue')),
+            (i for i in installments if i.status in ('overdue', 'pending', 'upcoming')),
             None,
         )
         overdue_count = sum(1 for i in installments if i.status == 'overdue')
         return {
+            'id': plan.id,
             'total_months': plan.total_months,
             'monthly_amount': str(plan.monthly_amount),
             'total_paid_amount': str(plan.total_paid_amount),
@@ -75,8 +78,22 @@ class BookingSerializer(serializers.ModelSerializer):
             'status': plan.status,
             'start_date': plan.start_date.isoformat(),
             'end_date': plan.end_date.isoformat(),
+            'next_installment_id': next_inst.id if next_inst else None,
+            'next_installment_number': next_inst.installment_number if next_inst else None,
+            'next_installment_status': next_inst.status if next_inst else None,
             'next_due_date': next_inst.due_date.isoformat() if next_inst else None,
             'overdue_count': overdue_count,
+            'installments': [
+                {
+                    'id': inst.id,
+                    'installment_number': inst.installment_number,
+                    'amount': str(inst.amount),
+                    'due_date': inst.due_date.isoformat() if inst.due_date else None,
+                    'paid_at': inst.paid_at.isoformat() if inst.paid_at else None,
+                    'status': inst.status,
+                }
+                for inst in installments
+            ],
         }
 
     def validate_fraction_units(self, v):

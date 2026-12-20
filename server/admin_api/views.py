@@ -277,9 +277,18 @@ class AdminBookingViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
-        booking = self.get_object()
-        booking.status = "cancelled"
-        booking.save(update_fields=["status", "updated_at"])
+        from django.db import transaction
+        from payments.services import cancel_booking_and_release_units
+
+        obj = self.get_object()
+        with transaction.atomic():
+            booking = (
+                Booking.objects.select_for_update()
+                .select_related("plot")
+                .get(pk=obj.pk)
+            )
+            cancel_booking_and_release_units(booking)
+            booking.refresh_from_db()
         return Response(self.get_serializer(booking).data)
 
     @action(detail=True, methods=["post"])

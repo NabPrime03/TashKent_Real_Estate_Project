@@ -1,12 +1,26 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.db import connection
+from django.http import JsonResponse
 from django.urls import include, path, re_path
 from django.views.static import serve
 from rest_framework_simplejwt.views import TokenRefreshView
 from users.views import LoggingTokenObtainPairView
+
+
+def health_check(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return JsonResponse({"status": "ok", "database": "ok"})
+    except Exception:
+        return JsonResponse({"status": "error", "database": "unavailable"}, status=503)
+
+
 urlpatterns=[
  path('admin/',admin.site.urls),
+ path('api/health/', health_check, name='health_check'),
  path('api/auth/token/',LoggingTokenObtainPairView.as_view(),name='token'),
  path('api/auth/token/refresh/',TokenRefreshView.as_view(),name='token_refresh'),
  path('api/users/',include('users.urls')),

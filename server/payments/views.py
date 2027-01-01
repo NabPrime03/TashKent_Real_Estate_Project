@@ -5,12 +5,18 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from rest_framework import permissions, status, viewsets
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import (
+    action,
+    api_view,
+    permission_classes,
+    renderer_classes,
+)
 from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 from bookings.models import Booking
-from common.cron import authorize_cron_request
+from common.cron import execute_cron_job
 from .gateway import (
     check_gateway_payment_status,
     get_razorpay_client,
@@ -66,9 +72,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="gateway-config")
     def gateway_config(self, request):
-        configured = bool(
-            settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET
-        )
+        configured = bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET)
         return Response(
             {
                 "provider": "razorpay",
@@ -94,9 +98,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
             raise ValidationError("Booking is not awaiting payment.")
 
         existing_payment = (
-            booking.payments.filter(status="pending")
-            .order_by("-id")
-            .first()
+            booking.payments.filter(status="pending").order_by("-id").first()
         )
         if existing_payment:
             if (
@@ -116,21 +118,13 @@ class PaymentViewSet(viewsets.ModelViewSet):
                     "currency": settings.RAZORPAY_CURRENCY,
                 }
                 return Response(data, status=status.HTTP_200_OK)
-            raise ValidationError(
-                "A payment is already in progress for this booking."
-            )
+            raise ValidationError("A payment is already in progress for this booking.")
         if booking.payments.filter(status="paid").exists():
             raise ValidationError("Payment already exists for this booking.")
 
-        payment_mode = (
-            "emi" if request.data.get("payment_mode") == "emi" else "full"
-        )
+        payment_mode = "emi" if request.data.get("payment_mode") == "emi" else "full"
         raw_emi = request.data.get("emi_months")
-        emi_months = (
-            int(raw_emi)
-            if payment_mode == "emi" and raw_emi
-            else None
-        )
+        emi_months = int(raw_emi) if payment_mode == "emi" and raw_emi else None
         charge_amount = (
             calculate_monthly_emi(booking.quoted_amount, emi_months)
             if payment_mode == "emi" and emi_months
@@ -199,9 +193,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
             int(provider_payment["amount"]) != expected_amount
             or provider_payment["currency"] != settings.RAZORPAY_CURRENCY
         ):
-            raise ValidationError(
-                "Razorpay payment amount or currency mismatch."
-            )
+            raise ValidationError("Razorpay payment amount or currency mismatch.")
 
         payment.provider_payment_id = payment_id
         payment.save(update_fields=["provider_payment_id", "updated_at"])
@@ -340,19 +332,17 @@ def webhook(request):
 
 @api_view(["POST", "GET"])
 @permission_classes([permissions.AllowAny])
+@renderer_classes([JSONRenderer])
 def cron_reconcile_pending(request):
-    auth_error = authorize_cron_request(request)
-    if auth_error is not None:
-        return auth_error
-    summary = reconcile_pending_payments()
-    return Response({"ok": True, "job": "reconcile_pending_payments", **summary})
+    return execute_cron_job(
+        request, "reconcile_pending_payments", reconcile_pending_payments
+    )
 
 
 @api_view(["POST", "GET"])
 @permission_classes([permissions.AllowAny])
+@renderer_classes([JSONRenderer])
 def cron_process_emi(request):
-    auth_error = authorize_cron_request(request)
-    if auth_error is not None:
-        return auth_error
-    summary = process_emi_installments()
-    return Response({"ok": True, "job": "process_emi_installments", **summary})
+    return execute_cron_job(
+        request, "process_emi_installments", process_emi_installments
+    )

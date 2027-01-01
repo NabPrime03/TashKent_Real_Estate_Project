@@ -1,7 +1,10 @@
 import hmac
+import logging
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
+
+logger = logging.getLogger(__name__)
 
 
 def authorize_cron_request(request):
@@ -25,3 +28,19 @@ def authorize_cron_request(request):
             status=status.HTTP_403_FORBIDDEN,
         )
     return None
+
+
+def execute_cron_job(request, job_name, fn):
+    """Authorize cron request and return a tiny JSON summary even on failure."""
+    auth_error = authorize_cron_request(request)
+    if auth_error is not None:
+        return auth_error
+    try:
+        summary = fn()
+        return Response({"ok": True, "job": job_name, **summary})
+    except Exception as exc:
+        logger.exception("Cron job %s failed: %s", job_name, exc)
+        return Response(
+            {"ok": False, "job": job_name, "detail": "Cron execution failed."},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
